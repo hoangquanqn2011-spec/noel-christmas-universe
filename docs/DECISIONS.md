@@ -135,10 +135,12 @@ formatting uses `Intl.NumberFormat`.
 
 ## Open decisions
 
-| Topic                  | Needed by | Notes                                          |
-| ---------------------- | --------- | ---------------------------------------------- |
-| License                | P1        | Public repo currently has no reuse grant       |
-| GPGPU technique        | P1        | Ping-pong float targets vs. transform feedback |
-| Bloom strategy         | P5        | Pass count vs. resolution trade-off            |
-| Camera permission copy | P3        | Must be reviewed with the privacy document     |
-| Custom domain          | post-P0   | Default Pages URL is intentional for now       |
+| Topic                  | Needed by | Notes                                              |
+| ---------------------- | --------- | -------------------------------------------------- |
+| License                | P1        | Public repo currently has no reuse grant           |
+| TypeScript 7           | P1        | Major toolchain change; run a compatibility spike  |
+| @types/node 26         | post-P1   | Keep aligned with the Node 22 LTS baseline for now |
+| GPGPU technique        | P1        | Ping-pong float targets vs. transform feedback     |
+| Bloom strategy         | P5        | Pass count vs. resolution trade-off                |
+| Camera permission copy | P3        | Must be reviewed with the privacy document         |
+| Custom domain          | post-P0   | Default Pages URL is intentional for now           |
