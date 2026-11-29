@@ -1,0 +1,50 @@
+name: Feature request
+description: Propose a visual, interaction or engineering improvement
+title: 'feat: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        NOËL is phase-gated. Proposals that belong to a future phase are welcome,
+        but they may wait until the current gate is green.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should change, and why does it make the experience better?
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Likely phase
+      options:
+        - P0 — foundation
+        - P1 — particle engine and states
+        - P2 — environments
+        - P3 — gestures
+        - P4 — audio
+        - P5 — performance and accessibility
+        - P6 — release hardening
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks
+      description: Performance, privacy, accessibility, licensing or scope.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmations
+      options:
+        - label: This proposal does not require unverified performance claims
+          required: true
+        - label: This proposal respects the privacy rules in docs/PRIVACY.md
+          required: true

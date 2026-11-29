@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Live preview
+    url: https://hoangquanqn2011-spec.github.io/noel-christmas-universe/
+    about: Try the current deployment before opening an issue.
+  - name: Security report
+    url: https://github.com/hoangquanqn2011-spec/noel-christmas-universe/security/policy
+    about: Report vulnerabilities privately, not in a public issue.

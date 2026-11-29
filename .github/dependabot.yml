@@ -1,0 +1,42 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Bangkok
+    open-pull-requests-limit: 5
+    groups:
+      runtime-minor:
+        patterns:
+          - three
+          - zod
+          - '@mediapipe/*'
+          - '@fontsource/*'
+        update-types:
+          - minor
+          - patch
+      tooling:
+        patterns:
+          - vite
+          - vitest
+          - typescript
+          - eslint*
+          - prettier
+          - '@playwright/*'
+          - '@axe-core/*'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Bangkok
+    open-pull-requests-limit: 5
