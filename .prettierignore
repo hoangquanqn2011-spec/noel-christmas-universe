@@ -1,0 +1,9 @@
+node_modules
+dist
+playwright-report
+test-results
+public/mediapipe
+public/models
+public/wasm
+package-lock.json
+CHANGELOG.md

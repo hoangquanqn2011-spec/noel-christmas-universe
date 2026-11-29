@@ -1,0 +1,729 @@
+import type {
+  Capabilities,
+  Locale,
+  MotionPreference,
+  PerfSample,
+  QualityMode,
+  QualitySnapshot,
+  Settings,
+} from '@/contracts';
+import { MOTION_PREFERENCES, QUALITY_TIERS } from '@/contracts';
+import { APP_VERSION } from '@/config/app';
+import {
+  isTierSupported,
+  QUALITY_LABELS,
+  QUALITY_TIERS as QUALITY_TIER_SPECS,
+  recommendTier,
+} from '@/config/quality';
+import {
+  formatNumber,
+  getLocaleActionLabel,
+  t,
+  translationKeys,
+  type TranslationKey,
+} from '@/i18n';
+import { arrowIcon, closeIcon, settingsIcon, starMark } from './icons';
+
+export interface UIState {
+  readonly locale: Locale;
+  readonly settings: Settings;
+  readonly quality: QualitySnapshot;
+  readonly capabilities: Capabilities;
+  readonly resolvedMotion: 'reduce' | 'full';
+}
+
+export interface UIActions {
+  onEnter(): void;
+  onLocaleChange(locale: Locale): void;
+  onMotionChange(motion: MotionPreference): void;
+  onQualityChange(quality: QualityMode): void;
+  onPerfToggle(showPerf: boolean): void;
+  onSettingsOpen(): void;
+  onSettingsClose(): void;
+}
+
+interface PerfFields {
+  readonly fps: HTMLElement;
+  readonly frame: HTMLElement;
+  readonly p95: HTMLElement;
+  readonly drawCalls: HTMLElement;
+  readonly tier: HTMLElement;
+  readonly budget: HTMLElement;
+  readonly dpr: HTMLElement;
+}
+
+const requireElement = <T extends Element>(root: ParentNode, selector: string): T => {
+  const element = root.querySelector<T>(selector);
+  if (!element) throw new Error(`UI element not found: ${selector}`);
+  return element;
+};
+
+const isLocale = (value: string | undefined): value is Locale => value === 'vi' || value === 'en';
+
+const isMotion = (value: string | undefined): value is MotionPreference =>
+  value !== undefined && (MOTION_PREFERENCES as readonly string[]).includes(value);
+
+const isQualityMode = (value: string): value is QualityMode =>
+  value === 'auto' || (QUALITY_TIERS as readonly string[]).includes(value);
+
+const isTranslationKey = (value: string | undefined): value is TranslationKey =>
+  value !== undefined && translationKeys.includes(value as TranslationKey);
+
+const focusableSelector =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export class UI {
+  private readonly root: HTMLElement;
+  private readonly actions: UIActions;
+  private readonly shell: HTMLElement;
+  private readonly topbar: HTMLElement;
+  private readonly topbarLanguage: HTMLButtonElement;
+  private readonly topbarLanguageText: HTMLElement;
+  private readonly settingsButton: HTMLButtonElement;
+  private readonly stage: HTMLElement;
+  private readonly stageTitle: HTMLElement;
+  private readonly statusText: HTMLElement;
+  private readonly statusDot: HTMLElement;
+  private readonly intro: HTMLElement;
+  private readonly introLanguageGroup: HTMLElement;
+  private readonly enterButton: HTMLButtonElement;
+  private readonly localeButtons: HTMLButtonElement[];
+  private readonly motionButtons: HTMLButtonElement[];
+  private readonly settingsDialog: HTMLDialogElement;
+  private readonly settingsClose: HTMLButtonElement;
+  private readonly settingsLanguageGroup: HTMLElement;
+  private readonly settingsMotionGroup: HTMLElement;
+  private readonly qualitySelect: HTMLSelectElement;
+  private readonly qualityBudget: HTMLElement;
+  private readonly cinematicWarning: HTMLElement;
+  private readonly tierBadge: HTMLElement;
+  private readonly perfToggle: HTMLInputElement;
+  private readonly perfHud: HTMLElement;
+  private readonly perfFields: PerfFields;
+  private readonly versionLabel: HTMLElement;
+  private readonly toastElement: HTMLElement;
+  private readonly fallback: HTMLElement;
+  private readonly fallbackTitle: HTMLElement;
+  private readonly fallbackSettings: HTMLButtonElement;
+
+  private state: UIState;
+  private introVisible = false;
+  private introLeaving = false;
+  private introTimer: number | null = null;
+  private introFocusTimer: number | null = null;
+  private toastTimer: number | null = null;
+  private lastSettingsTrigger: HTMLElement | null = null;
+
+  constructor(root: HTMLElement, state: UIState, actions: UIActions) {
+    this.root = root;
+    this.state = state;
+    this.actions = actions;
+
+    this.root.innerHTML = `
+      <div class="app-shell">
+        <header class="topbar" data-ui="topbar" hidden>
+          <a class="skip-link" href="#main-stage" data-i18n="topbar.skip"></a>
+          <div class="brand-lockup">
+            <span class="brand-mark">${starMark}</span>
+            <span class="brand-name">NOËL</span>
+            <span class="brand-tagline" data-i18n="brand.tagline"></span>
+          </div>
+          <div class="topbar-actions">
+            <button class="pill-button" type="button" data-action="language" aria-label="">
+              <span data-locale-action>EN</span>
+            </button>
+            <button class="icon-button" type="button" data-action="settings" data-i18n-aria-label="topbar.settings" aria-label="">
+              ${settingsIcon}
+            </button>
+          </div>
+        </header>
+
+        <main class="stage" id="main-stage" data-ui="stage" hidden>
+          <div class="stage-content">
+            <p class="stage-phase" data-i18n="stage.phase"></p>
+            <h1 class="stage-title" data-i18n="stage.title" tabindex="-1"></h1>
+            <p class="stage-subtitle" data-i18n="stage.subtitle"></p>
+            <p class="stage-hint" data-i18n="stage.pointerHint"></p>
+          </div>
+          <footer class="stage-footer">
+            <div class="status-pill">
+              <span class="status-dot" data-status-dot aria-hidden="true"></span>
+              <span data-status-text></span>
+            </div>
+            <div class="stage-meta">
+              <span>P0</span>
+              <span aria-hidden="true">·</span>
+              <span>v${APP_VERSION}</span>
+            </div>
+          </footer>
+        </main>
+
+        <section class="intro" data-ui="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+          <div class="intro-halo" aria-hidden="true"></div>
+          <div class="intro-content">
+            <header class="intro-header">
+              <p class="intro-eyebrow" data-i18n="intro.eyebrow"></p>
+              <div class="locale-switch" data-intro-language role="group">
+                <button type="button" data-locale="vi" data-i18n-aria-label="settings.languageVi" aria-label="">VI</button>
+                <button type="button" data-locale="en" data-i18n-aria-label="settings.languageEn" aria-label="">EN</button>
+              </div>
+            </header>
+
+            <div class="intro-main">
+              <p class="intro-kicker" data-i18n="intro.phase"></p>
+              <h1 class="intro-title" id="intro-title" data-i18n="intro.title"></h1>
+              <p class="intro-subtitle" data-i18n="intro.subtitle"></p>
+              <div class="intro-actions">
+                <button class="primary-button" type="button" data-action="enter">
+                  <span data-i18n="intro.enter"></span>
+                  <span class="button-icon">${arrowIcon}</span>
+                </button>
+              </div>
+              <p class="intro-hint" data-i18n="intro.hint"></p>
+            </div>
+
+            <footer class="intro-footer">
+              <p class="intro-privacy">
+                <span class="privacy-dot" aria-hidden="true"></span>
+                <span data-i18n="intro.privacy"></span>
+              </p>
+              <p class="intro-version">P0 · v${APP_VERSION}</p>
+            </footer>
+          </div>
+        </section>
+
+        <dialog class="settings-dialog" data-ui="settings" aria-labelledby="settings-title">
+          <div class="settings-panel">
+            <header class="settings-header">
+              <div>
+                <p class="settings-eyebrow">NOËL</p>
+                <h2 id="settings-title" data-i18n="settings.title"></h2>
+              </div>
+              <button class="icon-button" type="button" data-action="close-settings" data-i18n-aria-label="settings.close" aria-label="">
+                ${closeIcon}
+              </button>
+            </header>
+
+            <div class="settings-body">
+              <section class="setting-group">
+                <h3 data-i18n="settings.language"></h3>
+                <div class="segmented" data-group="language" role="group" aria-label="">
+                  <button type="button" data-locale="vi" data-i18n="settings.languageVi"></button>
+                  <button type="button" data-locale="en" data-i18n="settings.languageEn"></button>
+                </div>
+              </section>
+
+              <section class="setting-group">
+                <h3 data-i18n="settings.motion"></h3>
+                <div class="segmented" data-group="motion" role="group" aria-label="">
+                  <button type="button" data-motion="system" data-i18n="settings.motionSystem"></button>
+                  <button type="button" data-motion="reduce" data-i18n="settings.motionReduce"></button>
+                  <button type="button" data-motion="full" data-i18n="settings.motionFull"></button>
+                </div>
+                <p class="setting-hint" data-i18n="settings.motionHint"></p>
+              </section>
+
+              <section class="setting-group">
+                <div class="setting-label-row">
+                  <h3 data-i18n="settings.quality"></h3>
+                  <span class="tier-badge" data-tier-badge></span>
+                </div>
+                <select class="select-control" data-control="quality" aria-label=""></select>
+                <p class="setting-hint" data-i18n="settings.qualityHint"></p>
+                <p class="setting-budget" data-quality-budget></p>
+                <p class="setting-warning" data-cinematic-warning data-i18n="settings.cinematicWarning" hidden></p>
+              </section>
+
+              <section class="setting-group setting-row">
+                <div>
+                  <h3 data-i18n="settings.perf"></h3>
+                  <p class="setting-hint" id="perf-hint" data-i18n="settings.perfHint"></p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" data-control="perf" aria-describedby="perf-hint" />
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </label>
+              </section>
+
+              <section class="privacy-card">
+                <h3 data-i18n="settings.privacyTitle"></h3>
+                <p data-i18n="settings.privacyBody"></p>
+              </section>
+            </div>
+
+            <footer class="settings-footer">
+              <span data-version></span>
+              <span class="settings-phase">P0 · v${APP_VERSION}</span>
+            </footer>
+          </div>
+        </dialog>
+
+        <aside class="perf-hud" data-ui="perf" hidden aria-hidden="true">
+          <p class="perf-title" data-i18n="perf.title"></p>
+          <dl class="perf-grid">
+            <div><dt data-i18n="perf.fps"></dt><dd data-perf="fps">—</dd></div>
+            <div><dt data-i18n="perf.frame"></dt><dd data-perf="frame">—</dd></div>
+            <div><dt data-i18n="perf.p95"></dt><dd data-perf="p95">—</dd></div>
+            <div><dt data-i18n="perf.drawCalls"></dt><dd data-perf="drawCalls">—</dd></div>
+            <div><dt data-i18n="perf.tier"></dt><dd data-perf="tier">—</dd></div>
+            <div><dt data-i18n="perf.budget"></dt><dd data-perf="budget">—</dd></div>
+            <div><dt data-i18n="perf.dpr"></dt><dd data-perf="dpr">—</dd></div>
+          </dl>
+        </aside>
+
+        <div class="toast" data-ui="toast" role="status" aria-live="polite" hidden></div>
+
+        <section class="fallback" data-ui="fallback" hidden aria-labelledby="fallback-title">
+          <div class="fallback-card">
+            <span class="fallback-mark">${starMark}</span>
+            <p class="fallback-eyebrow">NOËL</p>
+            <h1 id="fallback-title" data-i18n="fallback.title" tabindex="-1"></h1>
+            <p data-i18n="fallback.body"></p>
+            <button class="primary-button" type="button" data-action="fallback-settings" data-i18n="fallback.settings"></button>
+          </div>
+        </section>
+      </div>
+    `;
+
+    this.shell = requireElement<HTMLElement>(this.root, '.app-shell');
+    this.topbar = requireElement<HTMLElement>(this.root, '[data-ui="topbar"]');
+    this.topbarLanguage = requireElement<HTMLButtonElement>(this.root, '[data-action="language"]');
+    this.topbarLanguageText = requireElement<HTMLElement>(
+      this.topbarLanguage,
+      '[data-locale-action]',
+    );
+    this.settingsButton = requireElement<HTMLButtonElement>(this.root, '[data-action="settings"]');
+    this.stage = requireElement<HTMLElement>(this.root, '[data-ui="stage"]');
+    this.stageTitle = requireElement<HTMLElement>(this.stage, '.stage-title');
+    this.statusText = requireElement<HTMLElement>(this.root, '[data-status-text]');
+    this.statusDot = requireElement<HTMLElement>(this.root, '[data-status-dot]');
+    this.intro = requireElement<HTMLElement>(this.root, '[data-ui="intro"]');
+    this.introLanguageGroup = requireElement<HTMLElement>(this.intro, '[data-intro-language]');
+    this.enterButton = requireElement<HTMLButtonElement>(this.root, '[data-action="enter"]');
+    this.localeButtons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('[data-locale]'));
+    this.motionButtons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('[data-motion]'));
+    this.settingsDialog = requireElement<HTMLDialogElement>(this.root, '[data-ui="settings"]');
+    this.settingsClose = requireElement<HTMLButtonElement>(
+      this.settingsDialog,
+      '[data-action="close-settings"]',
+    );
+    this.settingsLanguageGroup = requireElement<HTMLElement>(
+      this.settingsDialog,
+      '[data-group="language"]',
+    );
+    this.settingsMotionGroup = requireElement<HTMLElement>(
+      this.settingsDialog,
+      '[data-group="motion"]',
+    );
+    this.qualitySelect = requireElement<HTMLSelectElement>(
+      this.settingsDialog,
+      '[data-control="quality"]',
+    );
+    this.qualityBudget = requireElement<HTMLElement>(this.settingsDialog, '[data-quality-budget]');
+    this.cinematicWarning = requireElement<HTMLElement>(
+      this.settingsDialog,
+      '[data-cinematic-warning]',
+    );
+    this.tierBadge = requireElement<HTMLElement>(this.settingsDialog, '[data-tier-badge]');
+    this.perfToggle = requireElement<HTMLInputElement>(
+      this.settingsDialog,
+      '[data-control="perf"]',
+    );
+    this.perfHud = requireElement<HTMLElement>(this.root, '[data-ui="perf"]');
+    this.perfFields = {
+      fps: requireElement<HTMLElement>(this.perfHud, '[data-perf="fps"]'),
+      frame: requireElement<HTMLElement>(this.perfHud, '[data-perf="frame"]'),
+      p95: requireElement<HTMLElement>(this.perfHud, '[data-perf="p95"]'),
+      drawCalls: requireElement<HTMLElement>(this.perfHud, '[data-perf="drawCalls"]'),
+      tier: requireElement<HTMLElement>(this.perfHud, '[data-perf="tier"]'),
+      budget: requireElement<HTMLElement>(this.perfHud, '[data-perf="budget"]'),
+      dpr: requireElement<HTMLElement>(this.perfHud, '[data-perf="dpr"]'),
+    };
+    this.versionLabel = requireElement<HTMLElement>(this.settingsDialog, '[data-version]');
+    this.toastElement = requireElement<HTMLElement>(this.root, '[data-ui="toast"]');
+    this.fallback = requireElement<HTMLElement>(this.root, '[data-ui="fallback"]');
+    this.fallbackTitle = requireElement<HTMLElement>(this.fallback, '#fallback-title');
+    this.fallbackSettings = requireElement<HTMLButtonElement>(
+      this.fallback,
+      '[data-action="fallback-settings"]',
+    );
+
+    this.bindEvents();
+    this.applyTranslations();
+    this.renderQualityOptions();
+    this.syncControls();
+    this.setPerfVisible(this.state.settings.showPerf);
+    this.showIntro();
+  }
+
+  update(next: UIState): void {
+    const localeChanged = next.locale !== this.state.locale;
+    this.state = next;
+
+    if (localeChanged) {
+      this.applyTranslations();
+    }
+
+    this.renderQualityOptions();
+    this.syncControls();
+    this.setPerfVisible(next.settings.showPerf);
+  }
+
+  showIntro(): void {
+    this.clearIntroTimer();
+    this.introVisible = true;
+    this.introLeaving = false;
+    this.intro.hidden = false;
+    this.intro.classList.remove('is-leaving');
+    this.stage.hidden = true;
+    this.stage.inert = true;
+    this.topbar.hidden = true;
+    this.topbar.inert = true;
+    this.fallback.hidden = true;
+
+    requestAnimationFrame(() => {
+      if (this.introVisible) this.intro.classList.add('is-visible');
+    });
+
+    this.introFocusTimer = window.setTimeout(() => {
+      this.introFocusTimer = null;
+      if (this.introVisible) this.enterButton.focus({ preventScroll: true });
+    }, 80);
+  }
+
+  hideIntro(): void {
+    if (!this.introVisible || this.introLeaving) return;
+
+    this.introLeaving = true;
+    this.introVisible = false;
+    this.clearIntroFocusTimer();
+    this.intro.classList.remove('is-visible');
+    this.intro.classList.add('is-leaving');
+
+    const delay = this.state.resolvedMotion === 'reduce' ? 0 : 680;
+    this.introTimer = window.setTimeout(() => {
+      this.introTimer = null;
+      this.intro.hidden = true;
+      this.intro.classList.remove('is-leaving');
+      this.introLeaving = false;
+
+      if (!this.fallback.hidden) return;
+
+      this.stage.hidden = false;
+      this.topbar.hidden = false;
+      this.stage.inert = false;
+      this.topbar.inert = false;
+      this.topbar.classList.add('is-visible');
+      this.setPerfVisible(this.state.settings.showPerf);
+
+      requestAnimationFrame(() => {
+        this.stage.classList.add('is-visible');
+        this.stageTitle.focus({ preventScroll: true });
+      });
+    }, delay);
+  }
+
+  showFallback(): void {
+    this.clearIntroTimer();
+    this.clearIntroFocusTimer();
+    this.introVisible = false;
+    this.introLeaving = false;
+    this.intro.hidden = true;
+    this.intro.classList.remove('is-visible', 'is-leaving');
+
+    this.stage.hidden = true;
+    this.stage.inert = true;
+    this.topbar.hidden = false;
+    this.topbar.inert = false;
+    this.topbar.classList.add('is-visible');
+    this.perfHud.hidden = true;
+    this.fallback.hidden = false;
+
+    requestAnimationFrame(() => {
+      this.fallback.classList.add('is-visible');
+      this.fallbackTitle.focus({ preventScroll: true });
+    });
+  }
+
+  openSettings(trigger?: HTMLElement): void {
+    if (this.settingsDialog.open) return;
+
+    this.lastSettingsTrigger =
+      trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    this.settingsDialog.showModal();
+    this.actions.onSettingsOpen();
+  }
+
+  closeSettings(): void {
+    if (this.settingsDialog.open) {
+      this.settingsDialog.close();
+    }
+  }
+
+  setPerfVisible(visible: boolean): void {
+    this.perfHud.hidden = !visible || !this.state.capabilities.webgl2 || this.introVisible;
+  }
+
+  setPerf(sample: PerfSample, quality: QualitySnapshot, dpr: number): void {
+    const { locale } = this.state;
+
+    this.perfFields.fps.textContent = sample.fps > 0 ? sample.fps.toFixed(0) : '—';
+    this.perfFields.frame.textContent =
+      sample.frameMs > 0 ? `${sample.frameMs.toFixed(1)} ms` : '—';
+    this.perfFields.p95.textContent =
+      sample.p95FrameMs > 0 ? `${sample.p95FrameMs.toFixed(1)} ms` : '—';
+    this.perfFields.drawCalls.textContent = String(sample.drawCalls);
+    this.perfFields.tier.textContent = QUALITY_LABELS[sample.tier];
+    this.perfFields.budget.textContent = formatNumber(locale, quality.maxParticles);
+    this.perfFields.dpr.textContent = dpr.toFixed(2);
+  }
+
+  toast(message: string, tone: 'neutral' | 'success' | 'warning' = 'neutral'): void {
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+
+    this.toastElement.textContent = message;
+    this.toastElement.dataset.tone = tone;
+    this.toastElement.hidden = false;
+
+    requestAnimationFrame(() => {
+      this.toastElement.classList.add('is-visible');
+    });
+
+    this.toastTimer = window.setTimeout(() => {
+      this.toastElement.classList.remove('is-visible');
+      const hideDelay = this.state.resolvedMotion === 'reduce' ? 0 : 240;
+
+      this.toastTimer = window.setTimeout(() => {
+        this.toastElement.hidden = true;
+        this.toastTimer = null;
+      }, hideDelay);
+    }, 4200);
+  }
+
+  get isIntroVisible(): boolean {
+    return this.introVisible;
+  }
+
+  get isSettingsOpen(): boolean {
+    return this.settingsDialog.open;
+  }
+
+  dispose(): void {
+    this.clearIntroTimer();
+    this.clearIntroFocusTimer();
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+
+    document.removeEventListener('keydown', this.handleDocumentKeydown);
+    this.settingsDialog.removeEventListener('close', this.handleSettingsClose);
+    this.settingsDialog.removeEventListener('click', this.handleSettingsBackdropClick);
+
+    if (this.settingsDialog.open) {
+      this.settingsDialog.close();
+    }
+
+    this.root.replaceChildren();
+  }
+
+  private clearIntroTimer(): void {
+    if (this.introTimer !== null) {
+      window.clearTimeout(this.introTimer);
+      this.introTimer = null;
+    }
+  }
+
+  private clearIntroFocusTimer(): void {
+    if (this.introFocusTimer !== null) {
+      window.clearTimeout(this.introFocusTimer);
+      this.introFocusTimer = null;
+    }
+  }
+
+  private bindEvents(): void {
+    this.enterButton.addEventListener('click', () => this.requestEnter());
+    this.topbarLanguage.addEventListener('click', () => {
+      this.actions.onLocaleChange(this.state.locale === 'vi' ? 'en' : 'vi');
+    });
+    this.settingsButton.addEventListener('click', () => this.openSettings(this.settingsButton));
+    this.settingsClose.addEventListener('click', () => this.closeSettings());
+    this.fallbackSettings.addEventListener('click', () => this.openSettings(this.fallbackSettings));
+
+    for (const button of this.localeButtons) {
+      button.addEventListener('click', () => {
+        if (isLocale(button.dataset.locale)) {
+          this.actions.onLocaleChange(button.dataset.locale);
+        }
+      });
+    }
+
+    for (const button of this.motionButtons) {
+      button.addEventListener('click', () => {
+        if (isMotion(button.dataset.motion)) {
+          this.actions.onMotionChange(button.dataset.motion);
+        }
+      });
+    }
+
+    this.qualitySelect.addEventListener('change', () => {
+      if (isQualityMode(this.qualitySelect.value)) {
+        this.actions.onQualityChange(this.qualitySelect.value);
+      }
+    });
+
+    this.perfToggle.addEventListener('change', () => {
+      this.actions.onPerfToggle(this.perfToggle.checked);
+    });
+
+    this.settingsDialog.addEventListener('close', this.handleSettingsClose);
+    this.settingsDialog.addEventListener('click', this.handleSettingsBackdropClick);
+    document.addEventListener('keydown', this.handleDocumentKeydown);
+  }
+
+  private readonly handleSettingsClose = (): void => {
+    this.actions.onSettingsClose();
+    const trigger = this.lastSettingsTrigger;
+    this.lastSettingsTrigger = null;
+    trigger?.focus({ preventScroll: true });
+  };
+
+  private readonly handleSettingsBackdropClick = (event: MouseEvent): void => {
+    if (event.target === this.settingsDialog) {
+      this.closeSettings();
+    }
+  };
+
+  private readonly handleDocumentKeydown = (event: KeyboardEvent): void => {
+    if (!this.introVisible) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.requestEnter();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+
+    const focusable = Array.from(
+      this.intro.querySelectorAll<HTMLElement>(focusableSelector),
+    ).filter((element) => element.getClientRects().length > 0);
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first || !last) return;
+
+    if (!this.intro.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+      return;
+    }
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  private requestEnter(): void {
+    if (!this.introVisible || this.introLeaving) return;
+    this.actions.onEnter();
+  }
+
+  private applyTranslations(): void {
+    const { locale } = this.state;
+
+    document.documentElement.lang = locale;
+    document.title = `${t(locale, 'brand.name')} — ${t(locale, 'brand.tagline')}`;
+
+    for (const element of this.root.querySelectorAll<HTMLElement>('[data-i18n]')) {
+      const key = element.dataset.i18n;
+      if (isTranslationKey(key)) {
+        element.textContent = t(locale, key);
+      }
+    }
+
+    for (const element of this.root.querySelectorAll<HTMLElement>('[data-i18n-aria-label]')) {
+      const key = element.dataset.i18nAriaLabel;
+      if (isTranslationKey(key)) {
+        element.setAttribute('aria-label', t(locale, key));
+      }
+    }
+
+    this.topbarLanguage.setAttribute('aria-label', t(locale, 'topbar.language'));
+    this.topbarLanguageText.textContent = getLocaleActionLabel(locale);
+    this.introLanguageGroup.setAttribute('aria-label', t(locale, 'intro.language'));
+    this.settingsLanguageGroup.setAttribute('aria-label', t(locale, 'settings.language'));
+    this.settingsMotionGroup.setAttribute('aria-label', t(locale, 'settings.motion'));
+    this.qualitySelect.setAttribute('aria-label', t(locale, 'settings.quality'));
+    this.perfToggle.setAttribute('aria-label', t(locale, 'settings.perf'));
+    this.versionLabel.textContent = t(locale, 'settings.version', { version: APP_VERSION });
+
+    document.getElementById('scene')?.setAttribute('aria-label', t(locale, 'a11y.canvas'));
+  }
+
+  private renderQualityOptions(): void {
+    const { locale, settings, quality, capabilities } = this.state;
+    const recommended = recommendTier(capabilities);
+    const options: HTMLOptionElement[] = [
+      new Option(
+        t(locale, 'settings.qualityAutoOption', { tier: QUALITY_LABELS[recommended] }),
+        'auto',
+      ),
+    ];
+
+    for (const spec of QUALITY_TIER_SPECS) {
+      const supported = isTierSupported(spec.id, capabilities);
+      const label = t(locale, 'settings.qualityOption', {
+        tier: QUALITY_LABELS[spec.id],
+        count: formatNumber(locale, spec.maxParticles),
+      });
+      const option = new Option(
+        supported ? label : `${label} — ${t(locale, 'settings.qualityUnsupported')}`,
+        spec.id,
+      );
+      option.disabled = !supported;
+      options.push(option);
+    }
+
+    this.qualitySelect.replaceChildren(...options);
+    this.qualitySelect.value = settings.quality;
+
+    if (this.qualitySelect.value !== settings.quality) {
+      this.qualitySelect.value = quality.mode === 'auto' ? 'auto' : quality.tier;
+    }
+
+    this.qualityBudget.textContent = t(locale, 'settings.qualityBudget', {
+      count: formatNumber(locale, quality.maxParticles),
+    });
+    this.cinematicWarning.hidden = settings.quality !== 'cinematic';
+    this.tierBadge.textContent = QUALITY_LABELS[quality.tier];
+  }
+
+  private syncControls(): void {
+    const { locale, settings, quality, capabilities, resolvedMotion } = this.state;
+
+    for (const button of this.localeButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.locale === locale));
+    }
+
+    for (const button of this.motionButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.motion === settings.motion));
+    }
+
+    this.perfToggle.checked = settings.showPerf;
+    this.perfToggle.disabled = !capabilities.webgl2;
+    this.statusText.textContent = t(locale, 'stage.status', {
+      tier: QUALITY_LABELS[quality.tier],
+    });
+    this.statusDot.dataset.state = capabilities.webgl2 ? 'ready' : 'off';
+    this.shell.classList.toggle('is-reduced-motion', resolvedMotion === 'reduce');
+    this.shell.dataset.motion = resolvedMotion;
+  }
+}
