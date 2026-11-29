@@ -1,7 +1,7 @@
 # P0 gate — foundation and delivery
 
-Status: **code and local verification complete; GitHub delivery pending**
-Target version: `v0.1.0` · Date: 2026-11-28
+Status: **shipped** (`v0.1.0`)
+Target version: `v0.1.0` · Date: 2026-11-29
 
 This document is the acceptance record for P0. A phase is shipped only when every
 criterion below has evidence and the tag exists on `main`.
@@ -10,15 +10,15 @@ criterion below has evidence and the tag exists on `main`.
 
 | #   | Criterion                                              | Evidence                                   | Status |
 | --- | ------------------------------------------------------ | ------------------------------------------ | ------ |
-| 1   | Standalone repo, `main` protected, feature branch + PR | GitHub branch and PR                       | ⏳     |
+| 1   | Standalone repo, `main` protected, feature branch + PR | PR #1, branch protection on `main`         | ✅     |
 | 2   | Strict TypeScript, ESLint and Prettier clean           | `npm run verify`                           | ✅     |
 | 3   | Unit and contract tests pass                           | `npm test`                                 | ✅     |
 | 4   | Browser journeys and axe checks pass                   | `npm run test:browser`                     | ✅     |
 | 5   | Production build succeeds                              | `npm run build`                            | ✅     |
 | 6   | Project integrity checks pass                          | `npm run check`                            | ✅     |
-| 7   | CI green on the PR and on `main`                       | GitHub Actions                             | ⏳     |
-| 8   | GitHub Pages serves the build                          | Live URL                                   | ⏳     |
-| 9   | Tag `v0.1.0` and GitHub Release with artifact          | Releases page                              | ⏳     |
+| 7   | CI green on the PR and on `main`                       | GitHub Actions run 46227179469             | ✅     |
+| 8   | GitHub Pages serves the build                          | Live URL verified 2026-11-29               | ✅     |
+| 9   | Tag `v0.1.0` and GitHub Release with artifact          | Release `v0.1.0`, 593,945-byte zip         | ✅     |
 | 10  | Rollback path exercised or documented                  | Deploy workflow `workflow_dispatch` + docs | ✅     |
 | 11  | No camera, network, analytics or cookies in P0         | `npm run check` + code review              | ✅     |
 | 12  | No unverified performance claim                        | README, UI copy, release notes             | ✅     |
@@ -171,9 +171,34 @@ patch version and document the incident in the release notes.
 
 | Role           | Name         | Date       | Result |
 | -------------- | ------------ | ---------- | ------ |
-| Implementation | Hoang Quan   | 2026-11-28 | ⏳     |
-| Verification   | CI           | pending    | ⏳     |
-| Deployment     | GitHub Pages | pending    | ⏳     |
+| Implementation | Hoang Quan   | 2026-11-28 | ✅     |
+| Verification   | CI           | 2026-11-29 | ✅     |
+| Deployment     | GitHub Pages | 2026-11-29 | ✅     |
 
-The gate is green when criteria 1–9 are checked, the live URL serves `v0.1.0`,
-and this table is complete.
+The gate is green: criteria 1–12 are checked, the live URL serves `v0.1.0`, and
+the release artifact exists.
+
+## 8. Delivery evidence
+
+| Item              | URL / value                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| Pull request      | <https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/1>                   |
+| CI (PR)           | <https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/46227069449> |
+| CI (`main`)       | <https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/46227179469> |
+| Pages deploy      | <https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/46227179424> |
+| Live site         | <https://hoangquanqn2011-spec.github.io/noel-christmas-universe/>                          |
+| Release           | <https://github.com/hoangquanqn2011-spec/noel-christmas-universe/releases/tag/v0.1.0>      |
+| Release artifact  | `noel-v0.1.0.zip` (593,945 bytes)                                                          |
+| Branch protection | Require PR, require `Verify` + `Browser tests`, strict checks, no force push, no deletion  |
+
+The live page was loaded in Chrome after deployment: title, Vietnamese intro,
+WebGL2 canvas, settings and language switch were present, and the console
+reported no errors.
+
+## 9. Post-gate maintenance
+
+- GitHub Actions were updated to their current majors in PR #9 after the first
+  runs emitted Node 20 deprecation annotations.
+- Dependabot PRs for TypeScript 7 and `@types/node` 26 were closed with rationale
+  and recorded as open decisions; they are not part of P0.
+- The next gate is P1. No P1 work is included in this tag.
