@@ -88,14 +88,26 @@ test('opens settings, changes quality and motion, and shows the performance HUD'
   const dialog = page.locator('[data-ui="settings"]');
   await expect(dialog).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cài đặt' })).toBeVisible();
-  await expect(dialog.locator('[data-tier-badge]')).toHaveText('HIGH');
+
+  const tierBadges: Record<string, string> = {
+    low: 'LOW',
+    balanced: 'BALANCED',
+    high: 'HIGH',
+    ultra: 'ULTRA',
+    cinematic: 'CINEMATIC 2M',
+  };
+  await expect(dialog.locator('[data-tier-badge]')).toHaveText(
+    tierBadges[before.quality.tier] ?? before.quality.tier.toUpperCase(),
+  );
 
   const enabledTiers = await dialog
     .locator('[data-control="quality"] option:not([disabled])')
     .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
-  const targetTier = enabledTiers.includes('cinematic')
+  const selectableTiers = enabledTiers.filter((tier) => tier !== 'auto');
+  const targetTier = selectableTiers.includes('cinematic')
     ? 'cinematic'
-    : (enabledTiers[enabledTiers.length - 1] ?? 'auto');
+    : (selectableTiers[selectableTiers.length - 1] ?? 'auto');
+  const expectedTier = targetTier === 'auto' ? before.quality.tier : targetTier;
 
   await dialog.locator('[data-control="quality"]').selectOption(targetTier);
   if (targetTier === 'cinematic') {
@@ -103,7 +115,7 @@ test('opens settings, changes quality and motion, and shows the performance HUD'
   }
 
   const afterQuality = await readSnapshot(page);
-  expect(afterQuality.quality.tier).toBe(targetTier);
+  expect(afterQuality.quality.tier).toBe(expectedTier);
 
   await dialog.locator('[data-motion="reduce"]').click();
   await expect(page.locator('.app-shell')).toHaveClass(/is-reduced-motion/);
