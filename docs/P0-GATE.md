@@ -199,6 +199,8 @@ reported no errors.
 
 - GitHub Actions were updated to their current majors in PR #9 after the first
   runs emitted Node 20 deprecation annotations.
+- `actions/configure-pages` was updated to v6 in PR #10, which also records the
+  final gate evidence and removes the last Node 20 annotation.
 - Dependabot PRs for TypeScript 7 and `@types/node` 26 were closed with rationale
   and recorded as open decisions; they are not part of P0.
 - The next gate is P1. No P1 work is included in this tag.
