@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+release/
+*.tsbuildinfo
+
+# tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# generated gesture assets
+public/mediapipe/
+public/models/
+public/wasm/
+
+# local environment
+.env
+.env.*
+!.env.example
+*.local
+
+# editors / os
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# logs
+*.log
+npm-debug.log*

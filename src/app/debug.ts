@@ -1,0 +1,30 @@
+import type { DebugSnapshot, Locale, MotionPreference, QualityMode } from '@/contracts';
+import type { App } from './App';
+
+export interface NoelDebugApi {
+  snapshot(): DebugSnapshot;
+  dismissIntro(): void;
+  openSettings(): void;
+  closeSettings(): void;
+  setLocale(locale: Locale): void;
+  setMotion(motion: MotionPreference): void;
+  setQuality(quality: QualityMode): void;
+}
+
+declare global {
+  interface Window {
+    __NOEL__?: NoelDebugApi;
+  }
+}
+
+export const installDebugApi = (app: App): void => {
+  window.__NOEL__ = {
+    snapshot: () => app.getSnapshot(),
+    dismissIntro: () => app.dismissIntro(),
+    openSettings: () => app.openSettings(),
+    closeSettings: () => app.closeSettings(),
+    setLocale: (locale) => app.setLocale(locale),
+    setMotion: (motion) => app.setMotion(motion),
+    setQuality: (quality) => app.setQuality(quality),
+  };
+};
