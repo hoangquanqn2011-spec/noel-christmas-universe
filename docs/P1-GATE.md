@@ -1,7 +1,8 @@
 # P1 gate — particle engine and seven states
 
-Status: **release candidate** (local gate green; PR, CI and the `v0.2.0` tag are
-pending)
+Status: **release candidate** (local gate green and CI green on
+[PR #11](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/11);
+merge and the `v0.2.0` tag are pending)
 Target version: `v0.2.0` · Date: 2026-12-01
 
 P1 turns the P0 shell into a particle instrument. It owns the GPGPU simulation,
@@ -221,7 +222,8 @@ The rail, keyboard path and stage titles are localized in both dictionaries.
   parked point moves with it.
 - The debug API remains always available, as in P0.
 - No license has been selected.
-- The gate is local until the PR, CI and tag steps complete.
+- PR #11 is open with green CI; merge, the annotated tag and the Pages deploy
+  remain.
 
 ## 9. Rollback
 
@@ -239,7 +241,9 @@ rewrite a published tag; publish a patch instead.
 | -------------- | ---------- | ---------- | ----------------------------- |
 | Implementation | Hoang Quan | 2026-12-01 | ✅ local                      |
 | Verification   | Local      | 2026-12-01 | ✅ `verify` + browser + bench |
-| Release        | CI / Pages | pending    | ⏳ PR, tag and live URL       |
+| Verification   | CI         | 2026-12-01 | ✅ `Verify` + `Browser tests` |
+| Release        | CI / Pages | pending    | ⏳ merge, tag and live URL    |
 
-The local gate is green. The release is not done until the pull request is
-merged, CI is green, `v0.2.0` is tagged and the live URL serves that build.
+The local gate is green and PR #11 has green CI. The release is not done until
+the pull request is merged, `v0.2.0` is tagged and the live URL serves that
+build.
