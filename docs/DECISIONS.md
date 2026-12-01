@@ -133,14 +133,80 @@ experience from becoming an afterthought.
 **Consequences:** new copy lands in both dictionaries in the same PR. Locale
 formatting uses `Intl.NumberFormat`.
 
+## ADR-011 — GPGPU ping-pong over transform feedback
+
+**Date:** 2026-12-01 · **Status:** accepted · **Phase:** P1
+
+**Decision:** simulate particles with fragment shaders writing into two
+ping-pong `RGBA32F`/`RGBA16F` render targets (position and velocity), then read
+them in one instanced `Points` draw with `gl_InstanceID` and `texelFetch`.
+
+**Why:** the technique works on the WebGL2 baseline, keeps the simulation and
+render paths separable, and makes quality changes a matter of reallocating
+textures. Transform feedback would need a second buffer layout and does not
+simplify the render path.
+
+**Consequences:** the engine depends on float or half-float color attachments.
+Without them it hides the particle field and shows a localized toast instead of
+falling back to a CPU simulation. A tier change disposes and rebuilds all seven
+targets.
+
+## ADR-012 — Target generation in a worker, with a main-thread fallback
+
+**Date:** 2026-12-01 · **Status:** accepted · **Phase:** P1
+
+**Decision:** generate formation targets in a module worker using pure,
+deterministic functions and transferable buffers. If the worker fails, run the
+same functions on the main thread.
+
+**Why:** 2M targets are a large allocation and a measurable pause. The worker
+keeps the first frame of a state responsive, and the fallback keeps the
+experience usable in environments where module workers are blocked.
+
+**Consequences:** every state generator must be pure and deterministic. Requests
+carry a token so a late response cannot overwrite a newer state. The worker
+never receives settings or user data.
+
+## ADR-013 — Additive particles only; bloom is deferred to P5
+
+**Date:** 2026-12-01 · **Status:** accepted · **Phase:** P1
+
+**Decision:** render particles with additive blending and a bounded soft sprite.
+Do not add a bloom chain, tone mapping or depth of field in P1.
+
+**Why:** the P1 gate is about stable frame pacing and the seven formations. A
+bloom chain changes the resolution and pass budget, and should be designed
+against measured headroom rather than guessed.
+
+**Consequences:** the glow is local to each particle. A future bloom pass must
+include its own before/after measurement and respect `bloomScale`.
+
+## ADR-014 — Visible-particle budgets, surplus parked outside the frustum
+
+**Date:** 2026-12-01 · **Status:** accepted · **Phase:** P1
+
+**Decision:** each state declares how many particles form its silhouette. The
+rest are written to `z = 4`, behind the orthographic camera at `z = 2`, and
+still participate in the simulation.
+
+**Why:** a fixed 1M-particle budget makes a 52k star as dense as a 96k firework.
+Separating the budget from the silhouette keeps every state legible while
+preserving one simulation and one draw call.
+
+**Consequences:** `visibleParticles` is an art-direction value, not a
+performance claim. Snowfall uses its own visible budget; its wrap volume is only
+slightly larger than the camera view, and the position pass skips wrapping for
+particles whose target is parked behind the camera. A future state with a larger
+volume needs a range review for the half-float clamp.
+
 ## Open decisions
 
-| Topic                  | Needed by | Notes                                              |
-| ---------------------- | --------- | -------------------------------------------------- |
-| License                | P1        | Public repo currently has no reuse grant           |
-| TypeScript 7           | P1        | Major toolchain change; run a compatibility spike  |
-| @types/node 26         | post-P1   | Keep aligned with the Node 22 LTS baseline for now |
-| GPGPU technique        | P1        | Ping-pong float targets vs. transform feedback     |
-| Bloom strategy         | P5        | Pass count vs. resolution trade-off                |
-| Camera permission copy | P3        | Must be reviewed with the privacy document         |
-| Custom domain          | post-P0   | Default Pages URL is intentional for now           |
+| Topic                  | Needed by | Notes                                                        |
+| ---------------------- | --------- | ------------------------------------------------------------ |
+| License                | P2        | Public repo still has no reuse grant; resolve before release |
+| TypeScript 7           | P2        | Major toolchain change; run a compatibility spike            |
+| @types/node 26         | post-P1   | Keep aligned with the Node 22 LTS baseline for now           |
+| Bloom strategy         | P5        | Pass count vs. resolution trade-off                          |
+| Adaptive governor      | P5        | Needs the P1 measurements and a thermal test                 |
+| Camera permission copy | P3        | Must be reviewed with the privacy document                   |
+| Custom domain          | post-P0   | Default Pages URL is intentional for now                     |
