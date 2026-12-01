@@ -61,6 +61,15 @@ export const QUALITY_TIERS: readonly QualityTierSpec[] = [
 
 export const AUTO_TIER_CAP: QualityTier = 'ultra';
 
+// Software rasterisers (SwiftShader, llvmpipe, remote desktops) can present the
+// page, but they cannot simulate a large particle field at an interactive rate.
+// The cap is deliberately conservative and is not a hardware-support claim.
+export const SOFTWARE_TIER_CAP: QualityTier = 'low';
+const SOFTWARE_RENDERER_PATTERN = /swiftshader|llvmpipe|softpipe|software|swrast/i;
+
+export const isSoftwareRenderer = (capabilities: Capabilities): boolean =>
+  capabilities.gpuRenderer !== null && SOFTWARE_RENDERER_PATTERN.test(capabilities.gpuRenderer);
+
 export const QUALITY_LABELS: Record<QualityTier, string> = {
   low: 'LOW',
   balanced: 'BALANCED',
@@ -85,6 +94,10 @@ export const supportsFloatTargets = (capabilities: Capabilities): boolean =>
 export const isTierSupported = (tier: QualityTier, capabilities: Capabilities): boolean => {
   if (!capabilities.webgl2) return false;
 
+  if (isSoftwareRenderer(capabilities)) {
+    return getQualityTier(tier).maxParticles <= getQualityTier(SOFTWARE_TIER_CAP).maxParticles;
+  }
+
   const spec = getQualityTier(tier);
 
   if (spec.requiresFloatTargets && !supportsFloatTargets(capabilities)) {
@@ -102,6 +115,7 @@ export const availableTiers = (capabilities: Capabilities): readonly QualityTier
 
 export const recommendTier = (capabilities: Capabilities): QualityTier => {
   if (!capabilities.webgl2) return 'low';
+  if (isSoftwareRenderer(capabilities)) return SOFTWARE_TIER_CAP;
 
   const cores = capabilities.hardwareConcurrency;
   const memory = capabilities.deviceMemoryGb;
@@ -121,8 +135,8 @@ export const recommendTier = (capabilities: Capabilities): QualityTier => {
 
   if (!strong) return 'balanced';
 
-  // AUTO is allowed to reach ULTRA, but P0 stays conservative until the
-  // particle engine has real calibration data. CINEMATIC is never automatic.
+  // AUTO is allowed to reach ULTRA, but the recommendation stays conservative
+  // until more devices are calibrated. CINEMATIC is never automatic.
   return AUTO_TIER_CAP === 'ultra' ? 'high' : AUTO_TIER_CAP;
 };
 

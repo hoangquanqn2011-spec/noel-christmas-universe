@@ -9,15 +9,32 @@ export const vi = {
   'intro.enter': 'Bước vào vũ trụ',
   'intro.hint': 'Không cần camera. Chuột, bàn phím và chạm đều hoạt động.',
   'intro.privacy': 'Không ghi âm. Không tải lên. Không phân tích.',
-  'intro.phase': 'Bản xem trước P0 · Nền tảng',
+  'intro.phase': 'Bản xem trước P1 · Hạt ánh sáng',
   'intro.language': 'Ngôn ngữ',
 
-  'stage.title': 'Vũ trụ đang thức giấc',
+  'stage.title': 'Bảy trạng thái ánh sáng',
   'stage.subtitle':
-    'Giai đoạn 0 đã sẵn sàng. Những hạt ánh sáng đầu tiên sẽ xuất hiện ở giai đoạn tiếp theo.',
-  'stage.phase': 'GIAI ĐOẠN 0 · NỀN TẢNG',
+    'Bảy trạng thái hạt, một buổi tối Giáng sinh. Di chuyển con trỏ để khuấy động không gian.',
+  'stage.phase': 'GIAI ĐOẠN 1 · HẠT ÁNH SÁNG',
   'stage.status': 'WebGL2 · {tier}',
   'stage.pointerHint': 'Di chuyển chuột hoặc chạm để cảm nhận không gian.',
+
+  'state.tree': 'Cây thông',
+  'state.explosion': 'Pháo hoa',
+  'state.galaxy': 'Thiên hà',
+  'state.snowfall': 'Tuyết',
+  'state.aurora': 'Cực quang',
+  'state.star': 'Ngôi sao',
+  'state.gift': 'Món quà',
+  'state.title.tree': 'Cây thông ánh sáng',
+  'state.title.explosion': 'Vụ nổ ánh sáng',
+  'state.title.galaxy': 'Thiên hà mùa đông',
+  'state.title.snowfall': 'Tuyết rơi tĩnh lặng',
+  'state.title.aurora': 'Cực quang phương Bắc',
+  'state.title.star': 'Ngôi sao dẫn lối',
+  'state.title.gift': 'Món quà đêm Giáng sinh',
+  'state.hint': 'Chọn một trạng thái · phím 1–7',
+  'state.rail': 'Bảy trạng thái hạt',
 
   'topbar.settings': 'Cài đặt',
   'topbar.language': 'Đổi ngôn ngữ',
@@ -43,10 +60,10 @@ export const vi = {
   'settings.cinematicWarning':
     'CINEMATIC 2M là ngân sách thử nghiệm. Chưa có số đo FPS trên phần cứng mục tiêu.',
   'settings.perf': 'Hiển thị hiệu năng',
-  'settings.perfHint': 'FPS, p95 frame time và số draw call.',
+  'settings.perfHint': 'FPS, p95 frame time, số hạt và draw call.',
   'settings.privacyTitle': 'Quyền riêng tư',
   'settings.privacyBody':
-    'P0 không dùng camera, không ghi âm, không gửi dữ liệu. Cài đặt chỉ lưu trên thiết bị.',
+    'P1 không dùng camera, không ghi âm, không gửi dữ liệu. Cài đặt chỉ lưu trên thiết bị.',
   'settings.version': 'Phiên bản {version}',
   'settings.languageChanged': 'Đã chuyển sang Tiếng Việt.',
 
@@ -55,6 +72,8 @@ export const vi = {
   'perf.frame': 'Khung hình',
   'perf.p95': 'p95',
   'perf.drawCalls': 'Draw call',
+  'perf.particles': 'Hạt',
+  'perf.state': 'Trạng thái',
   'perf.tier': 'Tier',
   'perf.budget': 'Ngân sách',
   'perf.dpr': 'DPR',
@@ -65,6 +84,8 @@ export const vi = {
   'fallback.settings': 'Mở cài đặt',
 
   'toast.qualityFallback': 'Đã chuyển sang {tier} vì thiết bị không hỗ trợ lựa chọn trước đó.',
+  'toast.particlesUnsupported':
+    'Thiết bị này không hỗ trợ render target số thực, nên các hạt ánh sáng sẽ không hiển thị.',
   'toast.contextLost': 'Kết nối đồ họa bị gián đoạn. Đang thử khôi phục…',
   'toast.contextRestored': 'Đã khôi phục kết nối đồ họa.',
 

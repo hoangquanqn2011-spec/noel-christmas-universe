@@ -18,22 +18,27 @@ and measurement decide the pace.
 **Gate:** `npm run verify` + browser tests green; live URL serves `v0.1.0`; no
 camera, network or analytics surface. See [`P0-GATE.md`](P0-GATE.md).
 
-## P1 — Particle engine and seven states
+## P1 — Particle engine and seven states (shipped, v0.2.0)
 
 **Theme:** the first twenty seconds become a performance, not a screen.
 
-- GPGPU ping-pong simulation with float/half-float targets.
-- Particle budgets wired to the existing quality tiers.
-- Seven states: Christmas Tree, Explosion, Galaxy, Snowfall, Aurora, Star,
-  Gift Universe.
-- State transitions with easing, stagger and art-directed timing.
-- First real performance measurements at `HIGH` and `ULTRA`.
-- Debug controls for state, budget and simulation resolution.
+- GPGPU ping-pong simulation with float/half-float targets and a single
+  instanced particle draw.
+- Particle budgets wired to the existing quality tiers; AUTO still caps at
+  `ULTRA`.
+- Seven states: Christmas Tree, Firework, Galaxy, Snowfall, Aurora, Star and
+  Gift Universe, each with its own palette, motion and visible budget.
+- Staggered state morphing that preserves particle identity and re-anchors on
+  interruption.
+- A repeatable benchmark (`npm run benchmark:particles`) with frame-time
+  percentiles and resource-leak cycles.
+- Debug controls for state, quality and simulation resolution.
 
-**Gate:** stable frame pacing on target hardware, no GPU leaks across state and
-tier changes, and measured numbers recorded without marketing language.
+**Gate:** `npm run verify` and browser tests green; stable frame pacing measured
+at `HIGH`, `ULTRA` and `CINEMATIC 2M` on the stated machine; no GPU resource
+growth across state or tier changes. See [`P1-GATE.md`](P1-GATE.md).
 
-## P2 — Four data-driven environments
+## P2 — Four data-driven environments (next)
 
 **Theme:** one engine, four distinct Christmases.
 

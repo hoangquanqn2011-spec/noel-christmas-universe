@@ -94,6 +94,23 @@ describe('quality tiers', () => {
     ]);
   });
 
+  it('caps software rasterisers at LOW', () => {
+    const swiftShader = makeCapabilities({
+      gpuVendor: 'Google',
+      gpuRenderer:
+        'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader Driver)',
+    });
+
+    expect(recommendTier(swiftShader)).toBe('low');
+    expect(availableTiers(swiftShader)).toEqual(['low']);
+    expect(isTierSupported('balanced', swiftShader)).toBe(false);
+    expect(resolveQuality('cinematic', swiftShader)).toMatchObject({
+      mode: 'cinematic',
+      tier: 'low',
+      maxParticles: 16_384,
+    });
+  });
+
   it('resolves automatic quality', () => {
     const snapshot = resolveQuality('auto', makeCapabilities());
 

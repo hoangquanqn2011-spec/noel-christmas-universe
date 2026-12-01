@@ -64,22 +64,23 @@ A change is not ready when any of these fail, even if the feature "works".
 ## 5. Performance honesty
 
 - Measure before claiming. Record hardware, browser version, viewport, tier and
-  the exact command in `docs/P0-GATE.md` (or the current phase document).
+  the exact command in the current phase document (`docs/P1-GATE.md` for P1).
 - Never write "60 FPS", "buttery smooth" or "2M particles" as a guarantee.
 - `CINEMATIC 2M` remains experimental until a benchmark proves it on the target
   machine. A warning must stay visible whenever it is selected.
 - Prefer frame-time percentiles (p95) over averages. Report both if possible.
-- Performance work must include a before/after measurement.
+- Performance work must include a before/after measurement and a repeatable
+  command (`npm run benchmark:particles` for the particle engine).
 
 ## 6. Rendering rules
 
 - WebGL2 is the baseline. WebGL1 is not supported.
-- Keep the simulation and render paths separable. P0 uses a single shader quad;
-  P1 introduces ping-pong GPGPU targets behind the quality contract.
+- Keep the simulation and render paths separable. P1 uses ping-pong GPGPU
+  targets for position and velocity and a single instanced particle draw.
 - Respect `dprCap` and `bloomScale` from the tier spec.
 - Handle context loss: pause, rebuild resources, resume without a page reload.
 - Dispose geometries, materials, textures and render targets. No leaked GPU
-  resources across quality changes.
+  resources across state, quality or context changes.
 
 ## 7. UI, i18n and accessibility rules
 
@@ -94,7 +95,9 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 8. Privacy rules
 
-- P0 surface: `localStorage` only, no network, no camera, no audio capture.
+- P1 surface: `localStorage` only, no network, no camera, no audio capture.
+- Particle targets are generated locally in a worker; the worker receives only
+  a state id and a particle count.
 - Future camera access requires an explicit user action, an on-screen
   explanation, local-only processing and an immediate stop control. Never
   auto-start the camera.
@@ -134,9 +137,9 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `0.1.0` (P0).
-- Runtime: WebGL2 shader backdrop only; no particle engine.
-- Input: pointer, keyboard and touch shell; no camera.
+- Version: `0.2.0` (P1).
+- Runtime: WebGL2 shader backdrop plus a GPGPU particle engine with seven states.
+- Input: pointer, keyboard (`1`–`7`), touch and the state rail; no camera.
 - Audio: none.
 - Environments: none.
-- Next gate: P1 — particle engine and the seven states.
+- Next gate: P2 — four data-driven environments.

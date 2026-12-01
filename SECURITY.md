@@ -7,8 +7,8 @@ or authentication.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.1.x   | yes       |
-| < 0.1   | no        |
+| 0.2.x   | yes       |
+| < 0.2   | no        |
 
 ## Reporting a vulnerability
 
@@ -23,15 +23,17 @@ seven days.
 ## Scope
 
 In scope: cross-site scripting in the UI, dependency vulnerabilities, unsafe
-handling of camera or audio permissions, and privacy leaks in the P0 surface.
+handling of camera or audio permissions, and privacy leaks in the current
+surface.
 
 Out of scope: denial of service against GitHub Pages, social engineering, and
 issues that require a compromised browser or operating system.
 
-## P0 guarantees
+## Current guarantees
 
 - No network requests after the page loads.
 - No camera, microphone, analytics or cookies.
 - Settings are the only persisted data, stored in `localStorage`.
+- Particle targets are generated locally; the worker receives no user data.
 
 See [`docs/PRIVACY.md`](docs/PRIVACY.md) for the full data inventory.

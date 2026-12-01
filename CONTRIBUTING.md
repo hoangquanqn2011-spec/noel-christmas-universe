@@ -5,7 +5,7 @@ Thanks for caring about NOËL. The full operating contract is in
 
 ## Before you start
 
-1. Read the current phase gate in [`docs/P0-GATE.md`](docs/P0-GATE.md) and the
+1. Read the current phase gate in [`docs/P1-GATE.md`](docs/P1-GATE.md) and the
    roadmap in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 2. Check open issues and pull requests. Small, focused changes are preferred.
 3. For visual work, describe the intended feeling and provide references. NOËL
@@ -37,7 +37,8 @@ npx playwright install chromium
 - Branch from `main` and use a conventional prefix (`feat/`, `fix/`, `docs/`).
 - Keep one logical change per PR.
 - Include evidence: commands, results, screenshots for visual changes and
-  measurements for rendering changes.
+  measurements for rendering changes. Particle changes should also run
+  `npm run benchmark:particles` and attach the resulting JSON diff.
 - Update tests, docs, both locales and `CHANGELOG.md` when relevant.
 - Never claim performance that was not measured.
 - Do not modify the sibling projects `10A14-INFINITE-PARTICLE` or
@@ -48,7 +49,7 @@ npx playwright install chromium
 ```text
 feat: add aurora palette contract
 fix: keep focus inside the intro dialog
-docs: record P0 measurements
+docs: record P1 measurements
 ```
 
 ## Code style

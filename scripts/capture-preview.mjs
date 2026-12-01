@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /**
- * Captures the two P0 documentation screenshots.
+ * Captures the documentation screenshots.
  *
  * Start a server first:
  *   npm run dev -- --port 4173
  *   npm run docs:screenshots
+ *
+ * The P1 captures require a browser with float render targets. When the particle
+ * engine is unsupported, the script skips them and leaves the P0 evidence in
+ * `docs/assets` untouched.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -21,6 +25,7 @@ const readFlag = (flag, fallback) => {
 const url = readFlag('--url', 'http://127.0.0.1:4173');
 const output = path.resolve(root, readFlag('--out', 'docs/assets'));
 const useChromium = args.includes('--chromium');
+const states = ['tree', 'explosion', 'galaxy', 'snowfall', 'aurora', 'star', 'gift'];
 
 await mkdir(output, { recursive: true });
 
@@ -31,18 +36,60 @@ const page = await browser.newPage({
   colorScheme: 'dark',
 });
 
+const settleState = async (state) => {
+  await page.evaluate((next) => window.__NOEL__.setParticleState(next), state);
+  await page.waitForFunction(
+    (next) => {
+      const particles = window.__NOEL__.snapshot().particles;
+      return (
+        particles?.ready === true &&
+        particles.state === next &&
+        particles.fromState === null &&
+        particles.morph === 0 &&
+        particles.targetPending === false
+      );
+    },
+    state,
+    { timeout: 30_000 },
+  );
+  await page.waitForTimeout(2000);
+};
+
 try {
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.waitForSelector('html[data-ready="true"]');
   await page.waitForTimeout(1400);
-  await page.screenshot({ path: path.join(output, 'p0-intro.jpg'), type: 'jpeg', quality: 86 });
 
-  await page.locator('[data-action="enter"]').click();
-  await page.locator('[data-ui="intro"]').waitFor({ state: 'hidden' });
-  await page.waitForTimeout(900);
-  await page.screenshot({ path: path.join(output, 'p0-stage.jpg'), type: 'jpeg', quality: 86 });
+  const supported = await page.evaluate(
+    () => window.__NOEL__.snapshot().particles?.supported === true,
+  );
 
-  console.info(`✓ Screenshots written to ${path.relative(root, output)}`);
+  if (supported) {
+    await page.screenshot({ path: path.join(output, 'p1-intro.jpg'), type: 'jpeg', quality: 86 });
+
+    await page.locator('[data-action="enter"]').click();
+    await page.locator('[data-ui="intro"]').waitFor({ state: 'hidden' });
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(output, 'p1-stage.jpg'), type: 'jpeg', quality: 86 });
+
+    await page.waitForFunction(() => window.__NOEL__.snapshot().particles?.ready === true, null, {
+      timeout: 30_000,
+    });
+    for (const state of states) {
+      await settleState(state);
+      await page.screenshot({
+        path: path.join(output, `p1-${state}.jpg`),
+        type: 'jpeg',
+        quality: 86,
+      });
+    }
+    console.info(`✓ Screenshots written to ${path.relative(root, output)}`);
+  } else {
+    console.warn(
+      'Particles are unsupported in this browser; P1 captures were skipped and ' +
+        'the P0 evidence was left untouched.',
+    );
+  }
 } finally {
   await browser.close();
 }

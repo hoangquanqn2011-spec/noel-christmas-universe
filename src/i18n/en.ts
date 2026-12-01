@@ -10,14 +10,32 @@ export const en: Record<TranslationKey, string> = {
   'intro.enter': 'Enter the universe',
   'intro.hint': 'No camera needed. Mouse, keyboard and touch all work.',
   'intro.privacy': 'No recording. No uploads. No analytics.',
-  'intro.phase': 'P0 preview · Foundation',
+  'intro.phase': 'P1 preview · Particle light',
   'intro.language': 'Language',
 
-  'stage.title': 'The universe is waking',
-  'stage.subtitle': 'Phase 0 is ready. The first particles of light arrive in the next phase.',
-  'stage.phase': 'PHASE 0 · FOUNDATION',
+  'stage.title': 'Seven states of light',
+  'stage.subtitle':
+    'Seven particle states, one Christmas evening. Move the pointer to stir the space.',
+  'stage.phase': 'PHASE 1 · PARTICLE LIGHT',
   'stage.status': 'WebGL2 · {tier}',
   'stage.pointerHint': 'Move the mouse or touch to feel the space.',
+
+  'state.tree': 'Tree',
+  'state.explosion': 'Firework',
+  'state.galaxy': 'Galaxy',
+  'state.snowfall': 'Snow',
+  'state.aurora': 'Aurora',
+  'state.star': 'Star',
+  'state.gift': 'Gift',
+  'state.title.tree': 'Tree of light',
+  'state.title.explosion': 'Burst of light',
+  'state.title.galaxy': 'Winter galaxy',
+  'state.title.snowfall': 'Quiet snowfall',
+  'state.title.aurora': 'Northern aurora',
+  'state.title.star': 'Guiding star',
+  'state.title.gift': 'Christmas gift',
+  'state.hint': 'Choose a state · keys 1–7',
+  'state.rail': 'Seven particle states',
 
   'topbar.settings': 'Settings',
   'topbar.language': 'Change language',
@@ -43,10 +61,10 @@ export const en: Record<TranslationKey, string> = {
   'settings.cinematicWarning':
     'CINEMATIC 2M is an experimental budget. No FPS measurement on target hardware yet.',
   'settings.perf': 'Show performance',
-  'settings.perfHint': 'FPS, p95 frame time and draw calls.',
+  'settings.perfHint': 'FPS, p95 frame time, particle count and draw calls.',
   'settings.privacyTitle': 'Privacy',
   'settings.privacyBody':
-    'P0 uses no camera, no recording and no data uploads. Settings stay on this device.',
+    'P1 uses no camera, no recording and no data uploads. Settings stay on this device.',
   'settings.version': 'Version {version}',
   'settings.languageChanged': 'Language changed to English.',
 
@@ -55,6 +73,8 @@ export const en: Record<TranslationKey, string> = {
   'perf.frame': 'Frame',
   'perf.p95': 'p95',
   'perf.drawCalls': 'Draw calls',
+  'perf.particles': 'Particles',
+  'perf.state': 'State',
   'perf.tier': 'Tier',
   'perf.budget': 'Budget',
   'perf.dpr': 'DPR',
@@ -66,6 +86,8 @@ export const en: Record<TranslationKey, string> = {
 
   'toast.qualityFallback':
     'Switched to {tier} because this device does not support the previous choice.',
+  'toast.particlesUnsupported':
+    'This device does not support float render targets, so the particle light stays hidden.',
   'toast.contextLost': 'Graphics connection lost. Trying to restore…',
   'toast.contextRestored': 'Graphics connection restored.',
 

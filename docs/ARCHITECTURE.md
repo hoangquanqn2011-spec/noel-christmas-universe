@@ -1,26 +1,28 @@
-# Architecture — P0 foundation
+# Architecture — P1 particle instrument
 
-Status: **P0 / v0.1.0**. This document describes what exists today and which
+Status: **P1 / v0.2.0**. This document describes what exists today and which
 decisions are intentionally deferred. It is updated at every phase gate.
 
 ## 1. Goals
 
 1. A cinematic shell that feels finished before particles exist.
-2. A strict, typed contract for quality, settings and capabilities.
-3. A runtime that can later host GPGPU particles, MediaPipe and Web Audio
-   without being rewritten.
-4. A delivery pipeline that can be reviewed, tagged and rolled back.
+2. A strict, typed contract for quality, settings, capabilities and particles.
+3. A runtime that can later host environments, MediaPipe and Web Audio without
+   being rewritten.
+4. A particle engine whose formations, motion and transitions are data-driven,
+   measurable and disposable.
+5. A delivery pipeline that can be reviewed, tagged and rolled back.
 
-Non-goals for P0: particle simulation, the seven states, environments, camera
-input, audio, analytics and a backend.
+Non-goals for P1: environments, camera input, audio, post-processing, analytics
+and a backend. P1 adds no network, camera, microphone or storage surface.
 
 ## 2. System context
 
 ```text
-┌────────────────────────────────────────────────────────────┐
-│ index.html                                                 │
-│  └─ canvas#scene  +  #ui-root                              │
-└──────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ index.html                                                   │
+│  └─ canvas#scene  +  #ui-root                                │
+└──────────────────────────┬───────────────────────────────────┘
                            │
                      src/main.ts
           hydrate settings → detect capabilities
@@ -31,16 +33,22 @@ input, audio, analytics and a backend.
           ┌────────────┘   │   └──────────────┐
           │                │                  │
    SettingsStore        UI.ts            Runtime.ts
-   localStorage      DOM + i18n       WebGL2 + frame loop
+   localStorage      DOM + i18n      WebGL2 + frame loop
           │                │                  │
           └──── state ─────┴───── state ──────┘
                            │
-                      Backdrop.ts
-                    full-screen shader
+              ┌────────────┴────────────┐
+              │                         │
+         Backdrop.ts               ParticleEngine.ts
+      full-screen shader      ping-pong sim + Points draw
+                                        │
+                              TargetGenerator.ts
+                              └─ module worker → targets.ts
 ```
 
 `App` is the only place that coordinates state. The UI never touches the
-renderer, and the renderer never reads `localStorage`.
+renderer, and the renderer never reads `localStorage`. The worker only receives
+a state id and a particle count; it never sees settings or user data.
 
 ## 3. Bootstrap sequence
 
@@ -49,64 +57,146 @@ renderer, and the renderer never reads `localStorage`.
    GPU strings, timer-query support, device memory and reduced motion.
 3. `resolveQuality(settings.quality, capabilities)` produces a
    `QualitySnapshot` (`mode`, `tier`, `maxParticles`). Unsupported manual tiers
-   fall back to the highest supported tier and surface a toast.
+   fall back to the highest supported tier and surface a toast. Software
+   rasterisers are capped at `LOW`.
 4. `App` builds the UI, the runtime and the event bus, then exposes
    `window.__NOEL__` for tests and diagnostics.
 5. The intro remains visible until the user chooses **Enter**. Rendering starts
    behind the intro; the runtime does not request camera or audio permission.
-6. On enter, focus moves to the stage heading and the performance HUD follows
-   the stored preference.
+6. `ParticleEngine` creates its simulation targets, asks the worker for the
+   initial state and hides the particle object until the first target is ready.
+7. On enter, focus moves to the stage heading, the state rail becomes visible
+   and the performance HUD follows the stored preference.
 
 ## 4. Module map
 
-| Path                         | Responsibility                                                     |
-| ---------------------------- | ------------------------------------------------------------------ |
-| `src/main.ts`                | Bootstrap, DOM mount, debug API registration                       |
-| `src/app/App.ts`             | State ownership, actions, runtime lifecycle, context-loss handling |
-| `src/app/debug.ts`           | `window.__NOEL__` snapshot/actions for tests                       |
-| `src/contracts/`             | Shared IDs, capabilities, settings, perf and event types           |
-| `src/config/app.ts`          | App name, version, storage key, debug query flag                   |
-| `src/config/quality.ts`      | Tier specs, labels, AUTO cap, recommendation, support checks       |
-| `src/config/settings.ts`     | Zod schema, defaults, parse/serialize                              |
-| `src/core/capabilities.ts`   | One-shot WebGL2 and device probe                                   |
-| `src/core/settings-store.ts` | Persistence, subscriptions, resolved motion                        |
-| `src/i18n/`                  | `vi` and `en` dictionaries, interpolation, number formatting       |
-| `src/render/Runtime.ts`      | Renderer, resize, DPR cap, frame loop, perf sampling, context loss |
-| `src/render/Backdrop.ts`     | P0 shader quad and uniforms                                        |
-| `src/shared/`                | EventBus, FrameMonitor, math, seeded RNG, disposable registry      |
-| `src/ui/UI.ts`               | DOM shell, dialogs, settings controls, focus and toast behavior    |
-| `src/ui/styles.css`          | Design system, responsive layout, reduced-motion rules             |
+| Path                                        | Responsibility                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `src/main.ts`                               | Bootstrap, DOM mount, debug API registration                        |
+| `src/app/App.ts`                            | State ownership, actions, runtime lifecycle, context-loss handling  |
+| `src/app/debug.ts`                          | `window.__NOEL__` snapshot/actions for tests                        |
+| `src/contracts/`                            | Shared IDs, capabilities, settings, perf, particle and event types  |
+| `src/config/app.ts`                         | App name, version, storage key, debug query flag                    |
+| `src/config/quality.ts`                     | Tier specs, labels, AUTO cap, recommendation, support checks        |
+| `src/config/settings.ts`                    | Zod schema, defaults, parse/serialize                               |
+| `src/core/capabilities.ts`                  | One-shot WebGL2 and device probe                                    |
+| `src/core/settings-store.ts`                | Persistence, subscriptions, resolved motion                         |
+| `src/features/particles/ParticleEngine.ts`  | GPGPU simulation, morph director, render uniforms, disposal         |
+| `src/features/particles/shaders.ts`         | GLSL3 simulation, blend, copy, reset and particle shaders           |
+| `src/features/particles/states.ts`          | Per-state palette, motion, point size, budget, opacity and wrap     |
+| `src/features/particles/targets.ts`         | Deterministic formations for the seven states                       |
+| `src/features/particles/TargetGenerator.ts` | Worker request map, transferables, main-thread fallback             |
+| `src/features/particles/target-worker.ts`   | Module worker entry point                                           |
+| `src/i18n/`                                 | `vi` and `en` dictionaries, interpolation, number formatting        |
+| `src/render/Runtime.ts`                     | Renderer, resize, DPR cap, frame loop, perf sampling, context loss  |
+| `src/render/Backdrop.ts`                    | P0 shader quad and uniforms                                         |
+| `src/shared/`                               | EventBus, FrameMonitor, math, seeded RNG, disposable registry       |
+| `src/ui/UI.ts`                              | DOM shell, state rail, dialogs, settings, focus and toast behavior  |
+| `src/ui/styles.css`                         | Design system, stage scrim, responsive layout, reduced-motion rules |
 
-## 5. Rendering pipeline (P0)
+## 5. Rendering pipeline (P1)
 
 ```text
 requestAnimationFrame
   ├─ delta clamp (≤ 50 ms)
   ├─ FrameMonitor.add(frameMs)
-  ├─ pointer easing (skipped when reduced motion)
+  ├─ pointer easing + pointer-strength decay
   ├─ Backdrop uniforms: uTime, uPointer, uResolution, uMotion
+  ├─ ParticleEngine.update(delta, elapsed, pointer, pointerStrength)
+  │    ├─ optional blend pass (only while morphing)
+  │    ├─ velocity pass  → velocityWrite (ping-pong)
+  │    └─ position pass  → positionWrite (ping-pong)
   ├─ renderer.render(scene, orthographic camera)
+  │    ├─ backdrop quad
+  │    └─ Points (one instanced draw, gl_InstanceID → texelFetch)
   └─ every 0.5 s → PerfSample → UI HUD
 ```
 
-- One `PlaneGeometry(2, 2)` covers the viewport; the fragment shader paints the
-  aurora-like backdrop.
-- `WebGLRenderer` is created with `alpha: false`, `antialias: false`,
-  `depth: false`, `stencil: false` and `high-performance`.
-- Pixel ratio is capped by the active tier (`dprCap`), not by the device alone.
-- The canvas is resized with `ResizeObserver`; the renderer uses
-  `setSize(width, height, false)` so CSS owns layout.
-- Context loss stops the loop and shows a toast; restoration resizes and
-  resumes. P0 has no GPU resources that need manual rebuilding yet.
+### 5.1 Simulation state
 
-### Deferred rendering work
+Seven render targets share the active tier's simulation size:
 
-| Phase | Addition                                                                     |
-| ----- | ---------------------------------------------------------------------------- |
-| P1    | Ping-pong float/half-float simulation targets, particle draw pass            |
-| P1    | State morphing between Tree, Explosion, Galaxy, Snowfall, Aurora, Star, Gift |
-| P2    | Environment palettes and art-directed transitions                            |
-| P5    | Bloom chain, adaptive resolution, benchmark harness                          |
+| Target               | Format             | Purpose                                 |
+| -------------------- | ------------------ | --------------------------------------- |
+| `positionRead/Write` | RGBA32F or RGBA16F | xyz position + stable per-particle seed |
+| `velocityRead/Write` | RGBA32F or RGBA16F | xyz velocity, `w` unused                |
+| `targetA`            | RGBA32F or RGBA16F | active formation target                 |
+| `targetB`            | RGBA32F or RGBA16F | incoming formation target               |
+| `blendTarget`        | RGBA32F or RGBA16F | staggered morph result                  |
+
+- The particle count is `min(tier.maxParticles, width × height)`. The tier
+  specs are square or 2:1, so the budget and the texture always agree.
+- `EXT_color_buffer_float` selects `RGBA32F`; otherwise
+  `EXT_color_buffer_half_float` selects `RGBA16F`. With neither, the engine
+  marks itself unsupported and hides the particle field.
+- The simulation is stepped twice per frame (velocity, then position) with
+  `delta` clamped to 50 ms. A morph adds one blend pass.
+- Particle index maps to texel `(index % width, index / width)`. The render
+  shader uses `gl_InstanceID` and `texelFetch`, so there is no attribute upload
+  per frame.
+
+### 5.2 Formations and identity
+
+- Each generator writes `RGBA`: `xyz` target position and `w` a stable seed
+  derived from the particle index. The seed drives twinkle, colour mix and the
+  staggered morph, so a particle keeps its identity across states.
+- A state's `visibleParticles` budget writes only that many silhouette points;
+  the remainder are parked at `z = 4`. The camera sits at `z = 2` with a near
+  plane of `0.1`, so parked particles are behind it and cost no visible fill.
+  Snowfall uses its own visible budget and a wrap volume slightly larger than
+  the camera view; the position pass skips wrapping for particles whose target
+  is parked, so surplus flakes cannot re-enter the volume.
+- Targets are generated in a module worker with transferable buffers. If the
+  worker fails, `TargetGenerator` falls back to the same pure functions on the
+  main thread. Requests carry a token, so a late response from an old state is
+  ignored.
+- Positions are finite and clamped to `[-6, 6]` in the simulation pass.
+  `npm test` asserts determinism, finiteness and wrap behavior.
+
+### 5.3 Morph director
+
+1. `setState(next)` records the current state as `fromState` and requests the
+   next target.
+2. When the target arrives, it is copied into `targetB`. The engine records a
+   wall-clock start and uses the destination state's `transitionSeconds`.
+3. Each frame the eased morph value is written into `blendTarget`, mixing
+   `targetA` and `targetB` with a per-particle stagger of `0.18`.
+4. The simulation follows `blendTarget` while morphing, with stiffer springs
+   (`×3` stiffness, `×2.2` damping) so the formation settles before the blend
+   ends.
+5. On completion the targets swap, `fromState` becomes `null` and the
+   simulation follows `targetA` again.
+6. If a new state arrives mid-morph, the current blend is collapsed into
+   `targetA` first, so the next transition starts from where the particles
+   actually are instead of snapping.
+
+Morph progress uses `performance.now()`, not accumulated frame delta. The
+simulation delta stays clamped to 50 ms for stability, but a slow renderer must
+still finish the authored blend on time rather than stretching it across frames.
+
+Reduced motion skips the timer: the target is applied, the simulation resets
+to it and no velocity is integrated.
+
+### 5.4 Render pass
+
+- One `THREE.Points` with a single `InstancedBufferGeometry` position attribute
+  and `instanceCount = particleCount`.
+- Additive blending, no depth test, no depth write, `toneMapped: false`.
+- The fragment shader draws a soft round sprite with a bright core. There is no
+  bloom chain in P1; the glow is bounded by the point size and alpha.
+- Alpha is density-aware: `clamp(130,000 / visibleParticles, 0.1, 0.62)`
+  multiplied by the state opacity, so a 52k star and a 96k firework read at a
+  similar brightness.
+- Point size scales with `sqrt(262,144 / count)`, viewport height and a small
+  mobile boost, then clamps to `[1, 14]` pixels.
+
+### 5.5 Deferred rendering work
+
+| Phase | Addition                                                          |
+| ----- | ----------------------------------------------------------------- |
+| P2    | Environment palettes, lighting cues and art-directed transitions  |
+| P3    | Gesture-driven forces and camera-facing orientation               |
+| P5    | Bloom chain, tone mapping, adaptive resolution, GPU timer queries |
 
 ## 6. Quality model
 
@@ -126,11 +216,15 @@ interface QualityTierSpec {
 ```
 
 - `isTierSupported()` requires WebGL2, a minimum texture size, and float/half-
-  float color attachments for `ULTRA` and above.
+  float color attachments for `ULTRA` and above. Software rasterisers
+  (SwiftShader, llvmpipe, remote desktops) are capped at `LOW`.
 - `recommendTier()` is conservative: it considers cores, memory, texture size
   and float support, and never returns `cinematic`.
 - `resolveQuality()` returns the requested tier when supported; otherwise the
   highest supported tier at or below the request.
+- A tier change disposes all seven render targets and rebuilds them at the new
+  simulation size. The target for the active state is regenerated by the
+  worker.
 - The UI disables unsupported options and shows a warning for `CINEMATIC 2M`.
 
 The simulation dimensions for `CINEMATIC 2M` are `2048 × 1024`, which is a
@@ -142,12 +236,17 @@ capability fact, not a performance result.
 ```ts
 interface AppEventMap {
   'app:ready': void;
+  'capabilities:detected': Capabilities;
+  'context:lost': void;
+  'context:restored': void;
   'intro:dismissed': void;
-  'settings:changed': Settings;
-  'quality:changed': QualitySnapshot;
+  'locale:changed': Locale;
+  'motion:changed': MotionPreference;
+  'particle:state-changed': ParticleStateId;
   'perf:sample': PerfSample;
-  'render:context-lost': void;
-  'render:context-restored': void;
+  'quality:changed': QualitySnapshot;
+  'settings:open': boolean;
+  toast: ToastMessage;
 }
 ```
 
@@ -155,8 +254,11 @@ interface AppEventMap {
   subscriber that applies settings to the UI and runtime.
 - `EventBus` is synchronous and untyped at runtime. Listeners added through
   `on()` return an unsubscribe function.
-- `window.__NOEL__.snapshot()` returns a serializable view used by Playwright.
-  It is always available in P0; later phases may restrict it to `?debug=1`.
+- `window.__NOEL__.snapshot()` returns a serializable view used by Playwright
+  and the benchmark. It exposes `particles` (state, morph progress, target type,
+  simulation size, resource counts) and `particleState` on every perf sample.
+- `window.__NOEL__.setParticleState(id)` drives the same path as the rail and
+  the `1`–`7` keys.
 
 ## 8. Settings and i18n
 
@@ -166,27 +268,40 @@ interface AppEventMap {
 - Locale changes are immediate and persisted. Vietnamese is the default and the
   fallback.
 - Translation keys are flat strings. Interpolation uses `{name}` placeholders.
+- State names, titles, rail labels, perf labels, privacy copy and the
+  unsupported toast exist in both dictionaries.
 - `npm run check` fails when the two dictionaries diverge.
 
 ## 9. Failure modes
 
-| Failure                   | Behavior                                                         |
-| ------------------------- | ---------------------------------------------------------------- |
-| WebGL2 unavailable        | Intro still works; entering shows a fallback panel with settings |
-| Float targets unavailable | `ULTRA`/`CINEMATIC` are disabled or fall back to `HIGH`          |
-| Context lost              | Loop stops, toast appears, restoration resumes automatically     |
-| `localStorage` blocked    | Defaults are used; updates remain in memory for the session      |
-| Invalid stored JSON       | Defaults replace the corrupt payload                             |
-| Reduced motion            | Backdrop freezes, pointer easing stops, transitions collapse     |
-| Unknown locale/quality    | Zod rejects the payload; defaults are used                       |
+| Failure                   | Behavior                                                            |
+| ------------------------- | ------------------------------------------------------------------- |
+| WebGL2 unavailable        | Intro still works; entering shows a fallback panel with settings    |
+| Float targets unavailable | Particle field hides, a localized toast explains it, backdrop stays |
+| Context lost              | Loop stops, toast appears; restoration rebuilds the simulation      |
+| Worker unavailable        | Target generation falls back to the main thread                     |
+| Late worker response      | Ignored by request token; the newest state wins                     |
+| `localStorage` blocked    | Defaults are used; updates remain in memory for the session         |
+| Invalid stored JSON       | Defaults replace the corrupt payload                                |
+| Reduced motion            | Backdrop freezes, particles reset to target, transitions collapse   |
+| Unknown locale/quality    | Zod rejects the payload; defaults are used                          |
+| State change during morph | In-flight blend is collapsed, then the new transition starts        |
 
 ## 10. Test strategy
 
 - **Unit (Vitest):** quality budgets and fallbacks, settings parsing and
-  persistence, i18n parity, EventBus, FrameMonitor, math and seeded RNG.
+  persistence, i18n parity, EventBus, FrameMonitor, math and seeded RNG, plus
+  target determinism, finiteness, stable seeds and wrap volumes for all seven
+  states.
 - **Browser (Playwright):** intro copy and locale, entry into the stage, WebGL2
-  status, language persistence across reload, settings changes, reduced motion,
-  keyboard focus trap and axe checks for the intro and settings dialog.
+  status, language persistence across reload, settings changes, state switching
+  from the rail and keyboard, quality rebuilds with a texture-count invariant,
+  reduced motion, keyboard focus trap and axe checks for the intro, settings
+  dialog and stage rail.
+- **Benchmark (`npm run benchmark:particles`):** production build, preview
+  server, Chrome at 1440 × 900, per-tier and per-state rAF percentiles plus the
+  app's own samples, leak cycles and resource counts. Writes
+  `docs/benchmarks/p1-particles.json`.
 - **Integrity (`npm run check`):** required files, version consistency, tier
   budgets, i18n parity, privacy surface and workflow contract.
 - **CI:** typecheck → lint → format → unit → integrity → build, then browser
@@ -194,14 +309,16 @@ interface AppEventMap {
 
 ## 11. Decisions deferred
 
-- GPGPU ping-pong vs. transform feedback for the simulation.
-- MRT vs. multiple passes for velocity/life data.
-- Worker-based particle generation and LRU asset cache.
 - Bloom implementation and tone mapping.
+- Adaptive resolution and a frame-time governor.
+- GPU timer queries and an uncapped/120 Hz benchmark.
+- Environment data schema and transition choreography.
 - Gesture smoothing and two-hand conflict resolution.
 - Audio graph and spatialization.
+- Particle life, collision and MRT data.
 - Analytics: currently none; any future addition needs an explicit opt-in and a
   privacy review.
 - License.
 
-See [`DECISIONS.md`](DECISIONS.md) for accepted architectural decisions.
+See [`DECISIONS.md`](DECISIONS.md) for accepted architectural decisions and
+[`P1-GATE.md`](P1-GATE.md) for measured evidence.

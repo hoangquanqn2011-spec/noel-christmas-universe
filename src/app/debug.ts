@@ -1,4 +1,10 @@
-import type { DebugSnapshot, Locale, MotionPreference, QualityMode } from '@/contracts';
+import type {
+  DebugSnapshot,
+  Locale,
+  MotionPreference,
+  ParticleStateId,
+  QualityMode,
+} from '@/contracts';
 import type { App } from './App';
 
 export interface NoelDebugApi {
@@ -9,6 +15,7 @@ export interface NoelDebugApi {
   setLocale(locale: Locale): void;
   setMotion(motion: MotionPreference): void;
   setQuality(quality: QualityMode): void;
+  setParticleState(state: ParticleStateId): void;
 }
 
 declare global {
@@ -26,5 +33,6 @@ export const installDebugApi = (app: App): void => {
     setLocale: (locale) => app.setLocale(locale),
     setMotion: (motion) => app.setMotion(motion),
     setQuality: (quality) => app.setQuality(quality),
+    setParticleState: (state) => app.setParticleState(state),
   };
 };

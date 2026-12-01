@@ -2,12 +2,13 @@ import type {
   Capabilities,
   Locale,
   MotionPreference,
+  ParticleStateId,
   PerfSample,
   QualityMode,
   QualitySnapshot,
   Settings,
 } from '@/contracts';
-import { MOTION_PREFERENCES, QUALITY_TIERS } from '@/contracts';
+import { MOTION_PREFERENCES, PARTICLE_STATE_IDS, QUALITY_TIERS } from '@/contracts';
 import { APP_VERSION } from '@/config/app';
 import {
   isTierSupported,
@@ -30,12 +31,14 @@ export interface UIState {
   readonly quality: QualitySnapshot;
   readonly capabilities: Capabilities;
   readonly resolvedMotion: 'reduce' | 'full';
+  readonly particleState: ParticleStateId;
 }
 
 export interface UIActions {
   onEnter(): void;
   onLocaleChange(locale: Locale): void;
   onMotionChange(motion: MotionPreference): void;
+  onParticleStateChange(state: ParticleStateId): void;
   onQualityChange(quality: QualityMode): void;
   onPerfToggle(showPerf: boolean): void;
   onSettingsOpen(): void;
@@ -47,10 +50,32 @@ interface PerfFields {
   readonly frame: HTMLElement;
   readonly p95: HTMLElement;
   readonly drawCalls: HTMLElement;
+  readonly particles: HTMLElement;
+  readonly state: HTMLElement;
   readonly tier: HTMLElement;
   readonly budget: HTMLElement;
   readonly dpr: HTMLElement;
 }
+
+const STATE_TRANSLATION_KEYS: Record<ParticleStateId, TranslationKey> = {
+  tree: 'state.tree',
+  explosion: 'state.explosion',
+  galaxy: 'state.galaxy',
+  snowfall: 'state.snowfall',
+  aurora: 'state.aurora',
+  star: 'state.star',
+  gift: 'state.gift',
+};
+
+const STATE_TITLE_KEYS: Record<ParticleStateId, TranslationKey> = {
+  tree: 'state.title.tree',
+  explosion: 'state.title.explosion',
+  galaxy: 'state.title.galaxy',
+  snowfall: 'state.title.snowfall',
+  aurora: 'state.title.aurora',
+  star: 'state.title.star',
+  gift: 'state.title.gift',
+};
 
 const requireElement = <T extends Element>(root: ParentNode, selector: string): T => {
   const element = root.querySelector<T>(selector);
@@ -65,6 +90,9 @@ const isMotion = (value: string | undefined): value is MotionPreference =>
 
 const isQualityMode = (value: string): value is QualityMode =>
   value === 'auto' || (QUALITY_TIERS as readonly string[]).includes(value);
+
+const isParticleState = (value: string | undefined): value is ParticleStateId =>
+  value !== undefined && (PARTICLE_STATE_IDS as readonly string[]).includes(value);
 
 const isTranslationKey = (value: string | undefined): value is TranslationKey =>
   value !== undefined && translationKeys.includes(value as TranslationKey);
@@ -82,6 +110,9 @@ export class UI {
   private readonly settingsButton: HTMLButtonElement;
   private readonly stage: HTMLElement;
   private readonly stageTitle: HTMLElement;
+  private readonly stateRail: HTMLElement;
+  private readonly stateGroup: HTMLElement;
+  private readonly stateButtons: HTMLButtonElement[];
   private readonly statusText: HTMLElement;
   private readonly statusDot: HTMLElement;
   private readonly intro: HTMLElement;
@@ -139,19 +170,34 @@ export class UI {
         </header>
 
         <main class="stage" id="main-stage" data-ui="stage" hidden>
-          <div class="stage-content">
+          <div class="stage-caption">
             <p class="stage-phase" data-i18n="stage.phase"></p>
-            <h1 class="stage-title" data-i18n="stage.title" tabindex="-1"></h1>
+            <h1 class="stage-title" data-state-title tabindex="-1"></h1>
             <p class="stage-subtitle" data-i18n="stage.subtitle"></p>
             <p class="stage-hint" data-i18n="stage.pointerHint"></p>
           </div>
+
+          <nav class="state-rail" data-ui="state-rail" aria-label="">
+            <div class="state-rail-track" data-state-group role="group" aria-label="">
+              ${PARTICLE_STATE_IDS.map(
+                (state, index) => `
+                <button class="state-button" type="button" data-state="${state}" aria-pressed="false">
+                  <span class="state-index" aria-hidden="true">${index + 1}</span>
+                  <span class="state-name" data-i18n="state.${state}"></span>
+                </button>
+              `,
+              ).join('')}
+            </div>
+            <p class="state-hint" data-i18n="state.hint"></p>
+          </nav>
+
           <footer class="stage-footer">
             <div class="status-pill">
               <span class="status-dot" data-status-dot aria-hidden="true"></span>
               <span data-status-text></span>
             </div>
             <div class="stage-meta">
-              <span>P0</span>
+              <span>P1</span>
               <span aria-hidden="true">·</span>
               <span>v${APP_VERSION}</span>
             </div>
@@ -187,7 +233,7 @@ export class UI {
                 <span class="privacy-dot" aria-hidden="true"></span>
                 <span data-i18n="intro.privacy"></span>
               </p>
-              <p class="intro-version">P0 · v${APP_VERSION}</p>
+              <p class="intro-version">P1 · v${APP_VERSION}</p>
             </footer>
           </div>
         </section>
@@ -253,7 +299,7 @@ export class UI {
 
             <footer class="settings-footer">
               <span data-version></span>
-              <span class="settings-phase">P0 · v${APP_VERSION}</span>
+              <span class="settings-phase">P1 · v${APP_VERSION}</span>
             </footer>
           </div>
         </dialog>
@@ -265,6 +311,8 @@ export class UI {
             <div><dt data-i18n="perf.frame"></dt><dd data-perf="frame">—</dd></div>
             <div><dt data-i18n="perf.p95"></dt><dd data-perf="p95">—</dd></div>
             <div><dt data-i18n="perf.drawCalls"></dt><dd data-perf="drawCalls">—</dd></div>
+            <div><dt data-i18n="perf.particles"></dt><dd data-perf="particles">—</dd></div>
+            <div><dt data-i18n="perf.state"></dt><dd data-perf="state">—</dd></div>
             <div><dt data-i18n="perf.tier"></dt><dd data-perf="tier">—</dd></div>
             <div><dt data-i18n="perf.budget"></dt><dd data-perf="budget">—</dd></div>
             <div><dt data-i18n="perf.dpr"></dt><dd data-perf="dpr">—</dd></div>
@@ -294,7 +342,10 @@ export class UI {
     );
     this.settingsButton = requireElement<HTMLButtonElement>(this.root, '[data-action="settings"]');
     this.stage = requireElement<HTMLElement>(this.root, '[data-ui="stage"]');
-    this.stageTitle = requireElement<HTMLElement>(this.stage, '.stage-title');
+    this.stageTitle = requireElement<HTMLElement>(this.stage, '[data-state-title]');
+    this.stateRail = requireElement<HTMLElement>(this.root, '[data-ui="state-rail"]');
+    this.stateGroup = requireElement<HTMLElement>(this.root, '[data-state-group]');
+    this.stateButtons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('[data-state]'));
     this.statusText = requireElement<HTMLElement>(this.root, '[data-status-text]');
     this.statusDot = requireElement<HTMLElement>(this.root, '[data-status-dot]');
     this.intro = requireElement<HTMLElement>(this.root, '[data-ui="intro"]');
@@ -335,6 +386,8 @@ export class UI {
       frame: requireElement<HTMLElement>(this.perfHud, '[data-perf="frame"]'),
       p95: requireElement<HTMLElement>(this.perfHud, '[data-perf="p95"]'),
       drawCalls: requireElement<HTMLElement>(this.perfHud, '[data-perf="drawCalls"]'),
+      particles: requireElement<HTMLElement>(this.perfHud, '[data-perf="particles"]'),
+      state: requireElement<HTMLElement>(this.perfHud, '[data-perf="state"]'),
       tier: requireElement<HTMLElement>(this.perfHud, '[data-perf="tier"]'),
       budget: requireElement<HTMLElement>(this.perfHud, '[data-perf="budget"]'),
       dpr: requireElement<HTMLElement>(this.perfHud, '[data-perf="dpr"]'),
@@ -352,6 +405,7 @@ export class UI {
     this.applyTranslations();
     this.renderQualityOptions();
     this.syncControls();
+    this.syncState();
     this.setPerfVisible(this.state.settings.showPerf);
     this.showIntro();
   }
@@ -366,6 +420,7 @@ export class UI {
 
     this.renderQualityOptions();
     this.syncControls();
+    this.syncState();
     this.setPerfVisible(next.settings.showPerf);
   }
 
@@ -473,6 +528,8 @@ export class UI {
     this.perfFields.p95.textContent =
       sample.p95FrameMs > 0 ? `${sample.p95FrameMs.toFixed(1)} ms` : '—';
     this.perfFields.drawCalls.textContent = String(sample.drawCalls);
+    this.perfFields.particles.textContent = formatNumber(locale, sample.points);
+    this.perfFields.state.textContent = t(locale, STATE_TRANSLATION_KEYS[sample.particleState]);
     this.perfFields.tier.textContent = QUALITY_LABELS[sample.tier];
     this.perfFields.budget.textContent = formatNumber(locale, quality.maxParticles);
     this.perfFields.dpr.textContent = dpr.toFixed(2);
@@ -569,6 +626,14 @@ export class UI {
       });
     }
 
+    for (const button of this.stateButtons) {
+      button.addEventListener('click', () => {
+        if (isParticleState(button.dataset.state)) {
+          this.actions.onParticleStateChange(button.dataset.state);
+        }
+      });
+    }
+
     this.qualitySelect.addEventListener('change', () => {
       if (isQualityMode(this.qualitySelect.value)) {
         this.actions.onQualityChange(this.qualitySelect.value);
@@ -598,7 +663,10 @@ export class UI {
   };
 
   private readonly handleDocumentKeydown = (event: KeyboardEvent): void => {
-    if (!this.introVisible) return;
+    if (!this.introVisible) {
+      this.handleStageShortcut(event);
+      return;
+    }
 
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -631,9 +699,49 @@ export class UI {
     }
   };
 
+  private handleStageShortcut(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (this.settingsDialog.open || this.stage.hidden) return;
+
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT')
+    ) {
+      return;
+    }
+
+    const index = Number.parseInt(event.key, 10) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= PARTICLE_STATE_IDS.length) return;
+
+    const state = PARTICLE_STATE_IDS[index];
+    if (!state) return;
+
+    event.preventDefault();
+    this.actions.onParticleStateChange(state);
+  }
+
   private requestEnter(): void {
     if (!this.introVisible || this.introLeaving) return;
     this.actions.onEnter();
+  }
+
+  private syncState(): void {
+    const { locale, particleState } = this.state;
+    const titleKey = STATE_TITLE_KEYS[particleState];
+
+    this.stageTitle.textContent = t(locale, titleKey);
+    this.stateRail.setAttribute('aria-label', t(locale, 'state.rail'));
+    this.stateGroup.setAttribute('aria-label', t(locale, 'state.rail'));
+
+    for (const button of this.stateButtons) {
+      const active = button.dataset.state === particleState;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('is-active', active);
+    }
   }
 
   private applyTranslations(): void {

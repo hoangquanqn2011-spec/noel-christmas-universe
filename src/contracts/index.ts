@@ -15,5 +15,6 @@ export type {
   QualityMode,
   QualityTier,
 } from './ids';
+export type { ParticleEngineSnapshot, ParticleTargetType } from './particles';
 export type { FrameStats, PerfSample } from './perf';
 export type { Settings, ToastMessage } from './settings';
