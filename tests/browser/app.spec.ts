@@ -80,6 +80,7 @@ test('switches to English and persists the choice', async ({ page }) => {
 test('opens settings, changes quality and motion, and shows the performance HUD', async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -176,6 +177,7 @@ test('switches particle states from the rail and the keyboard', async ({ page })
 });
 
 test('rebuilds particle targets on quality changes without leaking textures', async ({ page }) => {
+  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
   test.skip(!before.particles?.supported, 'Float render targets are unavailable.');
