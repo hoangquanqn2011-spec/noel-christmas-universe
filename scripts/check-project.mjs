@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * P0 project integrity checks.
+ * P1 project integrity checks.
  *
  * This script is intentionally dependency-free so it can run before and after
- * a build. It validates the contract of the P0 gate: required files, version
- * consistency, quality budgets, i18n parity and the privacy surface.
+ * a build. It validates the contract of the P1 gate: required files, version
+ * consistency, quality budgets, particle states, i18n parity, the privacy
+ * surface and the benchmark evidence.
  */
 import { access, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -53,17 +54,27 @@ const REQUIRED_FILES = [
   'docs/ARCHITECTURE.md',
   'docs/DECISIONS.md',
   'docs/P0-GATE.md',
+  'docs/P1-GATE.md',
   'docs/PRIVACY.md',
   'docs/ROADMAP.md',
+  'docs/benchmarks/p1-particles.json',
   'eslint.config.js',
   'index.html',
   'package-lock.json',
   'package.json',
   'playwright.config.ts',
   'public/favicon.svg',
+  'scripts/benchmark-particles.mjs',
   'src/app/App.ts',
   'src/config/app.ts',
   'src/config/quality.ts',
+  'src/contracts/particles.ts',
+  'src/features/particles/ParticleEngine.ts',
+  'src/features/particles/TargetGenerator.ts',
+  'src/features/particles/shaders.ts',
+  'src/features/particles/states.ts',
+  'src/features/particles/target-worker.ts',
+  'src/features/particles/targets.ts',
   'src/i18n/en.ts',
   'src/i18n/vi.ts',
   'src/main.ts',
@@ -72,6 +83,7 @@ const REQUIRED_FILES = [
   'src/ui/UI.ts',
   'src/ui/styles.css',
   'tests/browser/app.spec.ts',
+  'tests/unit/particles.test.ts',
   'tests/unit/quality.test.ts',
   'tsconfig.json',
   'tsconfig.node.json',
@@ -82,6 +94,7 @@ const REQUIRED_FILES = [
 ];
 
 const REQUIRED_SCRIPTS = [
+  'benchmark:particles',
   'build',
   'check',
   'dev',
@@ -163,6 +176,87 @@ await check('quality budgets', async () => {
   assert(budgets.at(-1) === 2_097_152, 'The cinematic budget must stay at 2,097,152 particles.');
 });
 
+const PARTICLE_STATES = ['tree', 'explosion', 'galaxy', 'snowfall', 'aurora', 'star', 'gift'];
+
+await check('particle contract', async () => {
+  const idsSource = await read('src/contracts/ids.ts');
+  const idMatch = idsSource.match(/PARTICLE_STATE_IDS\s*=\s*\[([\s\S]*?)\]\s*as const/);
+  assert(idMatch, 'PARTICLE_STATE_IDS was not found in src/contracts/ids.ts.');
+
+  const ids = [...idMatch[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  assert(ids.length === PARTICLE_STATES.length, `Expected 7 particle states, found ${ids.length}.`);
+  assert(
+    ids.every((id, index) => id === PARTICLE_STATES[index]),
+    `Unexpected particle state order: ${ids.join(', ')}.`,
+  );
+
+  const statesSource = await read('src/features/particles/states.ts');
+  for (const id of PARTICLE_STATES) {
+    assert(
+      new RegExp(`\\b${id}:\\s*\\{`).test(statesSource),
+      `Missing particle state spec: ${id}.`,
+    );
+  }
+  assert(
+    (statesSource.match(/visibleParticles:\s*(?:[\d_]+|Number\.POSITIVE_INFINITY)/g) ?? [])
+      .length === PARTICLE_STATES.length,
+    'Every particle state needs a visibleParticles budget.',
+  );
+  assert(
+    (statesSource.match(/transitionSeconds:\s*[\d.]+/g) ?? []).length === PARTICLE_STATES.length,
+    'Every particle state needs a transition duration.',
+  );
+
+  const engineSource = await read('src/features/particles/ParticleEngine.ts');
+  assert(
+    engineSource.includes('THREE.AdditiveBlending'),
+    'P1 particles must render with additive blending.',
+  );
+  assert(
+    engineSource.includes('disposeSimulation()'),
+    'ParticleEngine must dispose its simulation targets.',
+  );
+  assert(
+    !engineSource.includes('EffectComposer'),
+    'P1 must not add a post-processing chain; bloom belongs to P5.',
+  );
+
+  const eventsSource = await read('src/contracts/events.ts');
+  assert(
+    eventsSource.includes("'particle:state-changed'"),
+    'The particle:state-changed event must remain in the app event map.',
+  );
+});
+
+await check('benchmark evidence', async () => {
+  const report = JSON.parse(await read('docs/benchmarks/p1-particles.json'));
+
+  assert(report.schema === 1, 'Unexpected benchmark schema version.');
+  assert(report.results?.length >= 9, 'The benchmark must cover at least 3 tiers × 3 states.');
+  assert(report.environment?.capabilities?.webgl2 === true, 'Benchmark must run on WebGL2.');
+  assert(report.environment?.viewport, 'Benchmark must record the viewport.');
+  assert(report.environment?.browser, 'Benchmark must record the browser version.');
+
+  const { before, afterStates, afterTiers } = report.leaks ?? {};
+  assert(before && afterStates && afterTiers, 'Benchmark must include the leak cycles.');
+
+  for (const key of ['textures', 'programs', 'geometries']) {
+    assert(
+      before[key] === afterStates[key],
+      `GPU ${key} grew across state changes: ${before[key]} → ${afterStates[key]}.`,
+    );
+    assert(
+      before[key] === afterTiers[key],
+      `GPU ${key} grew across tier changes: ${before[key]} → ${afterTiers[key]}.`,
+    );
+  }
+
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `Benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
 await check('i18n parity', async () => {
   const keysOf = (source) => [...source.matchAll(/^ {2}'([^']+)':/gm)].map((match) => match[1]);
   const viKeys = keysOf(await read('src/i18n/vi.ts')).sort();
@@ -182,7 +276,7 @@ await check('i18n parity', async () => {
   );
 });
 
-await check('P0 privacy surface', async () => {
+await check('privacy surface', async () => {
   const forbidden = [
     { pattern: /getUserMedia\s*\(/, label: 'getUserMedia()' },
     { pattern: /new\s+HandLandmarker\b/, label: 'HandLandmarker' },
@@ -200,6 +294,10 @@ await check('P0 privacy surface', async () => {
     'src/render/Backdrop.ts',
     'src/core/capabilities.ts',
     'src/core/settings-store.ts',
+    'src/features/particles/ParticleEngine.ts',
+    'src/features/particles/TargetGenerator.ts',
+    'src/features/particles/target-worker.ts',
+    'src/features/particles/targets.ts',
   ];
 
   for (const file of sources) {
@@ -211,7 +309,7 @@ await check('P0 privacy surface', async () => {
 
   assert(
     offenders.length === 0,
-    `P0 must not access the camera, network or analytics:\n    - ${offenders.join('\n    - ')}`,
+    `NOËL must not access the camera, network or analytics:\n    - ${offenders.join('\n    - ')}`,
   );
 });
 
@@ -229,7 +327,7 @@ await check('repository boundaries', async () => {
 
   assert(
     offenders.length === 0,
-    `P0 must not reference sibling projects:\n    - ${offenders.join('\n    - ')}`,
+    `NOËL must not reference sibling projects:\n    - ${offenders.join('\n    - ')}`,
   );
 });
 
