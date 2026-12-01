@@ -49,9 +49,10 @@ test('enters the universe and exposes a WebGL2 stage', async ({ page }) => {
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
   await enterUniverse(page);
-  await expect(page.getByRole('heading', { name: 'Vũ trụ đang thức giấc' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cây thông ánh sáng' })).toBeVisible();
   await expect(page.locator('[data-status-text]')).toContainText('WebGL2');
   await expect(page.locator('canvas#scene')).toBeVisible();
+  await expect(page.locator('[data-state="tree"]')).toHaveAttribute('aria-pressed', 'true');
 
   const snapshot = await readSnapshot(page);
   expect(snapshot.introVisible).toBe(false);
@@ -67,7 +68,7 @@ test('switches to English and persists the choice', async ({ page }) => {
   await page.locator('[data-action="language"]').click();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'The universe is waking' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tree of light' })).toBeVisible();
   await expect(page.locator('[data-action="language"]')).toHaveText('VI');
 
   await page.reload();
@@ -129,6 +130,89 @@ test('opens settings, changes quality and motion, and shows the performance HUD'
   await expect(dialog).toBeHidden();
 });
 
+test('switches particle states from the rail and the keyboard', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterUniverse(page);
+
+  await page.locator('[data-state="galaxy"]').click();
+  await expect(page.locator('[data-state="galaxy"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Thiên hà mùa đông' })).toBeVisible();
+
+  await expect
+    .poll(async () => (await readSnapshot(page)).particles?.state, { timeout: 8_000 })
+    .toBe('galaxy');
+  await expect
+    .poll(async () => (await readSnapshot(page)).particles?.ready, { timeout: 8_000 })
+    .toBe(true);
+
+  const galaxy = await readSnapshot(page);
+  expect(galaxy.particles?.count ?? 0).toBeGreaterThan(0);
+  expect(galaxy.particles?.supported).toBe(true);
+
+  await page.keyboard.press('7');
+  await expect(page.locator('[data-state="gift"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Món quà đêm Giáng sinh' })).toBeVisible();
+  await expect
+    .poll(async () => (await readSnapshot(page)).particles?.state, { timeout: 8_000 })
+    .toBe('gift');
+});
+
+test('rebuilds particle targets on quality changes without leaking textures', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+  test.skip(!before.particles?.supported, 'Float render targets are unavailable.');
+
+  const settleState = async (state: 'tree' | 'galaxy') => {
+    await page.locator(`[data-state="${state}"]`).click();
+    await expect
+      .poll(async () => (await readSnapshot(page)).particles?.state, { timeout: 8_000 })
+      .toBe(state);
+    await expect
+      .poll(async () => (await readSnapshot(page)).particles?.targetPending, { timeout: 8_000 })
+      .toBe(false);
+    await expect
+      .poll(async () => (await readSnapshot(page)).particles?.morph, { timeout: 8_000 })
+      .toBe(0);
+  };
+
+  await enterUniverse(page);
+  await expect
+    .poll(async () => (await readSnapshot(page)).particles?.ready, { timeout: 8_000 })
+    .toBe(true);
+
+  // Touch every render target once so the texture count is comparable later.
+  await settleState('galaxy');
+  await settleState('tree');
+  const initialTextures = (await readSnapshot(page)).particles?.textures ?? 0;
+  expect(initialTextures).toBeGreaterThan(0);
+
+  await page.locator('[data-action="settings"]').click();
+
+  const dialog = page.locator('[data-ui="settings"]');
+  const select = dialog.locator('[data-control="quality"]');
+  const initialTier = before.quality.tier;
+
+  await select.selectOption('low');
+  await expect.poll(async () => (await readSnapshot(page)).quality.tier).toBe('low');
+  await select.selectOption(initialTier);
+  await expect.poll(async () => (await readSnapshot(page)).quality.tier).toBe(initialTier);
+  await expect
+    .poll(async () => (await readSnapshot(page)).particles?.count ?? 0, { timeout: 8_000 })
+    .toBe(before.quality.maxParticles);
+
+  await dialog.locator('[data-action="close-settings"]').click();
+  await expect(dialog).toBeHidden();
+
+  await settleState('galaxy');
+  await settleState('tree');
+
+  const after = await readSnapshot(page);
+  expect(after.particles?.textures).toBe(initialTextures);
+  expect(after.particles?.count).toBe(after.quality.maxParticles);
+});
+
 test('dismisses the intro with the keyboard and traps focus', async ({ page }) => {
   await expect(page.locator('[data-ui="intro"]')).toBeVisible();
 
@@ -167,6 +251,13 @@ test('has no serious accessibility violations in the intro and settings', async 
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
   await enterUniverse(page);
+
+  const stageResults = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const stageSerious = stageResults.violations.filter(
+    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+  );
+  expect(stageSerious).toEqual([]);
+
   await page.locator('[data-action="settings"]').click();
   await expect(page.locator('[data-ui="settings"]')).toBeVisible();
 

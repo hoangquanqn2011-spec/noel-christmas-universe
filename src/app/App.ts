@@ -4,12 +4,14 @@ import type {
   DebugSnapshot,
   Locale,
   MotionPreference,
+  ParticleStateId,
   PerfSample,
   QualityMode,
   QualitySnapshot,
   QualityTier,
   Settings,
 } from '@/contracts';
+import { PARTICLE_STATE_IDS } from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
 import { detectCapabilities } from '@/core/capabilities';
 import { createBrowserStorage, SettingsStore } from '@/core/settings-store';
@@ -31,6 +33,7 @@ export class App {
   private lastLocale: Locale;
   private lastMotion: MotionPreference;
   private lastQualityTier: QualityTier;
+  private particleState: ParticleStateId = 'tree';
 
   constructor(root: HTMLElement) {
     this.capabilities = detectCapabilities();
@@ -56,6 +59,7 @@ export class App {
       onEnter: () => this.dismissIntro(),
       onLocaleChange: (locale) => this.setLocale(locale),
       onMotionChange: (motion) => this.setMotion(motion),
+      onParticleStateChange: (state) => this.setParticleState(state),
       onQualityChange: (quality) => this.setQuality(quality),
       onPerfToggle: (showPerf) => this.setShowPerf(showPerf),
       onSettingsOpen: () => {
@@ -79,12 +83,18 @@ export class App {
           this.runtime = new Runtime({
             canvas,
             quality: this.quality,
+            capabilities: this.capabilities,
             reducedMotion: this.store.resolvedMotion() === 'reduce',
+            initialState: this.particleState,
             onPerf: this.handlePerf,
             onContextLost: this.handleContextLost,
             onContextRestored: this.handleContextRestored,
           });
           this.runtime.start();
+
+          if (!this.runtime.getParticleSnapshot().supported) {
+            this.ui.toast(t(this.store.get().locale, 'toast.particlesUnsupported'), 'warning');
+          }
         } catch (error) {
           console.error('Unable to start the WebGL2 runtime.', error);
           this.runtime = null;
@@ -147,6 +157,15 @@ export class App {
     this.applySettings(settings);
   }
 
+  setParticleState(state: ParticleStateId): void {
+    if (!PARTICLE_STATE_IDS.includes(state)) return;
+
+    this.particleState = state;
+    this.runtime?.setParticleState(state);
+    this.ui.update(this.uiState());
+    this.bus.emit('particle:state-changed', state);
+  }
+
   openSettings(): void {
     this.ui.openSettings();
   }
@@ -167,6 +186,7 @@ export class App {
       perf: this.perf,
       introVisible: this.ui.isIntroVisible,
       capabilities: this.capabilities,
+      particles: this.runtime?.getParticleSnapshot() ?? null,
     };
   }
 
@@ -219,6 +239,7 @@ export class App {
       quality: this.quality,
       capabilities: this.capabilities,
       resolvedMotion: this.store.resolvedMotion(),
+      particleState: this.particleState,
     };
   }
 

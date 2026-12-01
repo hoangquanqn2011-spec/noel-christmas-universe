@@ -1,5 +1,6 @@
 import type { Capabilities, QualitySnapshot } from './capabilities';
-import type { Locale, MotionPreference, QualityTier } from './ids';
+import type { Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
+import type { ParticleEngineSnapshot } from './particles';
 import type { PerfSample } from './perf';
 import type { ToastMessage } from './settings';
 
@@ -11,6 +12,7 @@ export interface AppEventMap {
   'intro:dismissed': void;
   'locale:changed': Locale;
   'motion:changed': MotionPreference;
+  'particle:state-changed': ParticleStateId;
   'perf:sample': PerfSample;
   'quality:changed': QualitySnapshot;
   'settings:open': boolean;
@@ -28,6 +30,7 @@ export interface DebugSnapshot {
   readonly perf: PerfSample | null;
   readonly introVisible: boolean;
   readonly capabilities: Capabilities;
+  readonly particles: ParticleEngineSnapshot | null;
 }
 
 export type { QualityTier };

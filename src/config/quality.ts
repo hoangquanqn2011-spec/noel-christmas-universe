@@ -121,8 +121,8 @@ export const recommendTier = (capabilities: Capabilities): QualityTier => {
 
   if (!strong) return 'balanced';
 
-  // AUTO is allowed to reach ULTRA, but P0 stays conservative until the
-  // particle engine has real calibration data. CINEMATIC is never automatic.
+  // AUTO is allowed to reach ULTRA, but the recommendation stays conservative
+  // until more devices are calibrated. CINEMATIC is never automatic.
   return AUTO_TIER_CAP === 'ultra' ? 'high' : AUTO_TIER_CAP;
 };
 

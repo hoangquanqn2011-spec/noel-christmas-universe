@@ -1,6 +1,13 @@
 import * as THREE from 'three';
-import type { PerfSample, QualitySnapshot } from '@/contracts';
+import type {
+  Capabilities,
+  ParticleEngineSnapshot,
+  ParticleStateId,
+  PerfSample,
+  QualitySnapshot,
+} from '@/contracts';
 import { getQualityTier } from '@/config/quality';
+import { ParticleEngine } from '@/features/particles/ParticleEngine';
 import { FrameMonitor } from '@/shared/FrameMonitor';
 import type { Disposable } from '@/shared/ResourceRegistry';
 import { Backdrop } from './Backdrop';
@@ -8,7 +15,9 @@ import { Backdrop } from './Backdrop';
 export interface RuntimeOptions {
   readonly canvas: HTMLCanvasElement;
   readonly quality: QualitySnapshot;
+  readonly capabilities: Capabilities;
   readonly reducedMotion: boolean;
+  readonly initialState: ParticleStateId;
   readonly onPerf: (sample: PerfSample) => void;
   readonly onContextLost: () => void;
   readonly onContextRestored: () => void;
@@ -19,11 +28,13 @@ const PERF_INTERVAL_SECONDS = 0.5;
 export class Runtime implements Disposable {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
   private readonly backdrop = new Backdrop();
+  private readonly particles: ParticleEngine;
   private readonly monitor = new FrameMonitor();
   private readonly pointer = new THREE.Vector2();
   private readonly pointerTarget = new THREE.Vector2();
+  private pointerStrength = 0;
   private readonly resizeObserver: ResizeObserver;
   private quality: QualitySnapshot;
   private reducedMotion: boolean;
@@ -52,7 +63,18 @@ export class Runtime implements Disposable {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
 
+    this.camera.position.z = 2;
+
+    this.particles = new ParticleEngine({
+      renderer: this.renderer,
+      quality: this.quality,
+      capabilities: options.capabilities,
+      reducedMotion: this.reducedMotion,
+      initialState: options.initialState,
+    });
+
     this.scene.add(this.backdrop.object3d);
+    this.scene.add(this.particles.object3d);
     this.backdrop.setReducedMotion(this.reducedMotion);
 
     this.resizeObserver = new ResizeObserver(() => {
@@ -85,7 +107,16 @@ export class Runtime implements Disposable {
 
   setQuality(quality: QualitySnapshot): void {
     this.quality = quality;
+    this.particles.setQuality(quality);
     this.resize();
+  }
+
+  setParticleState(state: ParticleStateId): void {
+    this.particles.setState(state);
+  }
+
+  getParticleSnapshot(): ParticleEngineSnapshot {
+    return this.particles.snapshot();
   }
 
   setReducedMotion(reduced: boolean): void {
@@ -93,10 +124,12 @@ export class Runtime implements Disposable {
 
     this.reducedMotion = reduced;
     this.backdrop.setReducedMotion(reduced);
+    this.particles.setReducedMotion(reduced);
 
     if (reduced) {
       this.pointer.set(0, 0);
       this.pointerTarget.set(0, 0);
+      this.pointerStrength = 0;
       this.backdrop.setPointer(0, 0);
     }
   }
@@ -114,10 +147,18 @@ export class Runtime implements Disposable {
       window.devicePixelRatio || 1,
       getQualityTier(this.quality.tier).dprCap,
     );
+    const aspect = width / height;
+
+    this.camera.left = -aspect;
+    this.camera.right = aspect;
+    this.camera.top = 1;
+    this.camera.bottom = -1;
+    this.camera.updateProjectionMatrix();
 
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
     this.backdrop.setResolution(width * pixelRatio, height * pixelRatio);
+    this.particles.setViewport(aspect, height);
   }
 
   private readonly handlePointerMove = (event: PointerEvent): void => {
@@ -127,6 +168,7 @@ export class Runtime implements Disposable {
     const height = Math.max(1, window.innerHeight);
 
     this.pointerTarget.set((event.clientX / width) * 2 - 1, -((event.clientY / height) * 2 - 1));
+    this.pointerStrength = 1;
   };
 
   private readonly handleContextLost = (event: Event): void => {
@@ -136,6 +178,7 @@ export class Runtime implements Disposable {
   };
 
   private readonly handleContextRestored = (): void => {
+    this.particles.handleContextRestored();
     this.resize();
     this.start();
     this.options.onContextRestored();
@@ -152,12 +195,14 @@ export class Runtime implements Disposable {
       this.elapsed += delta;
       const easing = 1 - Math.exp(-5 * delta);
       this.pointer.lerp(this.pointerTarget, easing);
+      this.pointerStrength *= Math.exp(-1.6 * delta);
+      if (this.pointerStrength < 0.002) this.pointerStrength = 0;
     }
 
+    this.renderer.info.reset();
+    this.particles.update(delta, this.elapsed, this.pointer, this.pointerStrength);
     this.backdrop.setTime(this.elapsed);
     this.backdrop.setPointer(this.pointer.x, this.pointer.y);
-
-    this.renderer.info.reset();
     this.renderer.render(this.scene, this.camera);
 
     this.perfElapsed += delta;
@@ -171,15 +216,17 @@ export class Runtime implements Disposable {
 
   private emitPerf(): void {
     const stats = this.monitor.snapshot();
+    const particles = this.particles.snapshot();
 
     this.options.onPerf({
       fps: stats.fps,
       frameMs: stats.frameMs,
       p95FrameMs: stats.p95FrameMs,
       drawCalls: this.renderer.info.render.calls,
-      points: 0,
+      points: this.renderer.info.render.points,
       triangles: this.renderer.info.render.triangles,
       tier: this.quality.tier,
+      particleState: particles.state,
     });
   }
 
@@ -193,6 +240,8 @@ export class Runtime implements Disposable {
     this.options.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
     window.removeEventListener('pointermove', this.handlePointerMove);
 
+    this.scene.remove(this.particles.object3d);
+    this.particles.dispose();
     this.scene.remove(this.backdrop.object3d);
     this.backdrop.dispose();
     this.renderer.dispose();
