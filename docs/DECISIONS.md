@@ -199,6 +199,39 @@ slightly larger than the camera view, and the position pass skips wrapping for
 particles whose target is parked behind the camera. A future state with a larger
 volume needs a range review for the half-float clamp.
 
+## ADR-015 — Software rasterisers are capped at LOW
+
+**Date:** 2026-12-01 · **Status:** accepted · **Phase:** P1
+
+**Decision:** when the unmasked renderer string identifies a software rasteriser
+(SwiftShader, llvmpipe, softpipe, swrast), only `LOW` is offered and `AUTO`
+resolves to it. Hardware tiers are unchanged.
+
+**Why:** a software renderer can present the page but cannot sustain a large
+particle field. During CI it made a 1.8 s morph take far longer than its authored
+duration and starved the UI. A small, responsive field is more honest than a
+large one that cannot be interacted with.
+
+**Consequences:** the cap is a conservative safety rule, not a measured support
+claim or an FPS promise. The renderer string is a heuristic; a browser that hides
+it keeps the normal capability path. CI therefore exercises the engine at `LOW`.
+
+## ADR-016 — Morph progress is wall-clock, simulation delta stays clamped
+
+**Date:** 2026-12-01 · **Status:** accepted · **Phase:** P1
+
+**Decision:** measure morph progress from `performance.now()` at target
+application. Keep the simulation delta clamped to 50 ms.
+
+**Why:** accumulated clamped delta ties transition duration to frame rate. On a
+slow renderer a 1.8 s blend could stretch to tens of seconds and leave the debug
+API reporting a morph that never settles.
+
+**Consequences:** a suspended tab completes the blend on return, and the spring
+then converges over the following frames. Tests can wait on `morph = 0` without
+depending on frame rate. The simulation itself remains frame-rate independent
+within its clamp.
+
 ## Open decisions
 
 | Topic                  | Needed by | Notes                                                        |

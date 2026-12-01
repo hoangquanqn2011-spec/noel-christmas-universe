@@ -132,6 +132,8 @@ Rules:
 - `AUTO` never selects `CINEMATIC 2M`.
 - A tier is only offered when the device reports WebGL2 and the texture limits
   required by that tier.
+- Software rasterisers (SwiftShader, llvmpipe) are capped at `LOW`; that cap is
+  a safety rule, not a performance claim.
 - The particle budget is a **capability budget**, not a performance promise.
   The P1 measurements describe one machine at 1440 × 900; they are not a device
   support claim.

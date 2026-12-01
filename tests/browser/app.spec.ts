@@ -104,16 +104,15 @@ test('opens settings, changes quality and motion, and shows the performance HUD'
   const enabledTiers = await dialog
     .locator('[data-control="quality"] option:not([disabled])')
     .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
-  const selectableTiers = enabledTiers.filter((tier) => tier !== 'auto');
-  const targetTier = selectableTiers.includes('cinematic')
-    ? 'cinematic'
+  const selectableTiers = enabledTiers.filter((tier) => tier !== 'auto' && tier !== 'cinematic');
+  const targetTier = selectableTiers.includes('high')
+    ? 'high'
     : (selectableTiers[selectableTiers.length - 1] ?? 'auto');
   const expectedTier = targetTier === 'auto' ? before.quality.tier : targetTier;
 
   await dialog.locator('[data-control="quality"]').selectOption(targetTier);
-  if (targetTier === 'cinematic') {
-    await expect(dialog.locator('[data-cinematic-warning]')).toBeVisible();
-  }
+  // CINEMATIC has its own journey; here the warning must stay hidden.
+  await expect(dialog.locator('[data-cinematic-warning]')).toBeHidden();
 
   const afterQuality = await readSnapshot(page);
   expect(afterQuality.quality.tier).toBe(expectedTier);
@@ -128,6 +127,23 @@ test('opens settings, changes quality and motion, and shows the performance HUD'
 
   await dialog.locator('[data-action="close-settings"]').click();
   await expect(dialog).toBeHidden();
+});
+
+test('warns when CINEMATIC 2M is selected on capable hardware', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+  test.skip(
+    !['high', 'ultra'].includes(before.quality.tier),
+    'This browser does not recommend a hardware tier; the cinematic journey is not exercised here.',
+  );
+
+  await enterUniverse(page);
+  await page.locator('[data-action="settings"]').click();
+
+  const dialog = page.locator('[data-ui="settings"]');
+  await dialog.locator('[data-control="quality"]').selectOption('cinematic');
+  await expect(dialog.locator('[data-cinematic-warning]')).toBeVisible();
+  await expect.poll(async () => (await readSnapshot(page)).quality.tier).toBe('cinematic');
 });
 
 test('switches particle states from the rail and the keyboard', async ({ page }) => {

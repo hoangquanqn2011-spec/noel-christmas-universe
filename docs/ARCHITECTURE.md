@@ -57,7 +57,8 @@ a state id and a particle count; it never sees settings or user data.
    GPU strings, timer-query support, device memory and reduced motion.
 3. `resolveQuality(settings.quality, capabilities)` produces a
    `QualitySnapshot` (`mode`, `tier`, `maxParticles`). Unsupported manual tiers
-   fall back to the highest supported tier and surface a toast.
+   fall back to the highest supported tier and surface a toast. Software
+   rasterisers are capped at `LOW`.
 4. `App` builds the UI, the runtime and the event bus, then exposes
    `window.__NOEL__` for tests and diagnostics.
 5. The intro remains visible until the user chooses **Enter**. Rendering starts
@@ -156,8 +157,8 @@ Seven render targets share the active tier's simulation size:
 
 1. `setState(next)` records the current state as `fromState` and requests the
    next target.
-2. When the target arrives, it is copied into `targetB`. The engine starts a
-   timer using the destination state's `transitionSeconds`.
+2. When the target arrives, it is copied into `targetB`. The engine records a
+   wall-clock start and uses the destination state's `transitionSeconds`.
 3. Each frame the eased morph value is written into `blendTarget`, mixing
    `targetA` and `targetB` with a per-particle stagger of `0.18`.
 4. The simulation follows `blendTarget` while morphing, with stiffer springs
@@ -168,6 +169,10 @@ Seven render targets share the active tier's simulation size:
 6. If a new state arrives mid-morph, the current blend is collapsed into
    `targetA` first, so the next transition starts from where the particles
    actually are instead of snapping.
+
+Morph progress uses `performance.now()`, not accumulated frame delta. The
+simulation delta stays clamped to 50 ms for stability, but a slow renderer must
+still finish the authored blend on time rather than stretching it across frames.
 
 Reduced motion skips the timer: the target is applied, the simulation resets
 to it and no velocity is integrated.
@@ -211,7 +216,8 @@ interface QualityTierSpec {
 ```
 
 - `isTierSupported()` requires WebGL2, a minimum texture size, and float/half-
-  float color attachments for `ULTRA` and above.
+  float color attachments for `ULTRA` and above. Software rasterisers
+  (SwiftShader, llvmpipe, remote desktops) are capped at `LOW`.
 - `recommendTier()` is conservative: it considers cores, memory, texture size
   and float support, and never returns `cinematic`.
 - `resolveQuality()` returns the requested tier when supported; otherwise the

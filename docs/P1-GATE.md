@@ -205,6 +205,12 @@ The rail, keyboard path and stage titles are localized in both dictionaries.
 - Without float or half-float color attachments the engine hides the particle
   field and shows a localized toast; the backdrop remains. This path is coded and
   typechecked, but the test machine cannot produce it.
+- Software rasterisers (SwiftShader, llvmpipe) are detected by renderer string
+  and capped at `LOW`. CI runs the browser suite on that path; no software FPS is
+  claimed.
+- Morph progress is wall-clock based, so transitions take their authored time
+  even when frames are slow. The simulation spring still converges over the
+  following frames.
 - Half-float positions are clamped to `[-6, 6]`. The seven formations fit, but a
   future state with a larger volume needs a range review.
 - The target worker is fast on this machine; a 2M target on a slow device can

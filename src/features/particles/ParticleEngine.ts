@@ -218,7 +218,7 @@ export class ParticleEngine implements Disposable {
   private morphing = false;
   private fromState: ParticleStateId | null = null;
   private morph = 0;
-  private morphElapsed = 0;
+  private morphStartedAt = 0;
   private morphDuration = 0;
   private targetPending = false;
   private requestToken = 0;
@@ -319,8 +319,10 @@ export class ParticleEngine implements Disposable {
     const dt = clamp(delta, 0, 0.05);
 
     if (this.morphing) {
-      this.morphElapsed += dt;
-      const raw = this.morphDuration > 0 ? clamp(this.morphElapsed / this.morphDuration, 0, 1) : 1;
+      // Wall-clock progress, not accumulated frame delta. A slow or software
+      // renderer must still finish the blend in the authored duration.
+      const elapsed = (performance.now() - this.morphStartedAt) / 1000;
+      const raw = this.morphDuration > 0 ? clamp(elapsed / this.morphDuration, 0, 1) : 1;
       this.morph = easeInOutCubic(raw);
 
       if (raw >= 1) {
@@ -492,7 +494,7 @@ export class ParticleEngine implements Disposable {
     this.morphing = false;
     this.fromState = null;
     this.morph = 0;
-    this.morphElapsed = 0;
+    this.morphStartedAt = 0;
     this.morphDuration = 0;
     this.targetPending = false;
     this.requestToken += 1;
@@ -568,7 +570,7 @@ export class ParticleEngine implements Disposable {
 
     this.fromState = fromState;
     this.state = state;
-    this.morphElapsed = 0;
+    this.morphStartedAt = performance.now();
     this.morph = 0;
     this.morphDuration = this.reducedMotion ? 0 : PARTICLE_STATE_SPECS[state].transitionSeconds;
 
@@ -584,7 +586,7 @@ export class ParticleEngine implements Disposable {
     this.morphing = false;
     this.fromState = null;
     this.morph = 0;
-    this.morphElapsed = 0;
+    this.morphStartedAt = 0;
 
     if (instant) {
       this.resetSimulation(false);

@@ -43,6 +43,14 @@ All notable changes to NOËL are documented here. The format follows
 - The stage adds a subtle left scrim so editorial copy keeps contrast over
   full-frame particle states.
 
+### Fixed
+
+- Morph progress follows wall-clock time, so a slow or software renderer finishes
+  a transition in its authored duration instead of stretching it across frames.
+- Browsers that identify a software rasteriser are capped at `LOW`, which keeps
+  the stage responsive and lets CI exercise the engine without offering a tier
+  the renderer cannot sustain.
+
 ### Known limitations
 
 - `CINEMATIC 2M` remains experimental and manual opt-in. It was measured on one
