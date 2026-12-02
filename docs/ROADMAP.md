@@ -38,20 +38,25 @@ camera, network or analytics surface. See [`P0-GATE.md`](P0-GATE.md).
 at `HIGH`, `ULTRA` and `CINEMATIC 2M` on the stated machine; no GPU resource
 growth across state or tier changes. See [`P1-GATE.md`](P1-GATE.md).
 
-## P2 — Four data-driven environments (next)
+## P2 — Four data-driven environments (in review, v0.3.0)
 
 **Theme:** one engine, four distinct Christmases.
 
-- Golden, Frozen, Classic and Cyber Christmas as data-driven palettes,
-  lighting, motion and audio cues.
-- Environment transitions that preserve particle identity.
-- Data schema validation and a preview path for each environment.
-- Art-direction review at desktop and mobile aspect ratios.
+- Golden, Frozen, Classic and Cyber Christmas as one Zod-validated table of
+  palettes, atmosphere, particle grades and UI accents.
+- A wall-clock 1.2 s crossfade that interpolates backdrop and particle uniforms
+  without rebuilding the scene or allocating GPU resources.
+- Environment transitions that preserve particle identity through a bounded
+  tint/mix, so the seven states stay legible in every world.
+- A world rail, `E` shortcut, persisted choice, desktop and mobile captures and
+  a repeatable `npm run benchmark:environments` measurement.
 
 **Gate:** every environment is distinguishable without labels; switching does
-not reload the page or leak resources.
+not reload the page or leak resources; `verify`, browser tests and the
+transition benchmark are green. See [`P2-GATE.md`](P2-GATE.md). Audio cues are
+deferred to P4.
 
-## P3 — Two-hand gesture input
+## P3 — Two-hand gesture input (next)
 
 **Theme:** agency without a camera tax.
 

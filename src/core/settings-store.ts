@@ -1,4 +1,11 @@
-import type { Locale, MotionPreference, QualityMode, Settings, Unsubscribe } from '@/contracts';
+import type {
+  EnvironmentId,
+  Locale,
+  MotionPreference,
+  QualityMode,
+  Settings,
+  Unsubscribe,
+} from '@/contracts';
 import { SETTINGS_STORAGE_KEY } from '@/config/app';
 import { DEFAULT_SETTINGS, parseSettings, serializeSettings } from '@/config/settings';
 
@@ -86,6 +93,10 @@ export class SettingsStore {
 
   setMotion(motion: MotionPreference): Settings {
     return this.update({ motion });
+  }
+
+  setEnvironment(environment: EnvironmentId): Settings {
+    return this.update({ environment });
   }
 
   setShowPerf(showPerf: boolean): Settings {

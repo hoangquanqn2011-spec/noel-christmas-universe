@@ -8,7 +8,62 @@ All notable changes to NOËL are documented here. The format follows
 
 ### Planned
 
-- P2: four data-driven environments.
+- P3: two-hand gesture input with explicit camera consent.
+
+## [0.3.0] — 2026-12-02
+
+### Added
+
+- Four data-driven environments — Golden, Frozen, Classic and Cyber Christmas —
+  with their own backdrop palette, atmosphere, particle grade and UI accent.
+- `src/config/environments.ts`: a Zod-validated preset table covering sky,
+  horizon, fog, aurora, stars, dust, bokeh, light shafts, grid, centre glow,
+  vignette, grain, particle tint/mix/glow/size and interface tokens.
+- `EnvironmentMixer`: a wall-clock crossfade director that interpolates every
+  preset value into one reusable frame without rebuilding the scene.
+- A world rail with four swatches, `aria-pressed` state and the `E` shortcut;
+  the selected world is persisted in settings and restored on reload.
+- Particle environment grading in the render shader: a bounded tint, two
+  accents, glow and point-size scale that keep each state's identity readable.
+- Registered CSS colour tokens (`@property` + `color-mix()`) so the interface
+  accent, background and secondary colour crossfade with the canvas.
+- `npm run benchmark:environments`: 12 measured switches, transition timings,
+  resource counts, console errors and `docs/benchmarks/p2-environments.json`.
+- Environment unit tests for schema validity, palette contrast, particle-grade
+  bounds, cycling and mixer interruption/reduced-motion behavior.
+- Browser journeys for rail switching, `E` cycling, reload persistence, mobile
+  reachability, axe checks and a four-world GPU-resource invariant.
+- Desktop and mobile captures for all four worlds, plus `docs/P2-GATE.md`.
+
+### Changed
+
+- The backdrop shader now receives environment uniforms instead of hard-coded
+  palette constants; `Backdrop.applyEnvironment()` writes the interpolated frame.
+- `Runtime` owns the environment mixer, advances it every frame and forwards the
+  particle grade to the engine.
+- Settings gained an `environment` field. The schema stays version `1`; older
+  payloads fall back to `golden`.
+- The stage phase line, subtitle, performance HUD and privacy copy now describe
+  the active world instead of a single P1 palette.
+- The UI accent is environment-driven; the hard-coded gold tints were replaced
+  with token-based `color-mix()` surfaces.
+
+### Fixed
+
+- Switching worlds cannot reload the page, rebuild the particle simulation or
+  allocate renderer resources; only uniforms and CSS tokens change.
+- Environment transitions finish in their authored 1.2 s on slow frames because
+  progress is wall-clock based, matching the P1 morph policy.
+
+### Known limitations
+
+- The CSS accent interpolation depends on `@property` and `color-mix()`; older
+  browsers switch the accent in one frame instead of crossfading it.
+- Particle grading is a bounded tint, not a full per-environment palette, so
+  state identity survives at the cost of stronger world colouring.
+- No per-environment audio, haptics or camera behaviour yet.
+- The transition benchmark covers one desktop machine; the mobile captures are
+  layout and art-direction evidence, not a mobile performance claim.
 
 ## [0.2.0] — 2026-12-01
 
@@ -93,6 +148,7 @@ All notable changes to NOËL are documented here. The format follows
 - `CINEMATIC 2M` is an experimental budget. No FPS measurement is claimed.
 - No license has been selected yet.
 
-[Unreleased]: https://github.com/hoangquanqn2011-spec/noel-christmas-universe/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/hoangquanqn2011-spec/noel-christmas-universe/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/hoangquanqn2011-spec/noel-christmas-universe/releases/tag/v0.3.0
 [0.2.0]: https://github.com/hoangquanqn2011-spec/noel-christmas-universe/releases/tag/v0.2.0
 [0.1.0]: https://github.com/hoangquanqn2011-spec/noel-christmas-universe/releases/tag/v0.1.0

@@ -1,5 +1,5 @@
 export type { Capabilities, QualitySnapshot, QualityTierSpec } from './capabilities';
-export type { AppEventMap, DebugSnapshot, Unsubscribe } from './events';
+export type { AppEventMap, DebugSnapshot, EnvironmentSnapshot, Unsubscribe } from './events';
 export {
   ENVIRONMENT_IDS,
   LOCALES,

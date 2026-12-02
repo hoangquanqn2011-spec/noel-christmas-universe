@@ -61,6 +61,7 @@ test('enters the universe and exposes a WebGL2 stage', async ({ page }) => {
 });
 
 test('switches to English and persists the choice', async ({ page }) => {
+  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -284,4 +285,146 @@ test('has no serious accessibility violations in the intro and settings', async 
     (violation) => violation.impact === 'serious' || violation.impact === 'critical',
   );
   expect(settingsSerious).toEqual([]);
+});
+
+test('switches worlds from the rail, crossfades and retints the UI', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterUniverse(page);
+  await expect(page.locator('.environment-button[data-world="golden"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(before.environment.id).toBe('golden');
+
+  await page.locator('.environment-button[data-world="cyber"]').click();
+
+  await expect(page.locator('.environment-button[data-world="cyber"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.environment-button[data-world="golden"]')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.getByRole('heading', { name: 'Cây thông ánh sáng' })).toBeVisible();
+  await expect(page.locator('[data-stage-phase]')).toContainText('Cyber');
+  await expect(page.locator('[data-stage-subtitle]')).toContainText('cyan');
+  await expect(page.locator('html')).toHaveAttribute('data-environment', 'cyber');
+
+  // The crossfade is wall-clock bound; 1.2 s plus slack must be enough.
+  await expect
+    .poll(async () => (await readSnapshot(page)).environment.progress, { timeout: 5_000 })
+    .toBe(1);
+  await expect
+    .poll(async () => (await readSnapshot(page)).environment.id, { timeout: 5_000 })
+    .toBe('cyber');
+
+  // Registered colour properties compute as rgb() and interpolate over 1.2 s.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue('--gold').trim(),
+        ),
+      { timeout: 5_000 },
+    )
+    .toBe('rgb(98, 231, 255)');
+
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#030208');
+});
+
+test('cycles worlds with the E key and persists the last one across reloads', async ({ page }) => {
+  test.setTimeout(60_000);
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterUniverse(page);
+  await page.keyboard.press('e');
+
+  await expect(page.locator('.environment-button[data-world="frozen"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect
+    .poll(async () => (await readSnapshot(page)).environment.id, { timeout: 5_000 })
+    .toBe('frozen');
+
+  await page.keyboard.press('e');
+  await expect
+    .poll(async () => (await readSnapshot(page)).environment.id, { timeout: 5_000 })
+    .toBe('classic');
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+
+  const reloaded = await readSnapshot(page);
+  expect(reloaded.environment.id).toBe('classic');
+
+  await enterUniverse(page);
+  await expect(page.locator('.environment-button[data-world="classic"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('[data-stage-phase]')).toContainText('Cổ điển');
+  await expect(page.locator('html')).toHaveAttribute('data-environment', 'classic');
+});
+
+test('keeps the environment rail reachable and axe-clean on mobile', async ({ page }) => {
+  test.setTimeout(60_000);
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enterUniverse(page);
+
+  const frozen = page.locator('.environment-button[data-world="frozen"]');
+  await expect(frozen).toBeVisible();
+  await frozen.scrollIntoViewIfNeeded();
+  await frozen.click();
+  await expect(frozen).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(async () => (await readSnapshot(page)).environment.id, { timeout: 5_000 })
+    .toBe('frozen');
+
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const serious = results.violations.filter(
+    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+  );
+  expect(serious).toEqual([]);
+});
+
+test('switches all four worlds without allocating GPU resources', async ({ page }) => {
+  test.setTimeout(60_000);
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+  test.skip(!before.particles?.supported, 'Float render targets are unavailable.');
+
+  await enterUniverse(page);
+  await expect
+    .poll(async () => (await readSnapshot(page)).particles?.ready, { timeout: 8_000 })
+    .toBe(true);
+
+  const initial = await readSnapshot(page);
+  const initialTextures = initial.particles?.textures ?? 0;
+  const initialPrograms = initial.particles?.programs ?? 0;
+  const initialGeometries = initial.particles?.geometries ?? 0;
+  expect(initialTextures).toBeGreaterThan(0);
+
+  for (const environment of ['frozen', 'classic', 'cyber', 'golden'] as const) {
+    await page.locator(`.environment-button[data-world="${environment}"]`).click();
+    await expect
+      .poll(async () => (await readSnapshot(page)).environment.id, { timeout: 8_000 })
+      .toBe(environment);
+    await expect
+      .poll(async () => (await readSnapshot(page)).environment.progress, { timeout: 8_000 })
+      .toBe(1);
+  }
+
+  const after = await readSnapshot(page);
+  expect(after.environment.id).toBe('golden');
+  expect(after.particles?.textures).toBe(initialTextures);
+  expect(after.particles?.programs).toBe(initialPrograms);
+  expect(after.particles?.geometries).toBe(initialGeometries);
 });

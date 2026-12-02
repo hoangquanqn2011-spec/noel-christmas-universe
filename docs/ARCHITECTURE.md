@@ -1,20 +1,21 @@
-# Architecture — P1 particle instrument
+# Architecture — P2 environment instrument
 
-Status: **P1 / v0.2.0**. This document describes what exists today and which
+Status: **P2 / v0.3.0**. This document describes what exists today and which
 decisions are intentionally deferred. It is updated at every phase gate.
 
 ## 1. Goals
 
 1. A cinematic shell that feels finished before particles exist.
 2. A strict, typed contract for quality, settings, capabilities and particles.
-3. A runtime that can later host environments, MediaPipe and Web Audio without
-   being rewritten.
+3. A runtime that hosts environments, MediaPipe and Web Audio without being
+   rewritten.
 4. A particle engine whose formations, motion and transitions are data-driven,
    measurable and disposable.
 5. A delivery pipeline that can be reviewed, tagged and rolled back.
 
-Non-goals for P1: environments, camera input, audio, post-processing, analytics
-and a backend. P1 adds no network, camera, microphone or storage surface.
+Non-goals for P2: camera input, audio, post-processing, analytics and a backend.
+P2 adds no network, camera, microphone or storage surface beyond the existing
+local settings.
 
 ## 2. System context
 
@@ -37,6 +38,9 @@ and a backend. P1 adds no network, camera, microphone or storage surface.
           │                │                  │
           └──── state ─────┴───── state ──────┘
                            │
+                 EnvironmentMixer
+             preset frame + 1.2 s crossfade
+                           │
               ┌────────────┴────────────┐
               │                         │
          Backdrop.ts               ParticleEngine.ts
@@ -52,7 +56,8 @@ a state id and a particle count; it never sees settings or user data.
 
 ## 3. Bootstrap sequence
 
-1. `main.ts` reads the stored settings through `SettingsStore`.
+1. `main.ts` reads the stored settings through `SettingsStore`, including the
+   last environment (falling back to `golden`).
 2. `detectCapabilities()` probes WebGL2, float render targets, texture limits,
    GPU strings, timer-query support, device memory and reduced motion.
 3. `resolveQuality(settings.quality, capabilities)` produces a
@@ -65,42 +70,49 @@ a state id and a particle count; it never sees settings or user data.
    behind the intro; the runtime does not request camera or audio permission.
 6. `ParticleEngine` creates its simulation targets, asks the worker for the
    initial state and hides the particle object until the first target is ready.
-7. On enter, focus moves to the stage heading, the state rail becomes visible
+7. `Runtime` constructs `EnvironmentMixer` with the stored environment, applies
+   the compiled preset to the backdrop and the particle grade, and advances the
+   mixer every frame.
+8. On enter, focus moves to the stage heading, the state rail becomes visible
    and the performance HUD follows the stored preference.
 
 ## 4. Module map
 
-| Path                                        | Responsibility                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------- |
-| `src/main.ts`                               | Bootstrap, DOM mount, debug API registration                        |
-| `src/app/App.ts`                            | State ownership, actions, runtime lifecycle, context-loss handling  |
-| `src/app/debug.ts`                          | `window.__NOEL__` snapshot/actions for tests                        |
-| `src/contracts/`                            | Shared IDs, capabilities, settings, perf, particle and event types  |
-| `src/config/app.ts`                         | App name, version, storage key, debug query flag                    |
-| `src/config/quality.ts`                     | Tier specs, labels, AUTO cap, recommendation, support checks        |
-| `src/config/settings.ts`                    | Zod schema, defaults, parse/serialize                               |
-| `src/core/capabilities.ts`                  | One-shot WebGL2 and device probe                                    |
-| `src/core/settings-store.ts`                | Persistence, subscriptions, resolved motion                         |
-| `src/features/particles/ParticleEngine.ts`  | GPGPU simulation, morph director, render uniforms, disposal         |
-| `src/features/particles/shaders.ts`         | GLSL3 simulation, blend, copy, reset and particle shaders           |
-| `src/features/particles/states.ts`          | Per-state palette, motion, point size, budget, opacity and wrap     |
-| `src/features/particles/targets.ts`         | Deterministic formations for the seven states                       |
-| `src/features/particles/TargetGenerator.ts` | Worker request map, transferables, main-thread fallback             |
-| `src/features/particles/target-worker.ts`   | Module worker entry point                                           |
-| `src/i18n/`                                 | `vi` and `en` dictionaries, interpolation, number formatting        |
-| `src/render/Runtime.ts`                     | Renderer, resize, DPR cap, frame loop, perf sampling, context loss  |
-| `src/render/Backdrop.ts`                    | P0 shader quad and uniforms                                         |
-| `src/shared/`                               | EventBus, FrameMonitor, math, seeded RNG, disposable registry       |
-| `src/ui/UI.ts`                              | DOM shell, state rail, dialogs, settings, focus and toast behavior  |
-| `src/ui/styles.css`                         | Design system, stage scrim, responsive layout, reduced-motion rules |
+| Path                                            | Responsibility                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------- |
+| `src/main.ts`                                   | Bootstrap, DOM mount, debug API registration                        |
+| `src/app/App.ts`                                | State ownership, actions, runtime lifecycle, context-loss handling  |
+| `src/app/debug.ts`                              | `window.__NOEL__` snapshot/actions for tests                        |
+| `src/contracts/`                                | Shared IDs, capabilities, settings, perf, particle and event types  |
+| `src/config/app.ts`                             | App name, version, storage key, debug query flag                    |
+| `src/config/environments.ts`                    | Zod-validated environment presets, colours and cycling              |
+| `src/config/quality.ts`                         | Tier specs, labels, AUTO cap, recommendation, support checks        |
+| `src/config/settings.ts`                        | Zod schema, defaults, parse/serialize                               |
+| `src/core/capabilities.ts`                      | One-shot WebGL2 and device probe                                    |
+| `src/core/settings-store.ts`                    | Persistence, subscriptions, resolved motion                         |
+| `src/features/particles/ParticleEngine.ts`      | GPGPU simulation, morph director, render uniforms, disposal         |
+| `src/features/environments/EnvironmentMixer.ts` | Preset compilation and wall-clock crossfade into one frame          |
+| `src/features/particles/shaders.ts`             | GLSL3 simulation, blend, copy, reset and particle shaders           |
+| `src/features/particles/states.ts`              | Per-state palette, motion, point size, budget, opacity and wrap     |
+| `src/features/particles/targets.ts`             | Deterministic formations for the seven states                       |
+| `src/features/particles/TargetGenerator.ts`     | Worker request map, transferables, main-thread fallback             |
+| `src/features/particles/target-worker.ts`       | Module worker entry point                                           |
+| `src/i18n/`                                     | `vi` and `en` dictionaries, interpolation, number formatting        |
+| `src/render/Runtime.ts`                         | Renderer, resize, DPR cap, frame loop, perf sampling, context loss  |
+| `src/render/Backdrop.ts`                        | P0 shader quad and uniforms                                         |
+| `src/shared/`                                   | EventBus, FrameMonitor, math, seeded RNG, disposable registry       |
+| `src/ui/UI.ts`                                  | DOM shell, state rail, dialogs, settings, focus and toast behavior  |
+| `src/ui/styles.css`                             | Design system, stage scrim, responsive layout, reduced-motion rules |
 
-## 5. Rendering pipeline (P1)
+## 5. Rendering pipeline (P2)
 
 ```text
 requestAnimationFrame
   ├─ delta clamp (≤ 50 ms)
   ├─ FrameMonitor.add(frameMs)
   ├─ pointer easing + pointer-strength decay
+  ├─ EnvironmentMixer.update() → interpolated preset frame
+  ├─ Backdrop.applyEnvironment(frame) + ParticleEngine.setEnvironmentGrade(frame)
   ├─ Backdrop uniforms: uTime, uPointer, uResolution, uMotion
   ├─ ParticleEngine.update(delta, elapsed, pointer, pointerStrength)
   │    ├─ optional blend pass (only while morphing)
@@ -190,11 +202,37 @@ to it and no velocity is integrated.
 - Point size scales with `sqrt(262,144 / count)`, viewport height and a small
   mobile boost, then clamps to `[1, 14]` pixels.
 
-### 5.5 Deferred rendering work
+### 5.5 Environments
+
+- Four presets live in `src/config/environments.ts`: Golden, Frozen, Classic and
+  Cyber. Each owns backdrop weights, particle grade and UI tokens. The table is
+  parsed by `environmentPresetSchema` once at module load, so malformed art
+  direction fails fast in development and tests.
+- `EnvironmentMixer` compiles each preset into a flat frame of `Float32Array`
+  colours and scalar weights. `setEnvironment()` keeps the currently displayed
+  frame as the start point, compiles the target once and records
+  `performance.now()`. A mid-flight switch re-anchors from the interpolated
+  frame instead of snapping.
+- `update()` eases the raw wall-clock progress with `easeInOutCubic` and lerps
+  every value into the same frame object. The frame is applied to the backdrop
+  uniforms and to `uEnvTint`, `uEnvAccentA`, `uEnvAccentB`, `uEnvMix`,
+  `uEnvGlow` and the point-size scale. No render target, geometry, material or
+  program is rebuilt.
+- The particle grade is intentionally bounded: `mix ≤ 0.34`, `glow` near 1 and
+  `size` near 1. The state palette still decides what Tree, Galaxy or Snowfall
+  looks like; the world only grades it.
+- The UI accent is driven by registered custom properties. `--gold`,
+  `--gold-bright`, `--teal`, `--bg` and `--bg-soft` transition over 1.2 s, and
+  translucent surfaces use `color-mix()` so they follow the same interpolation.
+  `is-reduced-motion` removes the CSS transition.
+- Reduced motion snaps the mixer to the target immediately. The benchmark
+  measures 12 switches at 1207–1216 ms on the stated machine; see
+  [`P2-GATE.md`](P2-GATE.md#4-transition-evidence).
+
+### 5.6 Deferred rendering work
 
 | Phase | Addition                                                          |
 | ----- | ----------------------------------------------------------------- |
-| P2    | Environment palettes, lighting cues and art-directed transitions  |
 | P3    | Gesture-driven forces and camera-facing orientation               |
 | P5    | Bloom chain, tone mapping, adaptive resolution, GPU timer queries |
 
@@ -239,6 +277,7 @@ interface AppEventMap {
   'capabilities:detected': Capabilities;
   'context:lost': void;
   'context:restored': void;
+  'environment:changed': EnvironmentId;
   'intro:dismissed': void;
   'locale:changed': Locale;
   'motion:changed': MotionPreference;
@@ -255,10 +294,12 @@ interface AppEventMap {
 - `EventBus` is synchronous and untyped at runtime. Listeners added through
   `on()` return an unsubscribe function.
 - `window.__NOEL__.snapshot()` returns a serializable view used by Playwright
-  and the benchmark. It exposes `particles` (state, morph progress, target type,
-  simulation size, resource counts) and `particleState` on every perf sample.
+  and the benchmark. It exposes `environment` (id, previous id and crossfade
+  progress), `particles` (state, morph progress, target type, simulation size,
+  resource counts) and `particleState` on every perf sample.
 - `window.__NOEL__.setParticleState(id)` drives the same path as the rail and
-  the `1`–`7` keys.
+  the `1`–`7` keys. `window.__NOEL__.setEnvironment(id)` drives the same path as
+  the world rail and the `E` key.
 
 ## 8. Settings and i18n
 
@@ -267,9 +308,12 @@ interface AppEventMap {
 - Storage failures are swallowed; the app continues with in-memory settings.
 - Locale changes are immediate and persisted. Vietnamese is the default and the
   fallback.
+- The selected environment is persisted alongside the other preferences. The
+  settings schema stays at version `1`; a missing `environment` field resolves
+  to `golden`, so P1 payloads remain valid.
 - Translation keys are flat strings. Interpolation uses `{name}` placeholders.
-- State names, titles, rail labels, perf labels, privacy copy and the
-  unsupported toast exist in both dictionaries.
+- State names, titles, environment names and descriptions, rail labels, perf
+  labels, privacy copy and the unsupported toast exist in both dictionaries.
 - `npm run check` fails when the two dictionaries diverge.
 
 ## 9. Failure modes
@@ -285,23 +329,31 @@ interface AppEventMap {
 | Invalid stored JSON       | Defaults replace the corrupt payload                                |
 | Reduced motion            | Backdrop freezes, particles reset to target, transitions collapse   |
 | Unknown locale/quality    | Zod rejects the payload; defaults are used                          |
+| Unknown environment       | Zod rejects the payload; `golden` is used                           |
+| Environment switch        | Uniforms and CSS tokens crossfade; no scene or GPU rebuild          |
 | State change during morph | In-flight blend is collapsed, then the new transition starts        |
 
 ## 10. Test strategy
 
 - **Unit (Vitest):** quality budgets and fallbacks, settings parsing and
-  persistence, i18n parity, EventBus, FrameMonitor, math and seeded RNG, plus
-  target determinism, finiteness, stable seeds and wrap volumes for all seven
-  states.
+  persistence, i18n parity, EventBus, FrameMonitor, math and seeded RNG, target
+  determinism, finiteness, stable seeds and wrap volumes for all seven states,
+  plus environment schema validity, palette contrast, particle-grade bounds,
+  cycling and mixer interruption/reduced-motion behavior.
 - **Browser (Playwright):** intro copy and locale, entry into the stage, WebGL2
   status, language persistence across reload, settings changes, state switching
-  from the rail and keyboard, quality rebuilds with a texture-count invariant,
-  reduced motion, keyboard focus trap and axe checks for the intro, settings
-  dialog and stage rail.
+  from the rail and keyboard, environment switching from the rail and `E`,
+  reload persistence, mobile reachability, quality rebuilds with a texture-count
+  invariant, four-world GPU-resource stability, reduced motion, keyboard focus
+  trap and axe checks for the intro, settings dialog, stage and world rail.
 - **Benchmark (`npm run benchmark:particles`):** production build, preview
   server, Chrome at 1440 × 900, per-tier and per-state rAF percentiles plus the
   app's own samples, leak cycles and resource counts. Writes
   `docs/benchmarks/p1-particles.json`.
+- **Environment benchmark (`npm run benchmark:environments`):** production
+  build, Chrome at 1440 × 900, 12 wall-clock transition measurements and a
+  before/after resource snapshot. Writes
+  `docs/benchmarks/p2-environments.json`.
 - **Integrity (`npm run check`):** required files, version consistency, tier
   budgets, i18n parity, privacy surface and workflow contract.
 - **CI:** typecheck → lint → format → unit → integrity → build, then browser
@@ -312,7 +364,7 @@ interface AppEventMap {
 - Bloom implementation and tone mapping.
 - Adaptive resolution and a frame-time governor.
 - GPU timer queries and an uncapped/120 Hz benchmark.
-- Environment data schema and transition choreography.
+- Per-environment audio cues and transitions (P4).
 - Gesture smoothing and two-hand conflict resolution.
 - Audio graph and spatialization.
 - Particle life, collision and MRT data.
@@ -321,4 +373,5 @@ interface AppEventMap {
 - License.
 
 See [`DECISIONS.md`](DECISIONS.md) for accepted architectural decisions and
-[`P1-GATE.md`](P1-GATE.md) for measured evidence.
+[`P2-GATE.md`](P2-GATE.md) for measured environment evidence. P1 evidence stays
+in [`P1-GATE.md`](P1-GATE.md).

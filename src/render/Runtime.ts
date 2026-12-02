@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import type {
   Capabilities,
+  EnvironmentId,
+  EnvironmentSnapshot,
   ParticleEngineSnapshot,
   ParticleStateId,
   PerfSample,
   QualitySnapshot,
 } from '@/contracts';
 import { getQualityTier } from '@/config/quality';
+import { EnvironmentMixer } from '@/features/environments/EnvironmentMixer';
 import { ParticleEngine } from '@/features/particles/ParticleEngine';
 import { FrameMonitor } from '@/shared/FrameMonitor';
 import type { Disposable } from '@/shared/ResourceRegistry';
@@ -18,6 +21,7 @@ export interface RuntimeOptions {
   readonly capabilities: Capabilities;
   readonly reducedMotion: boolean;
   readonly initialState: ParticleStateId;
+  readonly initialEnvironment: EnvironmentId;
   readonly onPerf: (sample: PerfSample) => void;
   readonly onContextLost: () => void;
   readonly onContextRestored: () => void;
@@ -29,7 +33,8 @@ export class Runtime implements Disposable {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-  private readonly backdrop = new Backdrop();
+  private readonly environment: EnvironmentMixer;
+  private readonly backdrop: Backdrop;
   private readonly particles: ParticleEngine;
   private readonly monitor = new FrameMonitor();
   private readonly pointer = new THREE.Vector2();
@@ -65,6 +70,10 @@ export class Runtime implements Disposable {
 
     this.camera.position.z = 2;
 
+    this.environment = new EnvironmentMixer(options.initialEnvironment);
+    this.backdrop = new Backdrop();
+    this.backdrop.applyEnvironment(this.environment.frame);
+
     this.particles = new ParticleEngine({
       renderer: this.renderer,
       quality: this.quality,
@@ -72,6 +81,7 @@ export class Runtime implements Disposable {
       reducedMotion: this.reducedMotion,
       initialState: options.initialState,
     });
+    this.particles.setEnvironmentGrade(this.environment.frame.particles);
 
     this.scene.add(this.backdrop.object3d);
     this.scene.add(this.particles.object3d);
@@ -115,6 +125,15 @@ export class Runtime implements Disposable {
     this.particles.setState(state);
   }
 
+  setEnvironment(environment: EnvironmentId): void {
+    this.environment.setEnvironment(environment, this.reducedMotion);
+    this.applyEnvironment();
+  }
+
+  getEnvironmentSnapshot(): EnvironmentSnapshot {
+    return this.environment.snapshot();
+  }
+
   getParticleSnapshot(): ParticleEngineSnapshot {
     return this.particles.snapshot();
   }
@@ -131,6 +150,8 @@ export class Runtime implements Disposable {
       this.pointerTarget.set(0, 0);
       this.pointerStrength = 0;
       this.backdrop.setPointer(0, 0);
+      this.environment.snap();
+      this.applyEnvironment();
     }
   }
 
@@ -200,6 +221,8 @@ export class Runtime implements Disposable {
     }
 
     this.renderer.info.reset();
+    this.environment.update();
+    this.applyEnvironment();
     this.particles.update(delta, this.elapsed, this.pointer, this.pointerStrength);
     this.backdrop.setTime(this.elapsed);
     this.backdrop.setPointer(this.pointer.x, this.pointer.y);
@@ -213,6 +236,11 @@ export class Runtime implements Disposable {
 
     this.raf = requestAnimationFrame(this.frame);
   };
+
+  private applyEnvironment(): void {
+    this.backdrop.applyEnvironment(this.environment.frame);
+    this.particles.setEnvironmentGrade(this.environment.frame.particles);
+  }
 
   private emitPerf(): void {
     const stats = this.monitor.snapshot();

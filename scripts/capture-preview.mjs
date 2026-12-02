@@ -6,9 +6,9 @@
  *   npm run dev -- --port 4173
  *   npm run docs:screenshots
  *
- * The P1 captures require a browser with float render targets. When the particle
- * engine is unsupported, the script skips them and leaves the P0 evidence in
- * `docs/assets` untouched.
+ * The P1/P2 captures require a browser with float render targets. When the
+ * particle engine is unsupported, the script skips them and leaves the earlier
+ * evidence in `docs/assets` untouched.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -25,7 +25,9 @@ const readFlag = (flag, fallback) => {
 const url = readFlag('--url', 'http://127.0.0.1:4173');
 const output = path.resolve(root, readFlag('--out', 'docs/assets'));
 const useChromium = args.includes('--chromium');
+const worldsOnly = args.includes('--worlds-only');
 const states = ['tree', 'explosion', 'galaxy', 'snowfall', 'aurora', 'star', 'gift'];
+const environments = ['golden', 'frozen', 'classic', 'cyber'];
 
 await mkdir(output, { recursive: true });
 
@@ -55,6 +57,20 @@ const settleState = async (state) => {
   await page.waitForTimeout(2000);
 };
 
+const settleEnvironment = async (environment) => {
+  await page.evaluate((next) => window.__NOEL__.setEnvironment(next), environment);
+  await page.waitForFunction(
+    (next) => {
+      const current = window.__NOEL__.snapshot().environment;
+      return current.id === next && current.fromId === null && current.progress === 1;
+    },
+    environment,
+    { timeout: 30_000 },
+  );
+  // The CSS accent transition is authored at 1.2 s; let it settle before capture.
+  await page.waitForTimeout(1600);
+};
+
 try {
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.waitForSelector('html[data-ready="true"]');
@@ -65,24 +81,60 @@ try {
   );
 
   if (supported) {
-    await page.screenshot({ path: path.join(output, 'p1-intro.jpg'), type: 'jpeg', quality: 86 });
-
-    await page.locator('[data-action="enter"]').click();
-    await page.locator('[data-ui="intro"]').waitFor({ state: 'hidden' });
-    await page.waitForTimeout(900);
-    await page.screenshot({ path: path.join(output, 'p1-stage.jpg'), type: 'jpeg', quality: 86 });
-
-    await page.waitForFunction(() => window.__NOEL__.snapshot().particles?.ready === true, null, {
-      timeout: 30_000,
-    });
-    for (const state of states) {
-      await settleState(state);
+    if (!worldsOnly) {
       await page.screenshot({
-        path: path.join(output, `p1-${state}.jpg`),
+        path: path.join(output, 'p1-intro.jpg'),
         type: 'jpeg',
         quality: 86,
       });
     }
+
+    await page.locator('[data-action="enter"]').click();
+    await page.locator('[data-ui="intro"]').waitFor({ state: 'hidden' });
+    await page.waitForTimeout(900);
+    if (!worldsOnly) {
+      await page.screenshot({
+        path: path.join(output, 'p1-stage.jpg'),
+        type: 'jpeg',
+        quality: 86,
+      });
+    }
+
+    await page.waitForFunction(() => window.__NOEL__.snapshot().particles?.ready === true, null, {
+      timeout: 30_000,
+    });
+    if (!worldsOnly) {
+      for (const state of states) {
+        await settleState(state);
+        await page.screenshot({
+          path: path.join(output, `p1-${state}.jpg`),
+          type: 'jpeg',
+          quality: 86,
+        });
+      }
+    }
+
+    await settleState('tree');
+    for (const environment of environments) {
+      await settleEnvironment(environment);
+      await page.screenshot({
+        path: path.join(output, `p2-${environment}.jpg`),
+        type: 'jpeg',
+        quality: 86,
+      });
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(900);
+    for (const environment of environments) {
+      await settleEnvironment(environment);
+      await page.screenshot({
+        path: path.join(output, `p2-mobile-${environment}.jpg`),
+        type: 'jpeg',
+        quality: 84,
+      });
+    }
+
     console.info(`✓ Screenshots written to ${path.relative(root, output)}`);
   } else {
     console.warn(

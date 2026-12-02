@@ -2,6 +2,7 @@ import type {
   AppEventMap,
   Capabilities,
   DebugSnapshot,
+  EnvironmentId,
   Locale,
   MotionPreference,
   ParticleStateId,
@@ -11,7 +12,7 @@ import type {
   QualityTier,
   Settings,
 } from '@/contracts';
-import { PARTICLE_STATE_IDS } from '@/contracts';
+import { ENVIRONMENT_IDS, PARTICLE_STATE_IDS } from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
 import { detectCapabilities } from '@/core/capabilities';
 import { createBrowserStorage, SettingsStore } from '@/core/settings-store';
@@ -33,6 +34,7 @@ export class App {
   private lastLocale: Locale;
   private lastMotion: MotionPreference;
   private lastQualityTier: QualityTier;
+  private lastEnvironment: EnvironmentId;
   private particleState: ParticleStateId = 'tree';
 
   constructor(root: HTMLElement) {
@@ -48,6 +50,7 @@ export class App {
     this.lastLocale = this.store.get().locale;
     this.lastMotion = this.store.get().motion;
     this.lastQualityTier = this.quality.tier;
+    this.lastEnvironment = this.store.get().environment;
 
     this.mediaQuery =
       typeof window.matchMedia === 'function'
@@ -60,6 +63,7 @@ export class App {
       onLocaleChange: (locale) => this.setLocale(locale),
       onMotionChange: (motion) => this.setMotion(motion),
       onParticleStateChange: (state) => this.setParticleState(state),
+      onEnvironmentChange: (environment) => this.setEnvironment(environment),
       onQualityChange: (quality) => this.setQuality(quality),
       onPerfToggle: (showPerf) => this.setShowPerf(showPerf),
       onSettingsOpen: () => {
@@ -86,6 +90,7 @@ export class App {
             capabilities: this.capabilities,
             reducedMotion: this.store.resolvedMotion() === 'reduce',
             initialState: this.particleState,
+            initialEnvironment: this.store.get().environment,
             onPerf: this.handlePerf,
             onContextLost: this.handleContextLost,
             onContextRestored: this.handleContextRestored,
@@ -166,6 +171,13 @@ export class App {
     this.bus.emit('particle:state-changed', state);
   }
 
+  setEnvironment(environment: EnvironmentId): void {
+    if (!ENVIRONMENT_IDS.includes(environment)) return;
+
+    const settings = this.store.setEnvironment(environment);
+    this.applySettings(settings);
+  }
+
   openSettings(): void {
     this.ui.openSettings();
   }
@@ -186,6 +198,11 @@ export class App {
       perf: this.perf,
       introVisible: this.ui.isIntroVisible,
       capabilities: this.capabilities,
+      environment: this.runtime?.getEnvironmentSnapshot() ?? {
+        id: this.store.get().environment,
+        fromId: null,
+        progress: 1,
+      },
       particles: this.runtime?.getParticleSnapshot() ?? null,
     };
   }
@@ -203,6 +220,7 @@ export class App {
     const previousLocale = this.lastLocale;
     const previousMotion = this.lastMotion;
     const previousTier = this.lastQualityTier;
+    const previousEnvironment = this.lastEnvironment;
     const nextQuality = resolveQuality(settings.quality, this.capabilities);
 
     if (settings.quality !== 'auto' && nextQuality.tier !== settings.quality) {
@@ -212,6 +230,7 @@ export class App {
     this.quality = nextQuality;
     this.runtime?.setQuality(nextQuality);
     this.runtime?.setReducedMotion(this.store.resolvedMotion() === 'reduce');
+    this.runtime?.setEnvironment(settings.environment);
     this.ui.update(this.uiState());
     this.ui.setPerfVisible(this.store.get().showPerf);
 
@@ -224,10 +243,14 @@ export class App {
     if (nextQuality.tier !== previousTier) {
       this.bus.emit('quality:changed', nextQuality);
     }
+    if (settings.environment !== previousEnvironment) {
+      this.bus.emit('environment:changed', settings.environment);
+    }
 
     this.lastLocale = settings.locale;
     this.lastMotion = settings.motion;
     this.lastQualityTier = nextQuality.tier;
+    this.lastEnvironment = settings.environment;
   }
 
   private uiState(): UIState {
@@ -240,6 +263,7 @@ export class App {
       capabilities: this.capabilities,
       resolvedMotion: this.store.resolvedMotion(),
       particleState: this.particleState,
+      environment: settings.environment,
     };
   }
 

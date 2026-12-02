@@ -10,15 +10,28 @@ export const en: Record<TranslationKey, string> = {
   'intro.enter': 'Enter the universe',
   'intro.hint': 'No camera needed. Mouse, keyboard and touch all work.',
   'intro.privacy': 'No recording. No uploads. No analytics.',
-  'intro.phase': 'P1 preview · Particle light',
+  'intro.phase': 'P2 preview · Four worlds',
   'intro.language': 'Language',
 
   'stage.title': 'Seven states of light',
-  'stage.subtitle':
-    'Seven particle states, one Christmas evening. Move the pointer to stir the space.',
-  'stage.phase': 'PHASE 1 · PARTICLE LIGHT',
+  'stage.phase': 'PHASE 2 · {environment}',
   'stage.status': 'WebGL2 · {tier}',
   'stage.pointerHint': 'Move the mouse or touch to feel the space.',
+
+  'environment.golden': 'Golden Christmas',
+  'environment.frozen': 'Frozen Christmas',
+  'environment.classic': 'Classic Christmas',
+  'environment.cyber': 'Cyber Christmas',
+  'environment.description.golden':
+    'Amber candlelight, suspended gold dust and cathedral-like shafts of warmth.',
+  'environment.description.frozen':
+    'Ice blue, silver and frost — an evening so quiet you can hear the light.',
+  'environment.description.classic':
+    'Evergreen, deep crimson and candle gold — Christmas held like a memory.',
+  'environment.description.cyber':
+    'Midnight, cyan and magenta, precise pulses like a city from the future.',
+  'environment.rail': 'Four Christmas worlds',
+  'environment.hint': 'Choose a world · key E',
 
   'state.tree': 'Tree',
   'state.explosion': 'Firework',
@@ -64,7 +77,7 @@ export const en: Record<TranslationKey, string> = {
   'settings.perfHint': 'FPS, p95 frame time, particle count and draw calls.',
   'settings.privacyTitle': 'Privacy',
   'settings.privacyBody':
-    'P1 uses no camera, no recording and no data uploads. Settings stay on this device.',
+    'P2 uses no camera, no recording and no data uploads. Your chosen world and settings stay on this device.',
   'settings.version': 'Version {version}',
   'settings.languageChanged': 'Language changed to English.',
 
@@ -75,6 +88,7 @@ export const en: Record<TranslationKey, string> = {
   'perf.drawCalls': 'Draw calls',
   'perf.particles': 'Particles',
   'perf.state': 'State',
+  'perf.environment': 'World',
   'perf.tier': 'Tier',
   'perf.budget': 'Budget',
   'perf.dpr': 'DPR',

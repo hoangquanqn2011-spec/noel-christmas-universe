@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * P1 project integrity checks.
+ * Project integrity checks.
  *
  * This script is intentionally dependency-free so it can run before and after
- * a build. It validates the contract of the P1 gate: required files, version
- * consistency, quality budgets, particle states, i18n parity, the privacy
- * surface and the benchmark evidence.
+ * a build. It validates the phase contract: required files, version
+ * consistency, quality budgets, particle states, environment presets, i18n
+ * parity, the privacy surface and the benchmark evidence.
  */
 import { access, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -55,9 +55,11 @@ const REQUIRED_FILES = [
   'docs/DECISIONS.md',
   'docs/P0-GATE.md',
   'docs/P1-GATE.md',
+  'docs/P2-GATE.md',
   'docs/PRIVACY.md',
   'docs/ROADMAP.md',
   'docs/benchmarks/p1-particles.json',
+  'docs/benchmarks/p2-environments.json',
   'eslint.config.js',
   'index.html',
   'package-lock.json',
@@ -65,10 +67,13 @@ const REQUIRED_FILES = [
   'playwright.config.ts',
   'public/favicon.svg',
   'scripts/benchmark-particles.mjs',
+  'scripts/benchmark-environments.mjs',
   'src/app/App.ts',
   'src/config/app.ts',
+  'src/config/environments.ts',
   'src/config/quality.ts',
   'src/contracts/particles.ts',
+  'src/features/environments/EnvironmentMixer.ts',
   'src/features/particles/ParticleEngine.ts',
   'src/features/particles/TargetGenerator.ts',
   'src/features/particles/shaders.ts',
@@ -83,6 +88,7 @@ const REQUIRED_FILES = [
   'src/ui/UI.ts',
   'src/ui/styles.css',
   'tests/browser/app.spec.ts',
+  'tests/unit/environments.test.ts',
   'tests/unit/particles.test.ts',
   'tests/unit/quality.test.ts',
   'tsconfig.json',
@@ -95,6 +101,7 @@ const REQUIRED_FILES = [
 
 const REQUIRED_SCRIPTS = [
   'benchmark:particles',
+  'benchmark:environments',
   'build',
   'check',
   'dev',
@@ -228,6 +235,81 @@ await check('particle contract', async () => {
   );
 });
 
+await check('environment contract', async () => {
+  const ENVIRONMENTS = ['golden', 'frozen', 'classic', 'cyber'];
+  const idsSource = await read('src/contracts/ids.ts');
+  const idMatch = idsSource.match(/ENVIRONMENT_IDS\s*=\s*\[([\s\S]*?)\]\s*as const/);
+  assert(idMatch, 'ENVIRONMENT_IDS was not found in src/contracts/ids.ts.');
+
+  const ids = [...idMatch[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  assert(
+    ids.length === ENVIRONMENTS.length && ids.every((id, index) => id === ENVIRONMENTS[index]),
+    `Unexpected environment order: ${ids.join(', ')}.`,
+  );
+
+  const presetsSource = await read('src/config/environments.ts');
+  for (const id of ENVIRONMENTS) {
+    assert(
+      new RegExp(`\\b${id}:\\s*\\{`).test(presetsSource),
+      `Missing environment preset: ${id}.`,
+    );
+    assert(
+      new RegExp(`id:\\s*'${id}'`).test(presetsSource),
+      `Environment ${id} must declare its own id.`,
+    );
+  }
+  assert(
+    (presetsSource.match(/transitionSeconds:\s*1\.2/g) ?? []).length === ENVIRONMENTS.length,
+    'Every environment must crossfade in 1.2 seconds.',
+  );
+  assert(
+    presetsSource.includes('environmentPresetSchema.parse'),
+    'Environment presets must be validated at module load.',
+  );
+
+  const mixerSource = await read('src/features/environments/EnvironmentMixer.ts');
+  assert(
+    !mixerSource.includes('new THREE'),
+    'Environment transitions must not rebuild renderer resources.',
+  );
+  assert(
+    mixerSource.includes('performance.now'),
+    'Environment transitions must be wall-clock based.',
+  );
+
+  const runtimeSource = await read('src/render/Runtime.ts');
+  assert(
+    runtimeSource.includes('this.environment.update()'),
+    'Runtime must advance the environment mixer every frame.',
+  );
+  assert(
+    runtimeSource.includes('setEnvironmentGrade'),
+    'Runtime must forward the particle grade to the engine.',
+  );
+
+  const settingsSource = await read('src/config/settings.ts');
+  assert(
+    settingsSource.includes('environment: z.enum(ENVIRONMENT_IDS)'),
+    'The selected environment must be persisted in settings.',
+  );
+
+  const eventsSource = await read('src/contracts/events.ts');
+  assert(
+    eventsSource.includes("'environment:changed'"),
+    'The environment:changed event must remain in the app event map.',
+  );
+
+  const uiSource = await read('src/ui/UI.ts');
+  assert(
+    uiSource.includes("event.key.toLowerCase() === 'e'"),
+    'The E key must cycle environments.',
+  );
+  assert(
+    uiSource.includes('dataset.environment = preset.id'),
+    'The UI must expose the active environment on the document.',
+  );
+});
+
 await check('benchmark evidence', async () => {
   const report = JSON.parse(await read('docs/benchmarks/p1-particles.json'));
 
@@ -254,6 +336,46 @@ await check('benchmark evidence', async () => {
   assert(
     Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
     `Benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
+await check('environment benchmark evidence', async () => {
+  const report = JSON.parse(await read('docs/benchmarks/p2-environments.json'));
+
+  assert(report.schema === 1, 'Unexpected environment benchmark schema version.');
+  assert(report.results?.length >= 8, 'The environment benchmark needs at least 8 transitions.');
+  assert(
+    report.summary?.samples === report.results.length,
+    'The environment benchmark summary must match its samples.',
+  );
+
+  const targets = new Set(report.results.map((result) => result.to));
+  for (const id of ['golden', 'frozen', 'classic', 'cyber']) {
+    assert(targets.has(id), `The environment benchmark never measured ${id}.`);
+  }
+
+  const durations = report.results.map((result) => result.durationMs);
+  assert(
+    durations.every((duration) => duration > 900 && duration < 3000),
+    `Transition durations are outside the expected wall-clock window: ${durations.join(', ')} ms.`,
+  );
+  assert(
+    report.summary.averageMs > 1100 && report.summary.averageMs < 1500,
+    `The average transition (${report.summary.averageMs} ms) is not near the authored 1.2 s.`,
+  );
+
+  const { before, after } = report.resources ?? {};
+  assert(before && after, 'The environment benchmark must record resources before and after.');
+  for (const key of ['textures', 'programs', 'geometries', 'drawCalls']) {
+    assert(
+      before[key] === after[key],
+      `Renderer ${key} grew across environment switches: ${before[key]} → ${after[key]}.`,
+    );
+  }
+
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `Environment benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
   );
 });
 
@@ -294,6 +416,8 @@ await check('privacy surface', async () => {
     'src/render/Backdrop.ts',
     'src/core/capabilities.ts',
     'src/core/settings-store.ts',
+    'src/config/environments.ts',
+    'src/features/environments/EnvironmentMixer.ts',
     'src/features/particles/ParticleEngine.ts',
     'src/features/particles/TargetGenerator.ts',
     'src/features/particles/target-worker.ts',
