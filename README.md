@@ -7,11 +7,11 @@
 [![Deploy](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml)
 [![P1](https://img.shields.io/badge/gate-P1%20particles-d8b36a)](docs/P1-GATE.md)
 
-**Live preview:** <https://hoangquanqn2011-spec.github.io/noel-christmas-universe/>
-(currently the P0 build; P1 deploys after the pull request and tag)
+**Live preview:** <https://hoangquanqn2011-spec.github.io/noel-christmas-universe/> —
+`v0.2.0` is live.
 
-> **Trạng thái / Status:** `v0.2.0` is the **P1 particle gate release
-> candidate**. It ships the GPU particle engine, seven states, state rail, morph
+> **Trạng thái / Status:** `v0.2.0` is the **P1 particle gate**, tagged and
+> deployed. It ships the GPU particle engine, seven states, state rail, morph
 > director and measured frame pacing on top of the P0 shell. Environments,
 > gestures, audio and bloom arrive in later phases.
 
