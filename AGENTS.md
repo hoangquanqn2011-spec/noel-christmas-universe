@@ -137,9 +137,12 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `0.2.0` (P1).
-- Runtime: WebGL2 shader backdrop plus a GPGPU particle engine with seven states.
-- Input: pointer, keyboard (`1`–`7`), touch and the state rail; no camera.
+- Version: `0.3.0` (P2, in review on `feat/p2-environments`).
+- Runtime: environment-driven WebGL2 shader backdrop plus a GPGPU particle
+  engine with seven states and four crossfading worlds.
+- Input: pointer, keyboard (`1`–`7`, `E`), touch, the state rail and the world
+  rail; no camera.
 - Audio: none.
-- Environments: none.
-- Next gate: P2 — four data-driven environments.
+- Environments: Golden, Frozen, Classic and Cyber, defined as validated presets
+  and persisted in settings.
+- Next gate: P3 — two-hand MediaPipe gestures plus input fallback.

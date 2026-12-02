@@ -232,14 +232,67 @@ then converges over the following frames. Tests can wait on `morph = 0` without
 depending on frame rate. The simulation itself remains frame-rate independent
 within its clamp.
 
+## ADR-017 — Environments are one validated preset table
+
+**Date:** 2026-12-02 · **Status:** accepted · **Phase:** P2
+
+**Decision:** define Golden, Frozen, Classic and Cyber as entries in one
+Zod-validated table of backdrop weights, particle grade values and UI tokens.
+Crossfade by interpolating those values into a reusable frame every frame; never
+rebuild the scene, the simulation or the renderer for an environment change.
+Keep the particle mix bounded at `0.34`.
+
+**Why:** a new world should be an art-direction data change, not an engine
+branch. Interpolating uniforms keeps the 1.2 s transition allocation-free and
+preserves particle identity. A full per-environment palette would flatten the
+seven states into one look and undo P1's state legibility.
+
+**Consequences:** every preset must fit the same shader layer model; a
+structurally different world would need a new shader path and a new decision.
+Preset changes are reviewed through desktop and mobile captures. The particle
+grade can tint and glow but cannot replace a state palette.
+
+## ADR-018 — Additive settings fields do not bump the schema version
+
+**Date:** 2026-12-02 · **Status:** accepted · **Phase:** P2
+
+**Decision:** add `environment` to the version `1` settings payload. Missing
+values fall back to `golden`; unknown values are rejected by Zod and replaced by
+defaults. Do not add a migration for P2.
+
+**Why:** the field is optional and additive. A P1 payload without it remains
+valid, and a P1 build reading a P2 payload simply ignores the extra key. Bumping
+the version would require a migration for no behavioural gain.
+
+**Consequences:** a future change that removes or renames a field must bump the
+version and ship a migration. Stored environment values are advisory: an older
+build ignores them, and an invalid value falls back to `golden`.
+
+## ADR-019 — CSS accent tokens interpolate with @property and color-mix
+
+**Date:** 2026-12-02 · **Status:** accepted · **Phase:** P2
+
+**Decision:** register `--gold`, `--gold-bright`, `--teal`, `--bg` and
+`--bg-soft` as typed `<color>` custom properties, transition them over 1.2 s,
+and express translucent accent surfaces with `color-mix()`. Disable the
+transition under reduced motion.
+
+**Why:** the canvas crossfades over 1.2 s; an accent that jumps in one frame
+breaks the illusion. Registering the tokens lets the browser interpolate them
+without a JavaScript colour loop or a second animation clock.
+
+**Consequences:** browsers without `@property`/`color-mix()` still switch worlds
+and update every token, but the accent changes instantly. Palette contrast is
+guarded by unit tests so a new preset cannot ship unreadable UI text.
+
 ## Open decisions
 
-| Topic                  | Needed by | Notes                                                        |
-| ---------------------- | --------- | ------------------------------------------------------------ |
-| License                | P2        | Public repo still has no reuse grant; resolve before release |
-| TypeScript 7           | P2        | Major toolchain change; run a compatibility spike            |
-| @types/node 26         | post-P1   | Keep aligned with the Node 22 LTS baseline for now           |
-| Bloom strategy         | P5        | Pass count vs. resolution trade-off                          |
-| Adaptive governor      | P5        | Needs the P1 measurements and a thermal test                 |
-| Camera permission copy | P3        | Must be reviewed with the privacy document                   |
-| Custom domain          | post-P0   | Default Pages URL is intentional for now                     |
+| Topic                  | Needed by   | Notes                                                        |
+| ---------------------- | ----------- | ------------------------------------------------------------ |
+| License                | before v1.0 | Public repo still has no reuse grant; P2 shipped without one |
+| TypeScript 7           | P3          | Major toolchain change; run a compatibility spike            |
+| @types/node 26         | post-P2     | Keep aligned with the Node 22 LTS baseline for now           |
+| Bloom strategy         | P5          | Pass count vs. resolution trade-off                          |
+| Adaptive governor      | P5          | Needs the P1 measurements and a thermal test                 |
+| Camera permission copy | P3          | Must be reviewed with the privacy document                   |
+| Custom domain          | post-P0     | Default Pages URL is intentional for now                     |

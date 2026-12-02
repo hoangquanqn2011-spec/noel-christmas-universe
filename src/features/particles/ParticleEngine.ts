@@ -7,6 +7,7 @@ import type {
   QualitySnapshot,
 } from '@/contracts';
 import { getQualityTier } from '@/config/quality';
+import type { EnvironmentFrame } from '@/features/environments/EnvironmentMixer';
 import { clamp } from '@/shared/math';
 import type { Disposable } from '@/shared/ResourceRegistry';
 import { TargetGenerator } from './TargetGenerator';
@@ -109,6 +110,11 @@ export class ParticleEngine implements Disposable {
     uColorA: { value: new THREE.Vector3(1, 1, 1) },
     uColorB: { value: new THREE.Vector3(1, 1, 1) },
     uColorC: { value: new THREE.Vector3(1, 1, 1) },
+    uEnvTint: { value: new THREE.Vector3(1, 1, 1) },
+    uEnvAccentA: { value: new THREE.Vector3(1, 1, 1) },
+    uEnvAccentB: { value: new THREE.Vector3(1, 1, 1) },
+    uEnvMix: { value: 0 },
+    uEnvGlow: { value: 1 },
   };
 
   private readonly velocityMaterial = new THREE.ShaderMaterial({
@@ -206,6 +212,7 @@ export class ParticleEngine implements Disposable {
   private viewAspect = 1;
   private viewScale = 1;
   private viewportScale = 1;
+  private environmentSize = 1;
 
   private positionRead: THREE.WebGLRenderTarget | null = null;
   private positionWrite: THREE.WebGLRenderTarget | null = null;
@@ -291,6 +298,15 @@ export class ParticleEngine implements Disposable {
     this.viewAspect = clamp(aspect, 0.2, 4);
     this.viewScale = Math.min(1, this.viewAspect / 1.55);
     this.viewportScale = clamp(height / 900, 0.85, 1.5);
+  }
+
+  setEnvironmentGrade(grade: EnvironmentFrame['particles']): void {
+    this.renderUniforms.uEnvTint.value.fromArray(grade.tint);
+    this.renderUniforms.uEnvAccentA.value.fromArray(grade.accentA);
+    this.renderUniforms.uEnvAccentB.value.fromArray(grade.accentB);
+    this.renderUniforms.uEnvMix.value = grade.mix;
+    this.renderUniforms.uEnvGlow.value = grade.glow;
+    this.environmentSize = grade.size;
   }
 
   handleContextRestored(): void {
@@ -643,7 +659,7 @@ export class ParticleEngine implements Disposable {
     this.renderUniforms.uSimSize.value.set(this.simWidth, this.simHeight);
     this.renderUniforms.uTime.value = elapsed;
     this.renderUniforms.uPointSize.value =
-      spec.pointSize * this.pointScale * this.viewportScale * mobileBoost;
+      spec.pointSize * this.pointScale * this.viewportScale * mobileBoost * this.environmentSize;
     this.renderUniforms.uPixelRatio.value = this.renderer.getPixelRatio();
     this.renderUniforms.uViewScale.value = this.viewScale;
     this.renderUniforms.uEnergy.value = this.morphing

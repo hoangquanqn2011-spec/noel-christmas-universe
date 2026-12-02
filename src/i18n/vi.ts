@@ -9,15 +9,28 @@ export const vi = {
   'intro.enter': 'Bước vào vũ trụ',
   'intro.hint': 'Không cần camera. Chuột, bàn phím và chạm đều hoạt động.',
   'intro.privacy': 'Không ghi âm. Không tải lên. Không phân tích.',
-  'intro.phase': 'Bản xem trước P1 · Hạt ánh sáng',
+  'intro.phase': 'Bản xem trước P2 · Bốn thế giới',
   'intro.language': 'Ngôn ngữ',
 
   'stage.title': 'Bảy trạng thái ánh sáng',
-  'stage.subtitle':
-    'Bảy trạng thái hạt, một buổi tối Giáng sinh. Di chuyển con trỏ để khuấy động không gian.',
-  'stage.phase': 'GIAI ĐOẠN 1 · HẠT ÁNH SÁNG',
+  'stage.phase': 'GIAI ĐOẠN 2 · {environment}',
   'stage.status': 'WebGL2 · {tier}',
   'stage.pointerHint': 'Di chuyển chuột hoặc chạm để cảm nhận không gian.',
+
+  'environment.golden': 'Giáng sinh Hoàng kim',
+  'environment.frozen': 'Giáng sinh Băng giá',
+  'environment.classic': 'Giáng sinh Cổ điển',
+  'environment.cyber': 'Giáng sinh Cyber',
+  'environment.description.golden':
+    'Ánh nến hổ phách, bụi vàng lơ lửng và những vòm sáng như thánh đường.',
+  'environment.description.frozen':
+    'Băng lam, bạc và sương giá — một buổi tối tĩnh lặng đến mức nghe được ánh sáng.',
+  'environment.description.classic':
+    'Thông xanh, đỏ son và vàng ấm — Giáng sinh như một ký ức còn nguyên vẹn.',
+  'environment.description.cyber':
+    'Đêm midnight, cyan và magenta, nhịp sáng chính xác như một thành phố tương lai.',
+  'environment.rail': 'Bốn thế giới Giáng sinh',
+  'environment.hint': 'Chọn một thế giới · phím E',
 
   'state.tree': 'Cây thông',
   'state.explosion': 'Pháo hoa',
@@ -63,7 +76,7 @@ export const vi = {
   'settings.perfHint': 'FPS, p95 frame time, số hạt và draw call.',
   'settings.privacyTitle': 'Quyền riêng tư',
   'settings.privacyBody':
-    'P1 không dùng camera, không ghi âm, không gửi dữ liệu. Cài đặt chỉ lưu trên thiết bị.',
+    'P2 không dùng camera, không ghi âm, không gửi dữ liệu. Thế giới đã chọn và cài đặt chỉ lưu trên thiết bị.',
   'settings.version': 'Phiên bản {version}',
   'settings.languageChanged': 'Đã chuyển sang Tiếng Việt.',
 
@@ -74,6 +87,7 @@ export const vi = {
   'perf.drawCalls': 'Draw call',
   'perf.particles': 'Hạt',
   'perf.state': 'Trạng thái',
+  'perf.environment': 'Thế giới',
   'perf.tier': 'Tier',
   'perf.budget': 'Ngân sách',
   'perf.dpr': 'DPR',

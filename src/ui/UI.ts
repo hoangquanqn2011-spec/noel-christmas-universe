@@ -1,5 +1,6 @@
 import type {
   Capabilities,
+  EnvironmentId,
   Locale,
   MotionPreference,
   ParticleStateId,
@@ -8,8 +9,14 @@ import type {
   QualitySnapshot,
   Settings,
 } from '@/contracts';
-import { MOTION_PREFERENCES, PARTICLE_STATE_IDS, QUALITY_TIERS } from '@/contracts';
+import {
+  ENVIRONMENT_IDS,
+  MOTION_PREFERENCES,
+  PARTICLE_STATE_IDS,
+  QUALITY_TIERS,
+} from '@/contracts';
 import { APP_VERSION } from '@/config/app';
+import { ENVIRONMENT_PRESETS, nextEnvironmentId } from '@/config/environments';
 import {
   isTierSupported,
   QUALITY_LABELS,
@@ -32,6 +39,7 @@ export interface UIState {
   readonly capabilities: Capabilities;
   readonly resolvedMotion: 'reduce' | 'full';
   readonly particleState: ParticleStateId;
+  readonly environment: EnvironmentId;
 }
 
 export interface UIActions {
@@ -39,6 +47,7 @@ export interface UIActions {
   onLocaleChange(locale: Locale): void;
   onMotionChange(motion: MotionPreference): void;
   onParticleStateChange(state: ParticleStateId): void;
+  onEnvironmentChange(environment: EnvironmentId): void;
   onQualityChange(quality: QualityMode): void;
   onPerfToggle(showPerf: boolean): void;
   onSettingsOpen(): void;
@@ -55,6 +64,7 @@ interface PerfFields {
   readonly tier: HTMLElement;
   readonly budget: HTMLElement;
   readonly dpr: HTMLElement;
+  readonly environment: HTMLElement;
 }
 
 const STATE_TRANSLATION_KEYS: Record<ParticleStateId, TranslationKey> = {
@@ -77,6 +87,20 @@ const STATE_TITLE_KEYS: Record<ParticleStateId, TranslationKey> = {
   gift: 'state.title.gift',
 };
 
+const ENVIRONMENT_LABEL_KEYS: Record<EnvironmentId, TranslationKey> = {
+  golden: 'environment.golden',
+  frozen: 'environment.frozen',
+  classic: 'environment.classic',
+  cyber: 'environment.cyber',
+};
+
+const ENVIRONMENT_DESCRIPTION_KEYS: Record<EnvironmentId, TranslationKey> = {
+  golden: 'environment.description.golden',
+  frozen: 'environment.description.frozen',
+  classic: 'environment.description.classic',
+  cyber: 'environment.description.cyber',
+};
+
 const requireElement = <T extends Element>(root: ParentNode, selector: string): T => {
   const element = root.querySelector<T>(selector);
   if (!element) throw new Error(`UI element not found: ${selector}`);
@@ -94,6 +118,9 @@ const isQualityMode = (value: string): value is QualityMode =>
 const isParticleState = (value: string | undefined): value is ParticleStateId =>
   value !== undefined && (PARTICLE_STATE_IDS as readonly string[]).includes(value);
 
+const isEnvironment = (value: string | undefined): value is EnvironmentId =>
+  value !== undefined && (ENVIRONMENT_IDS as readonly string[]).includes(value);
+
 const isTranslationKey = (value: string | undefined): value is TranslationKey =>
   value !== undefined && translationKeys.includes(value as TranslationKey);
 
@@ -109,10 +136,15 @@ export class UI {
   private readonly topbarLanguageText: HTMLElement;
   private readonly settingsButton: HTMLButtonElement;
   private readonly stage: HTMLElement;
+  private readonly stagePhase: HTMLElement;
   private readonly stageTitle: HTMLElement;
+  private readonly stageSubtitle: HTMLElement;
   private readonly stateRail: HTMLElement;
   private readonly stateGroup: HTMLElement;
   private readonly stateButtons: HTMLButtonElement[];
+  private readonly environmentRail: HTMLElement;
+  private readonly environmentGroup: HTMLElement;
+  private readonly environmentButtons: HTMLButtonElement[];
   private readonly statusText: HTMLElement;
   private readonly statusDot: HTMLElement;
   private readonly intro: HTMLElement;
@@ -136,6 +168,7 @@ export class UI {
   private readonly fallback: HTMLElement;
   private readonly fallbackTitle: HTMLElement;
   private readonly fallbackSettings: HTMLButtonElement;
+  private readonly themeColorMeta: HTMLMetaElement | null;
 
   private state: UIState;
   private introVisible = false;
@@ -171,11 +204,25 @@ export class UI {
 
         <main class="stage" id="main-stage" data-ui="stage" hidden>
           <div class="stage-caption">
-            <p class="stage-phase" data-i18n="stage.phase"></p>
+            <p class="stage-phase" data-stage-phase></p>
             <h1 class="stage-title" data-state-title tabindex="-1"></h1>
-            <p class="stage-subtitle" data-i18n="stage.subtitle"></p>
+            <p class="stage-subtitle" data-stage-subtitle></p>
             <p class="stage-hint" data-i18n="stage.pointerHint"></p>
           </div>
+
+          <nav class="environment-rail" data-ui="environment-rail" aria-label="">
+            <div class="environment-group" data-environment-group role="group" aria-label="">
+              ${ENVIRONMENT_IDS.map(
+                (environment) => `
+                <button class="environment-button" type="button" data-world="${environment}" aria-pressed="false">
+                  <span class="environment-swatch" style="--swatch: ${ENVIRONMENT_PRESETS[environment].ui.accent}" aria-hidden="true"></span>
+                  <span class="environment-name" data-i18n="environment.${environment}"></span>
+                </button>
+              `,
+              ).join('')}
+            </div>
+            <p class="environment-hint" data-i18n="environment.hint"></p>
+          </nav>
 
           <nav class="state-rail" data-ui="state-rail" aria-label="">
             <div class="state-rail-track" data-state-group role="group" aria-label="">
@@ -197,7 +244,7 @@ export class UI {
               <span data-status-text></span>
             </div>
             <div class="stage-meta">
-              <span>P1</span>
+              <span>P2</span>
               <span aria-hidden="true">·</span>
               <span>v${APP_VERSION}</span>
             </div>
@@ -233,7 +280,7 @@ export class UI {
                 <span class="privacy-dot" aria-hidden="true"></span>
                 <span data-i18n="intro.privacy"></span>
               </p>
-              <p class="intro-version">P1 · v${APP_VERSION}</p>
+              <p class="intro-version">P2 · v${APP_VERSION}</p>
             </footer>
           </div>
         </section>
@@ -299,7 +346,7 @@ export class UI {
 
             <footer class="settings-footer">
               <span data-version></span>
-              <span class="settings-phase">P1 · v${APP_VERSION}</span>
+              <span class="settings-phase">P2 · v${APP_VERSION}</span>
             </footer>
           </div>
         </dialog>
@@ -313,6 +360,7 @@ export class UI {
             <div><dt data-i18n="perf.drawCalls"></dt><dd data-perf="drawCalls">—</dd></div>
             <div><dt data-i18n="perf.particles"></dt><dd data-perf="particles">—</dd></div>
             <div><dt data-i18n="perf.state"></dt><dd data-perf="state">—</dd></div>
+            <div><dt data-i18n="perf.environment"></dt><dd data-perf="environment">—</dd></div>
             <div><dt data-i18n="perf.tier"></dt><dd data-perf="tier">—</dd></div>
             <div><dt data-i18n="perf.budget"></dt><dd data-perf="budget">—</dd></div>
             <div><dt data-i18n="perf.dpr"></dt><dd data-perf="dpr">—</dd></div>
@@ -342,10 +390,17 @@ export class UI {
     );
     this.settingsButton = requireElement<HTMLButtonElement>(this.root, '[data-action="settings"]');
     this.stage = requireElement<HTMLElement>(this.root, '[data-ui="stage"]');
+    this.stagePhase = requireElement<HTMLElement>(this.stage, '[data-stage-phase]');
     this.stageTitle = requireElement<HTMLElement>(this.stage, '[data-state-title]');
+    this.stageSubtitle = requireElement<HTMLElement>(this.stage, '[data-stage-subtitle]');
     this.stateRail = requireElement<HTMLElement>(this.root, '[data-ui="state-rail"]');
     this.stateGroup = requireElement<HTMLElement>(this.root, '[data-state-group]');
     this.stateButtons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('[data-state]'));
+    this.environmentRail = requireElement<HTMLElement>(this.root, '[data-ui="environment-rail"]');
+    this.environmentGroup = requireElement<HTMLElement>(this.root, '[data-environment-group]');
+    this.environmentButtons = Array.from(
+      this.root.querySelectorAll<HTMLButtonElement>('[data-world]'),
+    );
     this.statusText = requireElement<HTMLElement>(this.root, '[data-status-text]');
     this.statusDot = requireElement<HTMLElement>(this.root, '[data-status-dot]');
     this.intro = requireElement<HTMLElement>(this.root, '[data-ui="intro"]');
@@ -391,6 +446,7 @@ export class UI {
       tier: requireElement<HTMLElement>(this.perfHud, '[data-perf="tier"]'),
       budget: requireElement<HTMLElement>(this.perfHud, '[data-perf="budget"]'),
       dpr: requireElement<HTMLElement>(this.perfHud, '[data-perf="dpr"]'),
+      environment: requireElement<HTMLElement>(this.perfHud, '[data-perf="environment"]'),
     };
     this.versionLabel = requireElement<HTMLElement>(this.settingsDialog, '[data-version]');
     this.toastElement = requireElement<HTMLElement>(this.root, '[data-ui="toast"]');
@@ -400,12 +456,14 @@ export class UI {
       this.fallback,
       '[data-action="fallback-settings"]',
     );
+    this.themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
     this.bindEvents();
     this.applyTranslations();
     this.renderQualityOptions();
     this.syncControls();
     this.syncState();
+    this.syncEnvironment();
     this.setPerfVisible(this.state.settings.showPerf);
     this.showIntro();
   }
@@ -421,6 +479,7 @@ export class UI {
     this.renderQualityOptions();
     this.syncControls();
     this.syncState();
+    this.syncEnvironment();
     this.setPerfVisible(next.settings.showPerf);
   }
 
@@ -530,6 +589,10 @@ export class UI {
     this.perfFields.drawCalls.textContent = String(sample.drawCalls);
     this.perfFields.particles.textContent = formatNumber(locale, sample.points);
     this.perfFields.state.textContent = t(locale, STATE_TRANSLATION_KEYS[sample.particleState]);
+    this.perfFields.environment.textContent = t(
+      locale,
+      ENVIRONMENT_LABEL_KEYS[this.state.environment],
+    );
     this.perfFields.tier.textContent = QUALITY_LABELS[sample.tier];
     this.perfFields.budget.textContent = formatNumber(locale, quality.maxParticles);
     this.perfFields.dpr.textContent = dpr.toFixed(2);
@@ -634,6 +697,14 @@ export class UI {
       });
     }
 
+    for (const button of this.environmentButtons) {
+      button.addEventListener('click', () => {
+        if (isEnvironment(button.dataset.world)) {
+          this.actions.onEnvironmentChange(button.dataset.world);
+        }
+      });
+    }
+
     this.qualitySelect.addEventListener('change', () => {
       if (isQualityMode(this.qualitySelect.value)) {
         this.actions.onQualityChange(this.qualitySelect.value);
@@ -714,6 +785,12 @@ export class UI {
       return;
     }
 
+    if (event.key.toLowerCase() === 'e') {
+      event.preventDefault();
+      this.actions.onEnvironmentChange(nextEnvironmentId(this.state.environment));
+      return;
+    }
+
     const index = Number.parseInt(event.key, 10) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= PARTICLE_STATE_IDS.length) return;
 
@@ -742,6 +819,41 @@ export class UI {
       button.setAttribute('aria-pressed', String(active));
       button.classList.toggle('is-active', active);
     }
+  }
+
+  private syncEnvironment(): void {
+    const { locale, environment } = this.state;
+    const preset = ENVIRONMENT_PRESETS[environment];
+    const label = t(locale, ENVIRONMENT_LABEL_KEYS[environment]);
+
+    this.stagePhase.textContent = t(locale, 'stage.phase', { environment: label });
+    this.stageSubtitle.textContent = t(locale, ENVIRONMENT_DESCRIPTION_KEYS[environment]);
+    this.environmentRail.setAttribute('aria-label', t(locale, 'environment.rail'));
+    this.environmentGroup.setAttribute('aria-label', t(locale, 'environment.rail'));
+
+    for (const button of this.environmentButtons) {
+      const active = button.dataset.world === environment;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('is-active', active);
+    }
+
+    this.applyEnvironmentTokens(preset);
+  }
+
+  private applyEnvironmentTokens(preset: (typeof ENVIRONMENT_PRESETS)[EnvironmentId]): void {
+    const style = document.documentElement.style;
+
+    document.documentElement.dataset.environment = preset.id;
+    document.documentElement.classList.toggle(
+      'is-reduced-motion',
+      this.state.resolvedMotion === 'reduce',
+    );
+    style.setProperty('--gold', preset.ui.accent);
+    style.setProperty('--gold-bright', preset.ui.accentBright);
+    style.setProperty('--teal', preset.ui.secondary);
+    style.setProperty('--bg', preset.ui.background);
+    style.setProperty('--bg-soft', preset.ui.backgroundSoft);
+    this.themeColorMeta?.setAttribute('content', preset.ui.background);
   }
 
   private applyTranslations(): void {

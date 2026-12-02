@@ -1,6 +1,6 @@
 {
   "name": "noel-christmas-universe",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "NOËL — Christmas Interactive Universe. A cinematic, gesture-reactive Christmas light instrument.",
@@ -19,6 +19,7 @@
     "test:watch": "vitest",
     "test:browser": "playwright test",
     "benchmark:particles": "node scripts/benchmark-particles.mjs",
+    "benchmark:environments": "node scripts/benchmark-environments.mjs",
     "check": "node scripts/check-project.mjs",
     "setup:assets": "node scripts/setup-assets.mjs",
     "docs:screenshots": "node scripts/capture-preview.mjs",

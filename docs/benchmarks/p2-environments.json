@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-02T08:45:37.681Z",
+  "command": "D:\\Program Files\\nodejs\\node.exe C:\\Users\\HOANG QUAN\\OneDrive\\Documents\\Dự án mặc định\\christmas-universe\\scripts\\benchmark-environments.mjs",
+  "environment": {
+    "os": "Windows 11 Home (win32 x64)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "logicalCores": 20,
+    "memoryGb": 15.7,
+    "node": "v26.13.1",
+    "browser": "chrome 158.0.8127.37",
+    "headed": false,
+    "viewport": "1440x900",
+    "deviceScaleFactor": 1,
+    "locale": "vi",
+    "quality": {
+      "mode": "auto",
+      "tier": "high",
+      "maxParticles": 262144
+    },
+    "capabilities": {
+      "webgl2": true,
+      "floatRenderTargets": true,
+      "halfFloatRenderTargets": true,
+      "maxTextureSize": 16384,
+      "maxSamples": 8,
+      "gpuVendor": "Google Inc. (NVIDIA)",
+      "gpuRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hardwareConcurrency": 20,
+      "deviceMemoryGb": 16,
+      "devicePixelRatio": 1,
+      "secureContext": true,
+      "mediaDevices": true,
+      "offscreenCanvas": true,
+      "timerQuery": true,
+      "prefersReducedMotion": false
+    },
+    "glRenderer": "Google Inc. (NVIDIA) / ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "settings": {
+    "cycles": 3,
+    "authoredTransitionMs": 1200
+  },
+  "results": [
+    {
+      "from": "cyber",
+      "to": "golden",
+      "durationMs": 1207.2
+    },
+    {
+      "from": "golden",
+      "to": "frozen",
+      "durationMs": 1212.9
+    },
+    {
+      "from": "frozen",
+      "to": "classic",
+      "durationMs": 1215.2
+    },
+    {
+      "from": "classic",
+      "to": "cyber",
+      "durationMs": 1214
+    },
+    {
+      "from": "cyber",
+      "to": "golden",
+      "durationMs": 1214.3
+    },
+    {
+      "from": "golden",
+      "to": "frozen",
+      "durationMs": 1214.8
+    },
+    {
+      "from": "frozen",
+      "to": "classic",
+      "durationMs": 1215.2
+    },
+    {
+      "from": "classic",
+      "to": "cyber",
+      "durationMs": 1213.7
+    },
+    {
+      "from": "cyber",
+      "to": "golden",
+      "durationMs": 1214.5
+    },
+    {
+      "from": "golden",
+      "to": "frozen",
+      "durationMs": 1215.3
+    },
+    {
+      "from": "frozen",
+      "to": "classic",
+      "durationMs": 1215.3
+    },
+    {
+      "from": "classic",
+      "to": "cyber",
+      "durationMs": 1215.5
+    }
+  ],
+  "summary": {
+    "samples": 12,
+    "averageMs": 1214,
+    "minMs": 1207.2,
+    "maxMs": 1215.5
+  },
+  "resources": {
+    "before": {
+      "environment": {
+        "id": "cyber",
+        "fromId": null,
+        "progress": 1
+      },
+      "textures": 5,
+      "programs": 7,
+      "geometries": 3,
+      "drawCalls": 4
+    },
+    "after": {
+      "environment": {
+        "id": "cyber",
+        "fromId": null,
+        "progress": 1
+      },
+      "textures": 5,
+      "programs": 7,
+      "geometries": 3,
+      "drawCalls": 4
+    }
+  },
+  "consoleErrors": []
+}

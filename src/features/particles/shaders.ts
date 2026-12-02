@@ -189,6 +189,11 @@ const particleVertexShader = /* glsl */ `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   uniform vec3 uColorC;
+  uniform vec3 uEnvTint;
+  uniform vec3 uEnvAccentA;
+  uniform vec3 uEnvAccentB;
+  uniform float uEnvMix;
+  uniform float uEnvGlow;
 
   out vec3 vColor;
   out float vAlpha;
@@ -213,7 +218,14 @@ const particleVertexShader = /* glsl */ `
     vec3 color = mix(uColorA, uColorB, smoothstep(0.0, 1.0, seed));
     color = mix(color, uColorC, smoothstep(0.88, 1.0, fract(seed * 7.31)));
 
-    vColor = color * (0.85 + 0.35 * uEnergy);
+    // The state palette owns the identity of the formation; the environment
+    // only grades it. Keeping the mix bounded stops Cyber or Frozen from
+    // flattening every state into one hue.
+    float luminance = dot(color, vec3(0.299, 0.587, 0.114));
+    vec3 accent = mix(uEnvAccentA, uEnvAccentB, smoothstep(0.25, 0.75, fract(seed * 9.73)));
+    vec3 graded = mix(color, accent * (0.45 + 0.9 * luminance), uEnvMix);
+
+    vColor = graded * uEnvTint * (0.85 + 0.35 * uEnergy) * uEnvGlow;
     vAlpha =
       (0.35 + 0.65 * twinkle) *
       (0.8 + 0.4 * uEnergy) *

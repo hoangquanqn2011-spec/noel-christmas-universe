@@ -13,6 +13,36 @@
 @import '@fontsource/playfair-display/vietnamese-500.css';
 @import '@fontsource/playfair-display/vietnamese-600.css';
 
+@property --bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #030304;
+}
+
+@property --bg-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #080a10;
+}
+
+@property --gold {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d8b36a;
+}
+
+@property --gold-bright {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f0d9a6;
+}
+
+@property --teal {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #5fb7b0;
+}
+
 :root {
   --bg: #030304;
   --bg-soft: #080a10;
@@ -34,6 +64,16 @@
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
+  transition:
+    --bg 1200ms var(--ease),
+    --bg-soft 1200ms var(--ease),
+    --gold 1200ms var(--ease),
+    --gold-bright 1200ms var(--ease),
+    --teal 1200ms var(--ease);
+}
+
+:root.is-reduced-motion {
+  transition: none;
 }
 
 *,
@@ -80,7 +120,7 @@ a {
 }
 
 ::selection {
-  background: rgba(216, 179, 106, 0.32);
+  background: color-mix(in srgb, var(--gold) 32%, transparent);
   color: #fffaf0;
 }
 
@@ -137,7 +177,11 @@ a {
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 110%, rgba(216, 179, 106, 0.08), transparent 46%),
+    radial-gradient(
+      circle at 50% 110%,
+      color-mix(in srgb, var(--gold) 8%, transparent),
+      transparent 46%
+    ),
     linear-gradient(180deg, rgba(3, 3, 4, 0.08), rgba(3, 3, 4, 0.2));
 }
 
@@ -208,7 +252,7 @@ a {
   width: 1.35rem;
   height: 1.35rem;
   color: var(--gold-bright);
-  filter: drop-shadow(0 0 12px rgba(216, 179, 106, 0.45));
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--gold) 45%, transparent));
 }
 
 .brand-mark svg {
@@ -289,9 +333,9 @@ a {
 
 .icon-button:hover,
 .pill-button:hover {
-  border-color: rgba(216, 179, 106, 0.52);
+  border-color: color-mix(in srgb, var(--gold) 52%, transparent);
   color: var(--gold-bright);
-  background: rgba(216, 179, 106, 0.08);
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
   transform: translateY(-1px);
 }
 
@@ -449,8 +493,8 @@ a {
 }
 
 .state-button.is-active {
-  background: rgba(240, 217, 166, 0.13);
-  box-shadow: inset 0 0 0 1px rgba(216, 179, 106, 0.28);
+  background: color-mix(in srgb, var(--gold-bright) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 28%, transparent);
   color: var(--gold-bright);
 }
 
@@ -462,6 +506,89 @@ a {
   margin: 0;
   color: var(--text-faint);
   font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Environment rail
+   -------------------------------------------------------------------------- */
+
+.environment-rail {
+  position: absolute;
+  top: 50%;
+  right: clamp(16px, 3vw, 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+
+.environment-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(5, 7, 11, 0.5);
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+.environment-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.52rem 0.8rem;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 200ms var(--ease),
+    background 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.environment-swatch {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--swatch);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 0 10px var(--swatch);
+}
+
+.environment-button:hover {
+  color: var(--text);
+}
+
+.environment-button.is-active {
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 28%, transparent);
+  color: var(--gold-bright);
+}
+
+.environment-button.is-active .environment-swatch {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 0 14px var(--swatch);
+}
+
+.environment-hint {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.52rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -498,7 +625,7 @@ a {
   height: 6px;
   border-radius: 999px;
   background: var(--teal);
-  box-shadow: 0 0 12px rgba(95, 183, 176, 0.8);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--teal) 80%, transparent);
 }
 
 .status-dot[data-state='off'] {
@@ -526,8 +653,16 @@ a {
   z-index: 60;
   overflow-y: auto;
   background:
-    radial-gradient(circle at 50% 82%, rgba(216, 179, 106, 0.12), transparent 38%),
-    radial-gradient(circle at 18% 16%, rgba(95, 183, 176, 0.06), transparent 30%),
+    radial-gradient(
+      circle at 50% 82%,
+      color-mix(in srgb, var(--gold) 12%, transparent),
+      transparent 38%
+    ),
+    radial-gradient(
+      circle at 18% 16%,
+      color-mix(in srgb, var(--teal) 6%, transparent),
+      transparent 30%
+    ),
     linear-gradient(180deg, rgba(3, 3, 4, 0.55), rgba(3, 3, 4, 0.84) 58%, rgba(3, 3, 4, 0.94));
   opacity: 0;
   transition: opacity 700ms var(--ease);
@@ -549,8 +684,12 @@ a {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 18%, rgba(240, 217, 166, 0.07), transparent 42%),
-    linear-gradient(180deg, transparent 70%, rgba(216, 179, 106, 0.035));
+    radial-gradient(
+      ellipse at 50% 18%,
+      color-mix(in srgb, var(--gold-bright) 7%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(180deg, transparent 70%, color-mix(in srgb, var(--gold) 3.5%, transparent));
 }
 
 .intro-content {
@@ -618,7 +757,7 @@ a {
 }
 
 .locale-switch button[aria-pressed='true'] {
-  background: rgba(240, 217, 166, 0.12);
+  background: color-mix(in srgb, var(--gold-bright) 12%, transparent);
   color: var(--gold-bright);
 }
 
@@ -655,7 +794,7 @@ a {
 .intro-title {
   max-width: 13ch;
   margin: 0 0 1.35rem;
-  background: linear-gradient(180deg, #fffaf1 0%, #f2e3c6 48%, #c9a86a 100%);
+  background: linear-gradient(180deg, #fffaf1 0%, var(--gold-bright) 48%, var(--gold) 100%);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -692,12 +831,16 @@ a {
   gap: 0.9rem;
   min-height: 52px;
   padding: 0.95rem 1.25rem 0.95rem 1.55rem;
-  border: 1px solid rgba(216, 179, 106, 0.55);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(240, 217, 166, 0.98), rgba(216, 179, 106, 0.92));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--gold-bright) 98%, transparent),
+    color-mix(in srgb, var(--gold) 92%, transparent)
+  );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 18px 50px -22px rgba(216, 179, 106, 0.8);
+    0 18px 50px -22px color-mix(in srgb, var(--gold) 80%, transparent);
   color: #171208;
   font-size: 0.86rem;
   font-weight: 600;
@@ -714,7 +857,7 @@ a {
   transform: translateY(-2px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 24px 60px -24px rgba(216, 179, 106, 0.95);
+    0 24px 60px -24px color-mix(in srgb, var(--gold) 95%, transparent);
   filter: brightness(1.04);
 }
 
@@ -787,7 +930,7 @@ a {
   height: 5px;
   border-radius: 999px;
   background: var(--teal);
-  box-shadow: 0 0 10px rgba(95, 183, 176, 0.7);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--teal) 70%, transparent);
 }
 
 .intro-version {
@@ -919,7 +1062,7 @@ a {
 .tier-badge {
   margin-bottom: 0.6rem;
   padding: 0.22rem 0.5rem;
-  border: 1px solid rgba(216, 179, 106, 0.32);
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
   border-radius: 999px;
   color: var(--gold);
   font-size: 0.56rem;
@@ -956,8 +1099,8 @@ a {
 }
 
 .segmented button[aria-pressed='true'] {
-  background: rgba(240, 217, 166, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(216, 179, 106, 0.24);
+  background: color-mix(in srgb, var(--gold-bright) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 24%, transparent);
   color: var(--gold-bright);
 }
 
@@ -1060,8 +1203,8 @@ a {
 }
 
 .switch input:checked + .switch-track {
-  border-color: rgba(216, 179, 106, 0.55);
-  background: rgba(216, 179, 106, 0.82);
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  background: color-mix(in srgb, var(--gold) 82%, transparent);
 }
 
 .switch input:checked + .switch-track .switch-thumb {
@@ -1201,7 +1344,7 @@ a {
 }
 
 .toast[data-tone='success'] {
-  border-color: rgba(95, 183, 176, 0.48);
+  border-color: color-mix(in srgb, var(--teal) 48%, transparent);
 }
 
 .toast[data-tone='warning'] {
@@ -1216,7 +1359,11 @@ a {
   place-items: center;
   padding: 24px;
   background:
-    radial-gradient(circle at 50% 38%, rgba(216, 179, 106, 0.09), transparent 42%),
+    radial-gradient(
+      circle at 50% 38%,
+      color-mix(in srgb, var(--gold) 9%, transparent),
+      transparent 42%
+    ),
     rgba(3, 3, 4, 0.9);
   opacity: 0;
   transition: opacity 500ms var(--ease);
@@ -1316,6 +1463,28 @@ a {
   transition-duration: 0.001ms !important;
 }
 
+@media (max-width: 900px) {
+  .environment-rail {
+    top: auto;
+    right: 12px;
+    bottom: 138px;
+    left: 12px;
+    align-items: center;
+    transform: none;
+  }
+
+  .environment-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: min(100%, 440px);
+  }
+
+  .environment-hint {
+    display: none;
+  }
+}
+
 @media (max-width: 720px) {
   .topbar {
     padding: 16px;
@@ -1399,6 +1568,20 @@ a {
   .state-button {
     padding: 0.56rem 0.72rem;
     font-size: 0.62rem;
+  }
+
+  .environment-rail {
+    bottom: 128px;
+  }
+
+  .environment-button {
+    padding: 0.46rem 0.62rem;
+    font-size: 0.6rem;
+  }
+
+  .environment-swatch {
+    width: 6px;
+    height: 6px;
   }
 
   .state-hint {
