@@ -3,6 +3,7 @@
 Status: **proposed** · Target: `v0.4.0` · Date: 2026-12-02
 Depends on: P2 `v0.3.0` (released).
 Implementation blueprint: [`P3-CAMERA-BLUEPRINT.md`](P3-CAMERA-BLUEPRINT.md).
+Collaboration contract: [`P3-COLLAB.md`](P3-COLLAB.md).
 
 P3 adds optional two-hand control on top of the pointer, keyboard, touch, state
 rail and world rail. The camera is never required: every capability must remain
@@ -237,15 +238,10 @@ and mapping, not real-hand accuracy.
 
 ## 10. Work breakdown
 
-| PR  | Content                                                   | Camera code  |
-| --- | --------------------------------------------------------- | ------------ |
-| 1   | This plan + ADR-020/021/022                               | No           |
-| 2   | Consent dialog, CameraManager, asset validator, stop UI   | Request only |
-| 3   | Local HandTracker, one-euro, synthetic source, unit tests | Inference    |
-| 4   | Features, gesture mapping, InputRouter, hysteresis        | Inference    |
-| 5   | Stage indicator, settings, i18n, a11y, reduced motion     | Inference    |
-| 6   | Gesture benchmark, browser journeys, captures             | Test harness |
-| 7   | P3 gate, release notes, `v0.4.0`                          | Release      |
+The PR sequence, owners, branch names, file ownership, shared-file lock and
+review protocol are defined once in [`P3-COLLAB.md`](P3-COLLAB.md). Order:
+consent and lifecycle, signal math, tracker, router and integration, benchmark,
+gate and release.
 
 Each PR must pass `npm run verify` and the browser suite. The camera is never
 enabled in CI without the fake device.
