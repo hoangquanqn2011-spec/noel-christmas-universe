@@ -10,26 +10,26 @@ input, audio, bloom or per-environment particle formations.
 
 ## 1. Gate criteria
 
-| #   | Criterion                                                   | Evidence                                             | Status |
-| --- | ----------------------------------------------------------- | ---------------------------------------------------- | ------ |
-| 1   | Four environments defined as data, not engine branches      | `src/config/environments.ts`, unit tests             | ✅     |
-| 2   | Every preset is schema-validated at module load             | Zod schema + `tests/unit/environments.test.ts`       | ✅     |
-| 3   | Switching crossfades in ~1.2 s without rebuilding the scene | `EnvironmentMixer`, benchmark §4 (average 1214 ms)   | ✅     |
-| 4   | Particle identity survives the environment grade            | bounded tint/mix in the particle shader, unit bounds | ✅     |
-| 5   | Each world is distinguishable without reading its label     | desktop and mobile captures, §6                      | ✅     |
-| 6   | UI accent follows the world and keeps contrast              | registered CSS colour tokens, contrast unit tests    | ✅     |
-| 7   | Rail, `E` shortcut and persisted choice work                | browser journeys for rail, keyboard, reload          | ✅     |
-| 8   | Switching allocates no GPU resources and does not reload    | browser invariant + benchmark resource counts, §5    | ✅     |
-| 9   | Typecheck, lint, format, unit, integrity and build pass     | `npm run verify`                                     | ✅     |
-| 10  | Browser journeys and axe checks pass                        | `npm run test:browser` (14 passed)                   | ✅     |
-| 11  | Vietnamese and English stay at key parity                   | `npm run check`, both dictionaries                   | ✅     |
-| 12  | No camera, microphone, network, analytics or audio added    | `npm run check`, code review                         | ✅     |
-| 13  | PR merged with green CI                                     | GitHub Actions                                       | ⏳     |
-| 14  | Annotated tag `v0.3.0` and GitHub Release                   | GitHub Releases                                      | ⏳     |
-| 15  | Pages serves the tagged build                               | live URL                                             | ⏳     |
+| #   | Criterion                                                   | Evidence                                                                                           | Status |
+| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Four environments defined as data, not engine branches      | `src/config/environments.ts`, unit tests                                                           | ✅     |
+| 2   | Every preset is schema-validated at module load             | Zod schema + `tests/unit/environments.test.ts`                                                     | ✅     |
+| 3   | Switching crossfades in ~1.2 s without rebuilding the scene | `EnvironmentMixer`, benchmark §4 (average 1214 ms)                                                 | ✅     |
+| 4   | Particle identity survives the environment grade            | bounded tint/mix in the particle shader, unit bounds                                               | ✅     |
+| 5   | Each world is distinguishable without reading its label     | desktop and mobile captures, §6                                                                    | ✅     |
+| 6   | UI accent follows the world and keeps contrast              | registered CSS colour tokens, contrast unit tests                                                  | ✅     |
+| 7   | Rail, `E` shortcut and persisted choice work                | browser journeys for rail, keyboard, reload                                                        | ✅     |
+| 8   | Switching allocates no GPU resources and does not reload    | browser invariant + benchmark resource counts, §5                                                  | ✅     |
+| 9   | Typecheck, lint, format, unit, integrity and build pass     | `npm run verify`                                                                                   | ✅     |
+| 10  | Browser journeys and axe checks pass                        | `npm run test:browser` (14 passed)                                                                 | ✅     |
+| 11  | Vietnamese and English stay at key parity                   | `npm run check`, both dictionaries                                                                 | ✅     |
+| 12  | No camera, microphone, network, analytics or audio added    | `npm run check`, code review                                                                       | ✅     |
+| 13  | Pull request opened with green CI                           | [PR #13](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/13), run 46847468799 | ✅     |
+| 14  | PR merged with green CI                                     | GitHub Actions                                                                                     | ⏳     |
+| 15  | Annotated tag `v0.3.0`, GitHub Release and Pages deploy     | GitHub Releases                                                                                    | ⏳     |
 
-Criteria 1–12 are local and reproducible. Criteria 13–15 are release steps and
-cannot be claimed before the pull request is approved.
+Criteria 1–13 are reproducible today. Criteria 14–15 are release steps and
+cannot be claimed before the pull request is approved and merged.
 
 ## 2. The four worlds
 
@@ -196,7 +196,7 @@ published tag; publish a patch instead.
 | -------------- | ---------- | ---------- | --------------------------------- |
 | Implementation | Hoang Quan | 2026-12-02 | ✅ local                          |
 | Verification   | Local      | 2026-12-02 | ✅ `verify` + browser + benchmark |
-| Verification   | CI         | pending    | ⏳                                |
+| Verification   | CI         | 2026-12-02 | ✅ Verify + Browser tests, PR #13 |
 | Release        | CI / Pages | pending    | ⏳                                |
 
 P2 stops at the gate. Merging, tagging `v0.3.0` and deploying require human
