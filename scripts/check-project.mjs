@@ -57,6 +57,7 @@ const REQUIRED_FILES = [
   'docs/P1-GATE.md',
   'docs/P2-GATE.md',
   'docs/P3-PLAN.md',
+  'docs/P3-CAMERA-BLUEPRINT.md',
   'docs/PRIVACY.md',
   'docs/ROADMAP.md',
   'docs/benchmarks/p1-particles.json',

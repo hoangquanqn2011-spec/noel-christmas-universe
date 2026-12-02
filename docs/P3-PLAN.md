@@ -2,6 +2,7 @@
 
 Status: **proposed** · Target: `v0.4.0` · Date: 2026-12-02
 Depends on: P2 `v0.3.0` (released).
+Implementation blueprint: [`P3-CAMERA-BLUEPRINT.md`](P3-CAMERA-BLUEPRINT.md).
 
 P3 adds optional two-hand control on top of the pointer, keyboard, touch, state
 rail and world rail. The camera is never required: every capability must remain
@@ -69,9 +70,13 @@ Binding rules:
 
 - `HandLandmarker` in `VIDEO` mode, two hands, GPU delegate with a CPU fallback.
 - Sampling at the tier's `visionFps` (15 LOW, 24 BALANCED, 30 HIGH and above).
-- Frames are downscaled before inference; the exact cap is an open decision.
-- Landmarks are normalized [0, 1] and converted to stage space by the input
-  layer, not by the renderer.
+- Capture at 640×480@30. MediaPipe downsizes internally; requesting 1280×720@60
+  only wastes bandwidth and main-thread time.
+- Normalized landmarks drive screen position; `worldLandmarks` (metres) drive
+  metric features such as hand span and pinch, so distance from the camera does
+  not change the thresholds.
+- `detectForVideo` timestamps must be strictly increasing; prefer
+  `requestVideoFrameCallback` over `requestAnimationFrame`.
 - Hand identity is stable across frames through the landmarker's handedness and
   a nearest-centroid match with a maximum jump. A lost hand fades out instead of
   snapping to the other hand.
@@ -113,33 +118,40 @@ the formation until false-positive evidence justifies it.
 ### 4.5 Router
 
 - Sources: `gesture`, `pointer`, `keyboard`, `touch`, `rail`.
-- The router keeps a single control state per frame. Explicit sources (rail,
-  keys, touch) always win over gesture; gesture yields for a short cooldown
-  after an explicit action.
-- Missing or stale gesture frames decay to zero instead of freezing the last
-  value.
-- The router is deterministic and unit-testable without a camera.
+- Explicit actions are `pointerdown`, `keydown`, `touchstart` and rail clicks.
+  They lock gesture for 800 ms. `pointermove` updates the pointer but must not
+  lock gesture, otherwise moving the mouse disables the camera forever.
+- Missing or stale gesture frames decay to zero over 200 ms instead of freezing
+  the last value.
+- The router is deterministic, clock-injected and unit-testable without a
+  camera; it removes its listeners in `dispose()`.
 
 ## 5. Proposed architecture
 
 ```text
-Camera ──▶ HandTracker ──▶ OneEuro ──▶ GestureFeatures ──▶ InputRouter ──▶ Runtime
-             │                                              ▲
-             └─ consent/stop/visibility state machine       │
-                                                   pointer / keyboard / touch
+Camera ──▶ CameraManager ──▶ HandTracker ──▶ OneEuro ──▶ Features ──▶ GestureSM
+              │                                                              │
+              └─ consent / stop / visibility                                 ▼
+                                                   InputRouter ──▶ Runtime
+                                                        ▲
+                                          pointer / keyboard / touch
 ```
 
-| File                                 | Responsibility                                             |
-| ------------------------------------ | ---------------------------------------------------------- |
-| `src/features/vision/HandTracker.ts` | Consent-gated camera, model load, inference loop, disposal |
-| `src/features/vision/oneEuro.ts`     | Filter math, no DOM                                        |
-| `src/features/vision/gestures.ts`    | Feature extraction, thresholds, hysteresis, cooldown       |
-| `src/features/input/InputRouter.ts`  | Merge sources, priority, decay, deterministic output       |
-| `src/contracts/gestures.ts`          | Landmark, feature, source and snapshot types               |
-| `src/config/vision.ts`               | Thresholds, FPS caps, model path, feature flag             |
-| `src/ui/`                            | Consent dialog, indicator, stop, errors, i18n wiring       |
-| `src/app/App.ts`                     | Lifecycle ownership and debug hooks                        |
-| `src/render/Runtime.ts`              | Consume the routed control state only                      |
+| File                                           | Responsibility                                            |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `src/features/camera/CameraManager.ts`         | Consent, `getUserMedia`, stop reasons, snapshot, disposal |
+| `src/features/vision/AssetValidator.ts`        | Same-origin WASM/model checks, HTML-fallback detection    |
+| `src/features/vision/HandTracker.ts`           | MediaPipe wrapper, GPU → CPU, timestamps, frame loop      |
+| `src/features/gestures/OneEuroFilter.ts`       | Scalar and Vec3 filtering, no DOM                         |
+| `src/features/gestures/FeatureExtractor.ts`    | Palm, span, pinch, openness, two-hand features            |
+| `src/features/gestures/GestureStateMachine.ts` | Hysteresis, dead zones, cooldowns, per-channel output     |
+| `src/features/input/InputRouter.ts`            | Merge sources, priority, decay, deterministic output      |
+| `src/contracts/camera.ts`                      | Camera status, error codes and snapshot                   |
+| `src/contracts/gestures.ts`                    | Landmark, feature, control and source types               |
+| `src/config/vision.ts`                         | Thresholds, FPS caps, asset paths, feature flag           |
+| `src/ui/`                                      | Consent dialog, indicator, stop, errors, i18n wiring      |
+| `src/app/App.ts`                               | Lifecycle ownership and debug hooks                       |
+| `src/render/Runtime.ts`                        | Consume the routed control state only                     |
 
 The renderer and particle engine must not import MediaPipe or touch camera
 objects. Assets live under `public/mediapipe` and are produced by
@@ -164,11 +176,12 @@ apply. P3 must additionally prove:
 P3 adds work to the main thread and the GPU. The plan is to measure before
 making claims:
 
-- Sample at `visionFps` and skip inference when the tab is hidden or the stage
-  is not active.
-- Cap inference resolution; the cap is chosen from the spike, not guessed.
+- Capture at 640×480@30, sample at `visionFps`, and skip inference when the tab
+  is hidden or the stage is not active.
 - Record inference p95, dropped frames, long tasks, gesture-to-uniform latency
   p95 and frame-time p95 against the P2 baseline.
+- Governor: if inference p95 exceeds 12 ms or a long task exceeds 50 ms, drop
+  to the next lower vision FPS; restore after 5 s of stable frames.
 - Target (to validate, not a promise): inference p95 ≤ 33 ms and gesture latency
   p95 ≤ 100 ms at HIGH on the stated machine, with frame-time p95 regression
   ≤ 2 ms. If the spike misses these, lower the FPS cap or the resolution before
@@ -227,7 +240,7 @@ and mapping, not real-hand accuracy.
 | PR  | Content                                                   | Camera code  |
 | --- | --------------------------------------------------------- | ------------ |
 | 1   | This plan + ADR-020/021/022                               | No           |
-| 2   | Consent dialog, camera lifecycle, stop, denied/error UI   | Request only |
+| 2   | Consent dialog, CameraManager, asset validator, stop UI   | Request only |
 | 3   | Local HandTracker, one-euro, synthetic source, unit tests | Inference    |
 | 4   | Features, gesture mapping, InputRouter, hysteresis        | Inference    |
 | 5   | Stage indicator, settings, i18n, a11y, reduced motion     | Inference    |
