@@ -1,7 +1,7 @@
 # P2 gate — four data-driven environments
 
-Status: **in review** — implemented on `feat/p2-environments`.
-Target version: `v0.3.0` · Date: 2026-12-02
+Status: **released** — merged in PR #13, tagged `v0.3.0` and deployed.
+Version: `v0.3.0` · Date: 2026-12-02
 
 P2 turns the single P1 palette into four art-directed Christmases. It owns the
 environment preset schema, the backdrop and particle grading, the crossfade
@@ -10,26 +10,26 @@ input, audio, bloom or per-environment particle formations.
 
 ## 1. Gate criteria
 
-| #   | Criterion                                                   | Evidence                                                                                           | Status |
-| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------ |
-| 1   | Four environments defined as data, not engine branches      | `src/config/environments.ts`, unit tests                                                           | ✅     |
-| 2   | Every preset is schema-validated at module load             | Zod schema + `tests/unit/environments.test.ts`                                                     | ✅     |
-| 3   | Switching crossfades in ~1.2 s without rebuilding the scene | `EnvironmentMixer`, benchmark §4 (average 1214 ms)                                                 | ✅     |
-| 4   | Particle identity survives the environment grade            | bounded tint/mix in the particle shader, unit bounds                                               | ✅     |
-| 5   | Each world is distinguishable without reading its label     | desktop and mobile captures, §6                                                                    | ✅     |
-| 6   | UI accent follows the world and keeps contrast              | registered CSS colour tokens, contrast unit tests                                                  | ✅     |
-| 7   | Rail, `E` shortcut and persisted choice work                | browser journeys for rail, keyboard, reload                                                        | ✅     |
-| 8   | Switching allocates no GPU resources and does not reload    | browser invariant + benchmark resource counts, §5                                                  | ✅     |
-| 9   | Typecheck, lint, format, unit, integrity and build pass     | `npm run verify`                                                                                   | ✅     |
-| 10  | Browser journeys and axe checks pass                        | `npm run test:browser` (14 passed)                                                                 | ✅     |
-| 11  | Vietnamese and English stay at key parity                   | `npm run check`, both dictionaries                                                                 | ✅     |
-| 12  | No camera, microphone, network, analytics or audio added    | `npm run check`, code review                                                                       | ✅     |
-| 13  | Pull request opened with green CI                           | [PR #13](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/13), run 46847468799 | ✅     |
-| 14  | PR merged with green CI                                     | GitHub Actions                                                                                     | ⏳     |
-| 15  | Annotated tag `v0.3.0`, GitHub Release and Pages deploy     | GitHub Releases                                                                                    | ⏳     |
+| #   | Criterion                                                   | Evidence                                                                                                                                                                                                                    | Status |
+| --- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Four environments defined as data, not engine branches      | `src/config/environments.ts`, unit tests                                                                                                                                                                                    | ✅     |
+| 2   | Every preset is schema-validated at module load             | Zod schema + `tests/unit/environments.test.ts`                                                                                                                                                                              | ✅     |
+| 3   | Switching crossfades in ~1.2 s without rebuilding the scene | `EnvironmentMixer`, benchmark §4 (average 1214 ms)                                                                                                                                                                          | ✅     |
+| 4   | Particle identity survives the environment grade            | bounded tint/mix in the particle shader, unit bounds                                                                                                                                                                        | ✅     |
+| 5   | Each world is distinguishable without reading its label     | desktop and mobile captures, §6                                                                                                                                                                                             | ✅     |
+| 6   | UI accent follows the world and keeps contrast              | registered CSS colour tokens, contrast unit tests                                                                                                                                                                           | ✅     |
+| 7   | Rail, `E` shortcut and persisted choice work                | browser journeys for rail, keyboard, reload                                                                                                                                                                                 | ✅     |
+| 8   | Switching allocates no GPU resources and does not reload    | browser invariant + benchmark resource counts, §5                                                                                                                                                                           | ✅     |
+| 9   | Typecheck, lint, format, unit, integrity and build pass     | `npm run verify`                                                                                                                                                                                                            | ✅     |
+| 10  | Browser journeys and axe checks pass                        | `npm run test:browser` (14 passed)                                                                                                                                                                                          | ✅     |
+| 11  | Vietnamese and English stay at key parity                   | `npm run check`, both dictionaries                                                                                                                                                                                          | ✅     |
+| 12  | No camera, microphone, network, analytics or audio added    | `npm run check`, code review                                                                                                                                                                                                | ✅     |
+| 13  | Pull request opened with green CI                           | [PR #13](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/13), run 46847468799                                                                                                                          | ✅     |
+| 14  | PR merged with green CI                                     | merge `9bae669`, [CI run 46866821765](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/46866821765)                                                                                             | ✅     |
+| 15  | Annotated tag `v0.3.0`, GitHub Release and Pages deploy     | [Release](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/releases/tag/v0.3.0), [Pages run 46866821191](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/46866821191), live URL | ✅     |
 
-Criteria 1–13 are reproducible today. Criteria 14–15 are release steps and
-cannot be claimed before the pull request is approved and merged.
+All fifteen criteria are met. The live URL was checked after deployment: the
+served bundle reports `0.3.0` and contains the environment runtime.
 
 ## 2. The four worlds
 
@@ -192,12 +192,13 @@ published tag; publish a patch instead.
 
 ## 10. Sign-off
 
-| Role           | Name       | Date       | Result                            |
-| -------------- | ---------- | ---------- | --------------------------------- |
-| Implementation | Hoang Quan | 2026-12-02 | ✅ local                          |
-| Verification   | Local      | 2026-12-02 | ✅ `verify` + browser + benchmark |
-| Verification   | CI         | 2026-12-02 | ✅ Verify + Browser tests, PR #13 |
-| Release        | CI / Pages | pending    | ⏳                                |
+| Role           | Name       | Date       | Result                             |
+| -------------- | ---------- | ---------- | ---------------------------------- |
+| Implementation | Hoang Quan | 2026-12-02 | ✅ local                           |
+| Verification   | Local      | 2026-12-02 | ✅ `verify` + browser + benchmark  |
+| Verification   | CI         | 2026-12-02 | ✅ Verify + Browser tests, PR #13  |
+| Release        | CI / Pages | 2026-12-02 | ✅ `v0.3.0` tagged, released, live |
 
-P2 stops at the gate. Merging, tagging `v0.3.0` and deploying require human
-approval.
+P2 is closed. The next gate is P3 — two-hand MediaPipe gestures plus input
+fallback — and requires its own plan, consent copy and privacy review before
+any camera code starts.

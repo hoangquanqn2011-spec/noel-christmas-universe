@@ -137,7 +137,7 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `0.3.0` (P2, in review on `feat/p2-environments`).
+- Version: `0.3.0` (P2, released 2026-12-02).
 - Runtime: environment-driven WebGL2 shader backdrop plus a GPGPU particle
   engine with seven states and four crossfading worlds.
 - Input: pointer, keyboard (`1`–`7`, `E`), touch, the state rail and the world

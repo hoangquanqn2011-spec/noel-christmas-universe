@@ -38,7 +38,7 @@ camera, network or analytics surface. See [`P0-GATE.md`](P0-GATE.md).
 at `HIGH`, `ULTRA` and `CINEMATIC 2M` on the stated machine; no GPU resource
 growth across state or tier changes. See [`P1-GATE.md`](P1-GATE.md).
 
-## P2 — Four data-driven environments (in review, v0.3.0)
+## P2 — Four data-driven environments (shipped, v0.3.0)
 
 **Theme:** one engine, four distinct Christmases.
 

@@ -8,13 +8,12 @@
 [![P2](https://img.shields.io/badge/gate-P2%20environments-9fd4f2)](docs/P2-GATE.md)
 
 **Live preview:** <https://hoangquanqn2011-spec.github.io/noel-christmas-universe/> —
-`v0.2.0` is live. The P2 environment gate (`v0.3.0`) is in review.
+`v0.3.0` is live.
 
-> **Trạng thái / Status:** `v0.3.0` is the **P2 environment gate**, implemented
-> on `feat/p2-environments` and awaiting merge. It adds four data-driven
-> Christmases, a 1.2 s crossfade and a persisted world rail on top of the P1
-> particle engine. The live URL still serves `v0.2.0` until the pull request is
-> approved, tagged and deployed.
+> **Trạng thái / Status:** `v0.3.0` is the **P2 environment release**, tagged and
+> deployed. It adds four data-driven Christmases, a 1.2 s crossfade and a
+> persisted world rail on top of the P1 particle engine. The next gate is P3 —
+> two-hand gestures with explicit camera consent.
 
 ![NOËL Golden Christmas](docs/assets/p2-golden.jpg)
 
@@ -211,15 +210,15 @@ Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Roadmap
 
-| Phase | Theme                          | Status       |
-| ----- | ------------------------------ | ------------ |
-| P0    | Foundation and delivery        | ✅ shipped   |
-| P1    | Particle engine and 7 states   | ✅ shipped   |
-| P2    | Four data-driven environments  | 🔎 in review |
-| P3    | Two-hand gesture input         | next         |
-| P4    | Procedural audio and agency    | planned      |
-| P5    | Performance, polish, a11y      | planned      |
-| P6    | Release hardening and handover | planned      |
+| Phase | Theme                          | Status     |
+| ----- | ------------------------------ | ---------- |
+| P0    | Foundation and delivery        | ✅ shipped |
+| P1    | Particle engine and 7 states   | ✅ shipped |
+| P2    | Four data-driven environments  | ✅ shipped |
+| P3    | Two-hand gesture input         | next       |
+| P4    | Procedural audio and agency    | planned    |
+| P5    | Performance, polish, a11y      | planned    |
+| P6    | Release hardening and handover | planned    |
 
 Phase details and acceptance themes live in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -233,7 +232,7 @@ must pass. Human contributors can use the same rules.
 
 - `main` is protected and receives changes through pull requests.
 - Releases are annotated tags (`v0.1.0`, `v0.2.0`, `v0.3.0`, ...) with a GitHub
-  Release. P2 targets `v0.3.0`; no tag exists until the PR is approved.
+  Release. P2 shipped as `v0.3.0`; P3 targets `v0.4.0`.
 - Every release is reproducible from its tag with `npm ci && npm run build`.
 - Rollback: redeploy the previous tag from the **Deploy GitHub Pages** workflow
   (`workflow_dispatch` accepts a ref) or revert the merge commit on `main`.
