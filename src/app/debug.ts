@@ -1,4 +1,5 @@
 import type {
+  CameraSnapshot,
   DebugSnapshot,
   EnvironmentId,
   Locale,
@@ -10,6 +11,7 @@ import type { App } from './App';
 
 export interface NoelDebugApi {
   snapshot(): DebugSnapshot;
+  camera(): CameraSnapshot;
   dismissIntro(): void;
   openSettings(): void;
   closeSettings(): void;
@@ -29,6 +31,7 @@ declare global {
 export const installDebugApi = (app: App): void => {
   window.__NOEL__ = {
     snapshot: () => app.getSnapshot(),
+    camera: () => app.getCameraSnapshot(),
     dismissIntro: () => app.dismissIntro(),
     openSettings: () => app.openSettings(),
     closeSettings: () => app.closeSettings(),

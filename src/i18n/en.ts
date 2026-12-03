@@ -77,9 +77,50 @@ export const en: Record<TranslationKey, string> = {
   'settings.perfHint': 'FPS, p95 frame time, particle count and draw calls.',
   'settings.privacyTitle': 'Privacy',
   'settings.privacyBody':
-    'P2 uses no camera, no recording and no data uploads. Your chosen world and settings stay on this device.',
+    'The camera is optional and starts only when you click. Frames are processed on this device, never recorded or uploaded. Your settings and chosen world stay on this machine.',
   'settings.version': 'Version {version}',
   'settings.languageChanged': 'Language changed to English.',
+
+  'camera.title': 'Camera gestures',
+  'camera.hint':
+    'Optional. The camera starts only when you click, is processed on this device and stops the moment you ask.',
+  'camera.enable': 'Enable gestures',
+  'camera.disable': 'Turn camera off',
+  'camera.retry': 'Try again',
+  'camera.requesting': 'Requesting permission…',
+  'camera.status.idle': 'Camera off',
+  'camera.status.consent': 'Waiting for your consent',
+  'camera.status.requesting': 'Requesting permission…',
+  'camera.status.active': 'Camera active',
+  'camera.status.denied': 'Camera permission denied',
+  'camera.status.error': 'Camera unavailable',
+  'camera.status.stopped': 'Camera stopped',
+  'camera.eyebrow': 'PRIVACY',
+  'camera.consentTitle': 'Turn on the camera to control with your hands?',
+  'camera.consentBody':
+    'NOËL uses the camera to find your hands and turn their movement into light.',
+  'camera.pointLocal':
+    'Every frame is processed inside this browser. No server receives the video.',
+  'camera.pointNoRecord': 'No recording, no saved frames, no stored landmarks and no uploads.',
+  'camera.pointStop':
+    'You can stop at any time with the Stop button. The camera also stops when you leave the page.',
+  'camera.allow': 'Allow camera',
+  'camera.cancel': 'Cancel',
+  'camera.close': 'Close camera dialog',
+  'camera.active': 'Camera active',
+  'camera.stop': 'Stop',
+  'camera.assetsMissing':
+    'The hand model is not available on this host. Run npm run setup:assets and try again.',
+  'camera.error.unsupported': 'This browser does not support a camera.',
+  'camera.error.insecureContext': 'The camera only works on HTTPS or localhost.',
+  'camera.error.assetsMissing': 'The hand model is missing. Run npm run setup:assets.',
+  'camera.error.denied':
+    'Camera permission was denied. Re-enable it in the browser settings, then try again.',
+  'camera.error.notFound': 'No camera was found on this device.',
+  'camera.error.notReadable': 'Another app is using the camera, or it cannot be read.',
+  'camera.error.overconstrained': 'The camera does not support the requested video settings.',
+  'camera.error.aborted': 'The camera request was cancelled.',
+  'camera.error.unknown': 'The camera could not start. Please try again.',
 
   'perf.title': 'Performance',
   'perf.fps': 'FPS',

@@ -1,5 +1,6 @@
 import type {
   AppEventMap,
+  CameraSnapshot,
   Capabilities,
   DebugSnapshot,
   EnvironmentId,
@@ -12,10 +13,12 @@ import type {
   QualityTier,
   Settings,
 } from '@/contracts';
-import { ENVIRONMENT_IDS, PARTICLE_STATE_IDS } from '@/contracts';
+import { ENVIRONMENT_IDS, IDLE_CAMERA_SNAPSHOT, PARTICLE_STATE_IDS } from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
 import { detectCapabilities } from '@/core/capabilities';
 import { createBrowserStorage, SettingsStore } from '@/core/settings-store';
+import { CameraManager } from '@/features/camera/CameraManager';
+import { AssetValidator } from '@/features/vision/AssetValidator';
 import { t } from '@/i18n';
 import { Runtime } from '@/render/Runtime';
 import { EventBus } from '@/shared/EventBus';
@@ -26,6 +29,8 @@ export class App {
   private readonly capabilities: Capabilities;
   private readonly store: SettingsStore;
   private readonly ui: UI;
+  private readonly assetValidator = new AssetValidator();
+  private camera: CameraManager | null = null;
   private readonly mediaQuery: MediaQueryList | null;
   private runtime: Runtime | null = null;
   private quality: QualitySnapshot;
@@ -72,7 +77,21 @@ export class App {
       onSettingsClose: () => {
         this.bus.emit('settings:open', false);
       },
+      onCameraToggle: () => {
+        void this.toggleCamera();
+      },
+      onCameraCancel: () => this.cancelCamera(),
+      onCameraStop: () => this.stopCamera(),
     });
+
+    this.camera = new CameraManager({
+      video: this.ui.cameraSource,
+      validator: this.assetValidator,
+      onChange: () => {
+        this.ui.update(this.uiState());
+      },
+    });
+    this.ui.update(this.uiState());
 
     window.addEventListener('pagehide', this.handlePageHide, { once: true });
   }
@@ -186,6 +205,43 @@ export class App {
     this.ui.closeSettings();
   }
 
+  async toggleCamera(): Promise<void> {
+    const camera = this.camera;
+    if (!camera) return;
+
+    const { status } = camera.snapshot;
+
+    if (status === 'active') {
+      camera.stop('user');
+      return;
+    }
+    if (status === 'requesting') return;
+    if (status === 'consent') {
+      await camera.start({ assetsChecked: true });
+      return;
+    }
+
+    const assets = await this.assetValidator.validate();
+    if (!assets.ok) {
+      this.ui.toast(t(this.store.get().locale, 'camera.assetsMissing'), 'warning');
+      return;
+    }
+
+    camera.requestConsent();
+  }
+
+  cancelCamera(): void {
+    this.camera?.declineConsent();
+  }
+
+  stopCamera(): void {
+    this.camera?.stop('user');
+  }
+
+  getCameraSnapshot(): CameraSnapshot {
+    return this.camera?.snapshot ?? IDLE_CAMERA_SNAPSHOT;
+  }
+
   getSnapshot(): DebugSnapshot {
     const settings = this.store.get();
 
@@ -204,6 +260,7 @@ export class App {
         progress: 1,
       },
       particles: this.runtime?.getParticleSnapshot() ?? null,
+      camera: this.getCameraSnapshot(),
     };
   }
 
@@ -212,6 +269,8 @@ export class App {
     window.removeEventListener('pagehide', this.handlePageHide);
     this.runtime?.dispose();
     this.runtime = null;
+    this.camera?.dispose();
+    this.camera = null;
     this.ui.dispose();
     this.bus.clear();
   }
@@ -264,6 +323,7 @@ export class App {
       resolvedMotion: this.store.resolvedMotion(),
       particleState: this.particleState,
       environment: settings.environment,
+      camera: this.getCameraSnapshot(),
     };
   }
 
@@ -278,6 +338,7 @@ export class App {
   };
 
   private readonly handleContextLost = (): void => {
+    this.camera?.stop('context-lost');
     this.ui.toast(t(this.store.get().locale, 'toast.contextLost'), 'warning');
     this.bus.emit('context:lost', undefined);
   };

@@ -1,4 +1,7 @@
 import type {
+  CameraErrorCode,
+  CameraSnapshot,
+  CameraStatus,
   Capabilities,
   EnvironmentId,
   Locale,
@@ -40,6 +43,7 @@ export interface UIState {
   readonly resolvedMotion: 'reduce' | 'full';
   readonly particleState: ParticleStateId;
   readonly environment: EnvironmentId;
+  readonly camera: CameraSnapshot;
 }
 
 export interface UIActions {
@@ -52,6 +56,9 @@ export interface UIActions {
   onPerfToggle(showPerf: boolean): void;
   onSettingsOpen(): void;
   onSettingsClose(): void;
+  onCameraToggle(): void;
+  onCameraCancel(): void;
+  onCameraStop(): void;
 }
 
 interface PerfFields {
@@ -99,6 +106,28 @@ const ENVIRONMENT_DESCRIPTION_KEYS: Record<EnvironmentId, TranslationKey> = {
   frozen: 'environment.description.frozen',
   classic: 'environment.description.classic',
   cyber: 'environment.description.cyber',
+};
+
+const CAMERA_STATUS_KEYS: Record<CameraStatus, TranslationKey> = {
+  idle: 'camera.status.idle',
+  consent: 'camera.status.consent',
+  requesting: 'camera.status.requesting',
+  active: 'camera.status.active',
+  denied: 'camera.status.denied',
+  error: 'camera.status.error',
+  stopped: 'camera.status.stopped',
+};
+
+const CAMERA_ERROR_KEYS: Record<CameraErrorCode, TranslationKey> = {
+  unsupported: 'camera.error.unsupported',
+  'insecure-context': 'camera.error.insecureContext',
+  'assets-missing': 'camera.error.assetsMissing',
+  denied: 'camera.error.denied',
+  'not-found': 'camera.error.notFound',
+  'not-readable': 'camera.error.notReadable',
+  overconstrained: 'camera.error.overconstrained',
+  aborted: 'camera.error.aborted',
+  unknown: 'camera.error.unknown',
 };
 
 const requireElement = <T extends Element>(root: ParentNode, selector: string): T => {
@@ -168,6 +197,15 @@ export class UI {
   private readonly fallback: HTMLElement;
   private readonly fallbackTitle: HTMLElement;
   private readonly fallbackSettings: HTMLButtonElement;
+  private readonly cameraState: HTMLElement;
+  private readonly cameraToggle: HTMLButtonElement;
+  private readonly cameraDialog: HTMLDialogElement;
+  private readonly cameraDialogError: HTMLElement;
+  private readonly cameraAllow: HTMLButtonElement;
+  private readonly cameraCancelButtons: HTMLButtonElement[];
+  private readonly cameraIndicator: HTMLElement;
+  private readonly cameraStopButton: HTMLButtonElement;
+  private readonly cameraVideoElement: HTMLVideoElement;
   private readonly themeColorMeta: HTMLMetaElement | null;
 
   private state: UIState;
@@ -338,6 +376,15 @@ export class UI {
                 </label>
               </section>
 
+              <section class="setting-group camera-setting">
+                <div class="setting-label-row">
+                  <h3 data-i18n="camera.title"></h3>
+                  <span class="camera-state" data-camera-state></span>
+                </div>
+                <p class="setting-hint" data-i18n="camera.hint"></p>
+                <button class="secondary-button" type="button" data-action="camera-toggle" data-i18n="camera.enable"></button>
+              </section>
+
               <section class="privacy-card">
                 <h3 data-i18n="settings.privacyTitle"></h3>
                 <p data-i18n="settings.privacyBody"></p>
@@ -347,6 +394,35 @@ export class UI {
             <footer class="settings-footer">
               <span data-version></span>
               <span class="settings-phase">P2 · v${APP_VERSION}</span>
+            </footer>
+          </div>
+        </dialog>
+
+        <dialog class="settings-dialog camera-dialog" data-ui="camera-consent" aria-labelledby="camera-consent-title">
+          <div class="settings-panel">
+            <header class="settings-header">
+              <div>
+                <p class="settings-eyebrow" data-i18n="camera.eyebrow"></p>
+                <h2 id="camera-consent-title" data-i18n="camera.consentTitle"></h2>
+              </div>
+              <button class="icon-button" type="button" data-action="camera-cancel" data-i18n-aria-label="camera.close" aria-label="">
+                ${closeIcon}
+              </button>
+            </header>
+
+            <div class="settings-body">
+              <p class="camera-lede" data-i18n="camera.consentBody"></p>
+              <ul class="camera-points">
+                <li data-i18n="camera.pointLocal"></li>
+                <li data-i18n="camera.pointNoRecord"></li>
+                <li data-i18n="camera.pointStop"></li>
+              </ul>
+              <p class="camera-error" data-camera-error role="alert" hidden></p>
+            </div>
+
+            <footer class="settings-footer camera-actions">
+              <button class="secondary-button" type="button" data-action="camera-cancel" data-i18n="camera.cancel"></button>
+              <button class="primary-button camera-allow" type="button" data-action="camera-allow" data-i18n="camera.allow"></button>
             </footer>
           </div>
         </dialog>
@@ -367,6 +443,12 @@ export class UI {
           </dl>
         </aside>
 
+        <div class="camera-indicator" data-ui="camera-indicator" role="status" hidden>
+          <span class="camera-dot" aria-hidden="true"></span>
+          <span data-i18n="camera.active"></span>
+          <button class="camera-stop" type="button" data-action="camera-stop" data-i18n="camera.stop"></button>
+        </div>
+
         <div class="toast" data-ui="toast" role="status" aria-live="polite" hidden></div>
 
         <section class="fallback" data-ui="fallback" hidden aria-labelledby="fallback-title">
@@ -378,6 +460,8 @@ export class UI {
             <button class="primary-button" type="button" data-action="fallback-settings" data-i18n="fallback.settings"></button>
           </div>
         </section>
+
+        <video class="camera-source" data-ui="camera-source" playsinline muted aria-hidden="true"></video>
       </div>
     `;
 
@@ -456,6 +540,29 @@ export class UI {
       this.fallback,
       '[data-action="fallback-settings"]',
     );
+    this.cameraState = requireElement<HTMLElement>(this.root, '[data-camera-state]');
+    this.cameraToggle = requireElement<HTMLButtonElement>(
+      this.root,
+      '[data-action="camera-toggle"]',
+    );
+    this.cameraDialog = requireElement<HTMLDialogElement>(this.root, '[data-ui="camera-consent"]');
+    this.cameraDialogError = requireElement<HTMLElement>(this.cameraDialog, '[data-camera-error]');
+    this.cameraAllow = requireElement<HTMLButtonElement>(
+      this.cameraDialog,
+      '[data-action="camera-allow"]',
+    );
+    this.cameraCancelButtons = Array.from(
+      this.cameraDialog.querySelectorAll<HTMLButtonElement>('[data-action="camera-cancel"]'),
+    );
+    this.cameraIndicator = requireElement<HTMLElement>(this.root, '[data-ui="camera-indicator"]');
+    this.cameraStopButton = requireElement<HTMLButtonElement>(
+      this.root,
+      '[data-action="camera-stop"]',
+    );
+    this.cameraVideoElement = requireElement<HTMLVideoElement>(
+      this.root,
+      '[data-ui="camera-source"]',
+    );
     this.themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
     this.bindEvents();
@@ -464,6 +571,7 @@ export class UI {
     this.syncControls();
     this.syncState();
     this.syncEnvironment();
+    this.syncCamera();
     this.setPerfVisible(this.state.settings.showPerf);
     this.showIntro();
   }
@@ -480,6 +588,7 @@ export class UI {
     this.syncControls();
     this.syncState();
     this.syncEnvironment();
+    this.syncCamera();
     this.setPerfVisible(next.settings.showPerf);
   }
 
@@ -631,6 +740,10 @@ export class UI {
     return this.settingsDialog.open;
   }
 
+  get cameraSource(): HTMLVideoElement {
+    return this.cameraVideoElement;
+  }
+
   dispose(): void {
     this.clearIntroTimer();
     this.clearIntroFocusTimer();
@@ -642,9 +755,15 @@ export class UI {
     document.removeEventListener('keydown', this.handleDocumentKeydown);
     this.settingsDialog.removeEventListener('close', this.handleSettingsClose);
     this.settingsDialog.removeEventListener('click', this.handleSettingsBackdropClick);
+    this.cameraDialog.removeEventListener('close', this.handleCameraDialogClose);
+    this.cameraDialog.removeEventListener('click', this.handleCameraBackdropClick);
 
     if (this.settingsDialog.open) {
       this.settingsDialog.close();
+    }
+
+    if (this.cameraDialog.open) {
+      this.cameraDialog.close();
     }
 
     this.root.replaceChildren();
@@ -672,6 +791,13 @@ export class UI {
     this.settingsButton.addEventListener('click', () => this.openSettings(this.settingsButton));
     this.settingsClose.addEventListener('click', () => this.closeSettings());
     this.fallbackSettings.addEventListener('click', () => this.openSettings(this.fallbackSettings));
+    this.cameraToggle.addEventListener('click', () => this.actions.onCameraToggle());
+    this.cameraAllow.addEventListener('click', () => this.actions.onCameraToggle());
+    this.cameraStopButton.addEventListener('click', () => this.actions.onCameraStop());
+
+    for (const button of this.cameraCancelButtons) {
+      button.addEventListener('click', () => this.cameraDialog.close());
+    }
 
     for (const button of this.localeButtons) {
       button.addEventListener('click', () => {
@@ -717,6 +843,8 @@ export class UI {
 
     this.settingsDialog.addEventListener('close', this.handleSettingsClose);
     this.settingsDialog.addEventListener('click', this.handleSettingsBackdropClick);
+    this.cameraDialog.addEventListener('close', this.handleCameraDialogClose);
+    this.cameraDialog.addEventListener('click', this.handleCameraBackdropClick);
     document.addEventListener('keydown', this.handleDocumentKeydown);
   }
 
@@ -730,6 +858,16 @@ export class UI {
   private readonly handleSettingsBackdropClick = (event: MouseEvent): void => {
     if (event.target === this.settingsDialog) {
       this.closeSettings();
+    }
+  };
+
+  private readonly handleCameraDialogClose = (): void => {
+    this.actions.onCameraCancel();
+  };
+
+  private readonly handleCameraBackdropClick = (event: MouseEvent): void => {
+    if (event.target === this.cameraDialog) {
+      this.cameraDialog.close();
     }
   };
 
@@ -772,7 +910,7 @@ export class UI {
 
   private handleStageShortcut(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (this.settingsDialog.open || this.stage.hidden) return;
+    if (this.settingsDialog.open || this.cameraDialog.open || this.stage.hidden) return;
 
     const target = event.target;
     if (
@@ -818,6 +956,47 @@ export class UI {
       const active = button.dataset.state === particleState;
       button.setAttribute('aria-pressed', String(active));
       button.classList.toggle('is-active', active);
+    }
+  }
+
+  private syncCamera(): void {
+    const { camera, locale } = this.state;
+    const busy = camera.status === 'requesting';
+    const retry = camera.status === 'denied' || camera.status === 'error';
+    const toggleKey: TranslationKey =
+      camera.status === 'active'
+        ? 'camera.disable'
+        : retry
+          ? 'camera.retry'
+          : busy
+            ? 'camera.requesting'
+            : 'camera.enable';
+
+    this.cameraState.textContent = t(locale, CAMERA_STATUS_KEYS[camera.status]);
+    this.cameraState.dataset.status = camera.status;
+    this.cameraToggle.textContent = t(locale, toggleKey);
+    this.cameraToggle.disabled = busy;
+    this.cameraToggle.dataset.status = camera.status;
+
+    this.cameraIndicator.hidden = camera.status !== 'active';
+    this.cameraAllow.disabled = busy;
+    this.cameraAllow.textContent = t(
+      locale,
+      busy ? 'camera.requesting' : retry ? 'camera.retry' : 'camera.allow',
+    );
+
+    this.cameraDialogError.hidden = camera.error === null;
+    this.cameraDialogError.textContent = camera.error
+      ? t(locale, CAMERA_ERROR_KEYS[camera.error])
+      : '';
+
+    if (camera.status === 'consent' && !this.cameraDialog.open) {
+      this.cameraDialog.showModal();
+    } else if (
+      this.cameraDialog.open &&
+      (camera.status === 'active' || camera.status === 'idle' || camera.status === 'stopped')
+    ) {
+      this.cameraDialog.close();
     }
   }
 

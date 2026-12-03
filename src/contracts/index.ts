@@ -1,3 +1,12 @@
+export type {
+  AssetValidation,
+  AssetValidatorLike,
+  CameraErrorCode,
+  CameraSnapshot,
+  CameraStatus,
+  CameraStopReason,
+} from './camera';
+export { IDLE_CAMERA_SNAPSHOT } from './camera';
 export type { Capabilities, QualitySnapshot, QualityTierSpec } from './capabilities';
 export type { AppEventMap, DebugSnapshot, EnvironmentSnapshot, Unsubscribe } from './events';
 export {
@@ -15,6 +24,15 @@ export type {
   QualityMode,
   QualityTier,
 } from './ids';
+export type {
+  GestureControl,
+  GestureSource,
+  Handedness,
+  HandFeatures,
+  HandFrame,
+  Point3D,
+} from './gestures';
+export { NEUTRAL_GESTURE_CONTROL } from './gestures';
 export type { ParticleEngineSnapshot, ParticleTargetType } from './particles';
 export type { FrameStats, PerfSample } from './perf';
 export type { Settings, ToastMessage } from './settings';

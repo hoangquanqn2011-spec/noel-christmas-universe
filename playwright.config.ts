@@ -19,6 +19,11 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
     colorScheme: 'dark',
+    permissions: ['camera'],
+    launchOptions: {
+      // A deterministic synthetic camera; no physical device is required in CI.
+      args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+    },
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },

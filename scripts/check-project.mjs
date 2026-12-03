@@ -7,7 +7,7 @@
  * consistency, quality budgets, particle states, environment presets, i18n
  * parity, the privacy surface and the benchmark evidence.
  */
-import { access, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -398,42 +398,44 @@ await check('i18n parity', async () => {
   );
 });
 
-await check('privacy surface', async () => {
-  const forbidden = [
-    { pattern: /getUserMedia\s*\(/, label: 'getUserMedia()' },
-    { pattern: /new\s+HandLandmarker\b/, label: 'HandLandmarker' },
-    { pattern: /\bfetch\s*\(/, label: 'fetch()' },
-    { pattern: /new\s+WebSocket\b/, label: 'WebSocket' },
-    { pattern: /XMLHttpRequest/, label: 'XMLHttpRequest' },
+await check('camera and network surface', async () => {
+  const rules = [
+    {
+      pattern: /getUserMedia\s*\(/,
+      allowed: ['src/features/camera/CameraManager.ts'],
+      label: 'getUserMedia()',
+    },
+    {
+      pattern: /\bfetch\s*\(/,
+      allowed: ['src/features/vision/AssetValidator.ts'],
+      label: 'fetch()',
+    },
+    { pattern: /new\s+WebSocket\b/, allowed: [], label: 'WebSocket' },
+    { pattern: /XMLHttpRequest/, allowed: [], label: 'XMLHttpRequest' },
+    { pattern: /MediaRecorder/, allowed: [], label: 'MediaRecorder' },
+    { pattern: /captureStream\s*\(/, allowed: [], label: 'captureStream()' },
+    { pattern: /toDataURL\s*\(/, allowed: [], label: 'toDataURL()' },
   ];
+
+  const files = (await readdir(path.join(root, 'src'), { recursive: true }))
+    .filter((file) => file.endsWith('.ts'))
+    .map((file) => `src/${file.replaceAll('\\', '/')}`);
 
   const offenders = [];
-  const sources = [
-    'src/app/App.ts',
-    'src/main.ts',
-    'src/ui/UI.ts',
-    'src/render/Runtime.ts',
-    'src/render/Backdrop.ts',
-    'src/core/capabilities.ts',
-    'src/core/settings-store.ts',
-    'src/config/environments.ts',
-    'src/features/environments/EnvironmentMixer.ts',
-    'src/features/particles/ParticleEngine.ts',
-    'src/features/particles/TargetGenerator.ts',
-    'src/features/particles/target-worker.ts',
-    'src/features/particles/targets.ts',
-  ];
 
-  for (const file of sources) {
+  for (const file of files) {
     const source = await read(file);
-    for (const rule of forbidden) {
-      if (rule.pattern.test(source)) offenders.push(`${file}: ${rule.label}`);
+
+    for (const rule of rules) {
+      if (rule.pattern.test(source) && !rule.allowed.includes(file)) {
+        offenders.push(`${file}: ${rule.label}`);
+      }
     }
   }
 
   assert(
     offenders.length === 0,
-    `NOËL must not access the camera, network or analytics:\n    - ${offenders.join('\n    - ')}`,
+    `Camera and network access must stay inside the gated modules:\n    - ${offenders.join('\n    - ')}`,
   );
 });
 
