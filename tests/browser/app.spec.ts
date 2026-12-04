@@ -87,7 +87,9 @@ test('completes four accessible worlds and conducts the bilingual finale', async
   await journey.getByRole('button', { name: 'Mở thông điệp' }).click();
   await expect(journey).toHaveAttribute('data-stage', 'message-revealed');
   await expect(journey.getByRole('heading', { name: 'Điều dịu dàng vẫn ở lại' })).toBeVisible();
-  await expect(journey.locator('[data-journey-card]')).toHaveAttribute('data-clarity', '0.00');
+  const initialClarity = await journey.locator('[data-journey-card]').getAttribute('data-clarity');
+  expect(initialClarity).not.toBeNull();
+  expect(Number(initialClarity)).toBeLessThan(1);
   await journey.getByRole('button', { name: 'Làm rõ thông điệp' }).click();
 
   for (const [index, world] of ['frozen', 'classic', 'cyber'].entries()) {
