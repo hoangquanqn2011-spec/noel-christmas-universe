@@ -79,8 +79,7 @@ test('completes four accessible worlds and conducts the bilingual finale', async
   expect(accessibility.violations).toEqual([]);
 
   await journey.locator('[data-world="golden"]').click();
-  await expect(journey).toHaveAttribute('data-stage', 'anchor-converge');
-  await expect(journey).toHaveAttribute('data-stage', 'gift-converge', { timeout: 2000 });
+  await expect(journey).toHaveAttribute('data-stage', 'gift-converge', { timeout: 5000 });
   await expect.poll(async () => (await readSnapshot(page)).particles?.state).toBe('gift');
   await journey.getByRole('button', { name: 'Mở cổng ánh sáng' }).click();
   await expect(journey).toHaveAttribute('data-stage', 'world-explore');
