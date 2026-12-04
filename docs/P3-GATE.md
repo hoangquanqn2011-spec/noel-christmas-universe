@@ -216,10 +216,10 @@ Journey render-cost comparison used
 `npm run benchmark:particles -- --tiers=high,ultra,cinematic --states=tree,aurora,explosion --sample-ms=4000 --settle-ms=1200`
 before and after the integration on Windows 11 Home, Intel Core i7-13650HX,
 NVIDIA RTX 5060 Laptop GPU, Chrome 158.0.8127.89 headless, 1440 × 900 at DPR 1.
-Across the nine tier/state combinations, rAF p50 stayed at 16.7 ms. The rAF p95 ranges were 16.8–16.9 ms before and
-16.8–17.0 ms after; the maximum observed p99 was 17.3 ms before and 17.9 ms
-after. GPU resource counts remained stable at 7 textures, 8 programs and 3
-geometries. This is a
+Across the nine tier/state combinations, rAF p50 stayed at 16.7 ms. The rAF p95 ranges were 16.8–16.9 ms both before
+and after; the maximum observed p99 was 17.3 ms before and 17.1 ms after. GPU
+resource counts remained stable at 7 textures, 8 programs and 3 geometries.
+This is a
 single-machine render-cadence comparison, not a 60 FPS guarantee or a
 performance claim for the 2,097,152-particle tier on other hardware. The
 original P1 benchmark evidence was restored after the comparison.
