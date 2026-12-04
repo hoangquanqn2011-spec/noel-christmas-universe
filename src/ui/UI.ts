@@ -4,6 +4,7 @@ import type {
   CameraStatus,
   Capabilities,
   EnvironmentId,
+  GestureSnapshot,
   Locale,
   MotionPreference,
   ParticleStateId,
@@ -44,6 +45,7 @@ export interface UIState {
   readonly particleState: ParticleStateId;
   readonly environment: EnvironmentId;
   readonly camera: CameraSnapshot;
+  readonly gesture: GestureSnapshot;
 }
 
 export interface UIActions {
@@ -204,6 +206,7 @@ export class UI {
   private readonly cameraAllow: HTMLButtonElement;
   private readonly cameraCancelButtons: HTMLButtonElement[];
   private readonly cameraIndicator: HTMLElement;
+  private readonly cameraTracking: HTMLElement;
   private readonly cameraStopButton: HTMLButtonElement;
   private readonly cameraVideoElement: HTMLVideoElement;
   private readonly themeColorMeta: HTMLMetaElement | null;
@@ -215,11 +218,13 @@ export class UI {
   private introFocusTimer: number | null = null;
   private toastTimer: number | null = null;
   private lastSettingsTrigger: HTMLElement | null = null;
+  private lastCameraStatus: CameraStatus;
 
   constructor(root: HTMLElement, state: UIState, actions: UIActions) {
     this.root = root;
     this.state = state;
     this.actions = actions;
+    this.lastCameraStatus = state.camera.status;
 
     this.root.innerHTML = `
       <div class="app-shell">
@@ -445,7 +450,10 @@ export class UI {
 
         <div class="camera-indicator" data-ui="camera-indicator" role="status" hidden>
           <span class="camera-dot" aria-hidden="true"></span>
-          <span data-i18n="camera.active"></span>
+          <span class="camera-copy">
+            <span data-i18n="camera.active"></span>
+            <span class="camera-tracking" data-camera-tracking hidden></span>
+          </span>
           <button class="camera-stop" type="button" data-action="camera-stop" data-i18n="camera.stop"></button>
         </div>
 
@@ -555,6 +563,7 @@ export class UI {
       this.cameraDialog.querySelectorAll<HTMLButtonElement>('[data-action="camera-cancel"]'),
     );
     this.cameraIndicator = requireElement<HTMLElement>(this.root, '[data-ui="camera-indicator"]');
+    this.cameraTracking = requireElement<HTMLElement>(this.root, '[data-camera-tracking]');
     this.cameraStopButton = requireElement<HTMLButtonElement>(
       this.root,
       '[data-action="camera-stop"]',
@@ -979,6 +988,24 @@ export class UI {
     this.cameraToggle.dataset.status = camera.status;
 
     this.cameraIndicator.hidden = camera.status !== 'active';
+    this.cameraIndicator.dataset.tracking = this.state.gesture.hands > 0 ? 'true' : 'false';
+    this.cameraIndicator.dataset.hands = String(this.state.gesture.hands);
+
+    const trackingKey: TranslationKey | null =
+      camera.status !== 'active'
+        ? null
+        : this.state.gesture.tracker === 'loading'
+          ? 'camera.trackerLoading'
+          : this.state.gesture.tracker === 'error'
+            ? 'camera.trackerError'
+            : this.state.gesture.hands > 0
+              ? 'camera.tracking'
+              : this.state.gesture.tracker === 'ready'
+                ? 'camera.waiting'
+                : null;
+    this.cameraTracking.hidden = trackingKey === null;
+    this.cameraTracking.textContent = trackingKey ? t(locale, trackingKey) : '';
+
     this.cameraAllow.disabled = busy;
     this.cameraAllow.textContent = t(
       locale,
@@ -998,6 +1025,19 @@ export class UI {
     ) {
       this.cameraDialog.close();
     }
+
+    // The stage indicator and stop control live behind the settings modal.
+    // Close settings once when the camera becomes active so the user can see
+    // that the camera is on and stop it immediately. Reopening settings while
+    // active is allowed and no longer auto-closes.
+    if (
+      camera.status === 'active' &&
+      this.lastCameraStatus !== 'active' &&
+      this.settingsDialog.open
+    ) {
+      this.closeSettings();
+    }
+    this.lastCameraStatus = camera.status;
   }
 
   private syncEnvironment(): void {

@@ -26,13 +26,16 @@ export type {
 } from './ids';
 export type {
   GestureControl,
+  GestureSnapshot,
   GestureSource,
   Handedness,
   HandFeatures,
   HandFrame,
   Point3D,
+  TrackerDelegate,
+  TrackerStatus,
 } from './gestures';
-export { NEUTRAL_GESTURE_CONTROL } from './gestures';
+export { IDLE_GESTURE_SNAPSHOT, NEUTRAL_GESTURE_CONTROL } from './gestures';
 export type { ParticleEngineSnapshot, ParticleTargetType } from './particles';
 export type { FrameStats, PerfSample } from './perf';
 export type { Settings, ToastMessage } from './settings';

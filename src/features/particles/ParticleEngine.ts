@@ -69,6 +69,10 @@ export class ParticleEngine implements Disposable {
     uTurbulence: { value: 0 },
     uPointer: { value: new THREE.Vector2() },
     uPointerStrength: { value: 0 },
+    uBurst: { value: 0 },
+    uScale: { value: 1 },
+    uRotationCos: { value: 1 },
+    uRotationSin: { value: 0 },
     uAspect: { value: 1 },
   };
 
@@ -314,7 +318,15 @@ export class ParticleEngine implements Disposable {
     this.createSimulation();
   }
 
-  update(delta: number, elapsed: number, pointer: THREE.Vector2, pointerStrength: number): void {
+  update(
+    delta: number,
+    elapsed: number,
+    pointer: THREE.Vector2,
+    pointerStrength: number,
+    burst = 0,
+    scale = 1,
+    rotation = 0,
+  ): void {
     if (this.disposed || !this.supported || !this.ready) return;
 
     let positionRead = this.positionRead;
@@ -368,6 +380,11 @@ export class ParticleEngine implements Disposable {
     this.velocityUniforms.uTurbulence.value = motion.turbulence;
     this.velocityUniforms.uPointer.value.copy(pointer);
     this.velocityUniforms.uPointerStrength.value = 1.15 * clamp(pointerStrength, 0, 1);
+    this.velocityUniforms.uBurst.value = clamp(burst, 0, 1);
+    this.velocityUniforms.uScale.value = clamp(scale, 0.5, 1.8);
+    const clampedRotation = clamp(rotation, -1, 1);
+    this.velocityUniforms.uRotationCos.value = Math.cos(clampedRotation);
+    this.velocityUniforms.uRotationSin.value = Math.sin(clampedRotation);
     this.velocityUniforms.uAspect.value = this.viewAspect;
 
     this.renderPass(this.velocityMaterial, velocityWrite);

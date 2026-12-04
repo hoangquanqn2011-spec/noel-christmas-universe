@@ -44,7 +44,9 @@ jobs:
   browser:
     name: Browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The suite is bounded by software WebGL, and the Playwright apt install can
+    # be slow on a busy runner. 20 minutes was not enough when both happened.
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7

@@ -61,7 +61,6 @@ test('enters the universe and exposes a WebGL2 stage', async ({ page }) => {
 });
 
 test('switches to English and persists the choice', async ({ page }) => {
-  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -81,7 +80,6 @@ test('switches to English and persists the choice', async ({ page }) => {
 test('opens settings, changes quality and motion, and shows the performance HUD', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -178,7 +176,6 @@ test('switches particle states from the rail and the keyboard', async ({ page })
 });
 
 test('rebuilds particle targets on quality changes without leaking textures', async ({ page }) => {
-  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
   test.skip(!before.particles?.supported, 'Float render targets are unavailable.');
@@ -336,7 +333,6 @@ test('switches worlds from the rail, crossfades and retints the UI', async ({ pa
 });
 
 test('cycles worlds with the E key and persists the last one across reloads', async ({ page }) => {
-  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -372,7 +368,6 @@ test('cycles worlds with the E key and persists the last one across reloads', as
 });
 
 test('keeps the environment rail reachable and axe-clean on mobile', async ({ page }) => {
-  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -396,7 +391,6 @@ test('keeps the environment rail reachable and axe-clean on mobile', async ({ pa
 });
 
 test('switches all four worlds without allocating GPU resources', async ({ page }) => {
-  test.setTimeout(60_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
   test.skip(!before.particles?.supported, 'Float render targets are unavailable.');

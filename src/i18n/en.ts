@@ -108,6 +108,10 @@ export const en: Record<TranslationKey, string> = {
   'camera.cancel': 'Cancel',
   'camera.close': 'Close camera dialog',
   'camera.active': 'Camera active',
+  'camera.tracking': 'Tracking hands',
+  'camera.waiting': 'Show your hands',
+  'camera.trackerLoading': 'Loading hand model…',
+  'camera.trackerError': 'Hand tracking unavailable',
   'camera.stop': 'Stop',
   'camera.assetsMissing':
     'The hand model is not available on this host. Run npm run setup:assets and try again.',
