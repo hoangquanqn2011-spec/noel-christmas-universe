@@ -44,6 +44,7 @@ export interface UIState {
   readonly resolvedMotion: 'reduce' | 'full';
   readonly particleState: ParticleStateId;
   readonly environment: EnvironmentId;
+  readonly journeyMode: boolean;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
 }
@@ -54,6 +55,7 @@ export interface UIActions {
   onMotionChange(motion: MotionPreference): void;
   onParticleStateChange(state: ParticleStateId): void;
   onEnvironmentChange(environment: EnvironmentId): void;
+  onJourneyModeToggle(): void;
   onQualityChange(quality: QualityMode): void;
   onPerfToggle(showPerf: boolean): void;
   onSettingsOpen(): void;
@@ -176,6 +178,8 @@ export class UI {
   private readonly environmentRail: HTMLElement;
   private readonly environmentGroup: HTMLElement;
   private readonly environmentButtons: HTMLButtonElement[];
+  private readonly journeyModeRail: HTMLElement;
+  private readonly journeyModeButton: HTMLButtonElement;
   private readonly statusText: HTMLElement;
   private readonly statusDot: HTMLElement;
   private readonly intro: HTMLElement;
@@ -265,6 +269,10 @@ export class UI {
               ).join('')}
             </div>
             <p class="environment-hint" data-i18n="environment.hint"></p>
+          </nav>
+
+          <nav class="journey-mode-rail" data-ui="journey-mode-rail" aria-label="">
+            <button class="journey-mode-button" type="button" data-action="journey-mode" aria-pressed="false"></button>
           </nav>
 
           <nav class="state-rail" data-ui="state-rail" aria-label="">
@@ -493,6 +501,11 @@ export class UI {
     this.environmentButtons = Array.from(
       this.root.querySelectorAll<HTMLButtonElement>('[data-world]'),
     );
+    this.journeyModeRail = requireElement<HTMLElement>(this.root, '[data-ui="journey-mode-rail"]');
+    this.journeyModeButton = requireElement<HTMLButtonElement>(
+      this.journeyModeRail,
+      '[data-action="journey-mode"]',
+    );
     this.statusText = requireElement<HTMLElement>(this.root, '[data-status-text]');
     this.statusDot = requireElement<HTMLElement>(this.root, '[data-status-dot]');
     this.intro = requireElement<HTMLElement>(this.root, '[data-ui="intro"]');
@@ -580,6 +593,7 @@ export class UI {
     this.syncControls();
     this.syncState();
     this.syncEnvironment();
+    this.syncJourneyMode();
     this.syncCamera();
     this.setPerfVisible(this.state.settings.showPerf);
     this.showIntro();
@@ -597,6 +611,7 @@ export class UI {
     this.syncControls();
     this.syncState();
     this.syncEnvironment();
+    this.syncJourneyMode();
     this.syncCamera();
     this.setPerfVisible(next.settings.showPerf);
   }
@@ -798,6 +813,7 @@ export class UI {
       this.actions.onLocaleChange(this.state.locale === 'vi' ? 'en' : 'vi');
     });
     this.settingsButton.addEventListener('click', () => this.openSettings(this.settingsButton));
+    this.journeyModeButton.addEventListener('click', () => this.actions.onJourneyModeToggle());
     this.settingsClose.addEventListener('click', () => this.closeSettings());
     this.fallbackSettings.addEventListener('click', () => this.openSettings(this.fallbackSettings));
     this.cameraToggle.addEventListener('click', () => this.actions.onCameraToggle());
@@ -920,6 +936,7 @@ export class UI {
   private handleStageShortcut(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
     if (this.settingsDialog.open || this.cameraDialog.open || this.stage.hidden) return;
+    if (this.state.journeyMode) return;
 
     const target = event.target;
     if (
@@ -1057,6 +1074,23 @@ export class UI {
     }
 
     this.applyEnvironmentTokens(preset);
+  }
+
+  private syncJourneyMode(): void {
+    const { locale, journeyMode } = this.state;
+    this.journeyModeRail.setAttribute('aria-label', t(locale, 'journey.modeRail'));
+    this.journeyModeButton.textContent = t(
+      locale,
+      journeyMode ? 'journey.modeSandbox' : 'journey.modeStart',
+    );
+    this.journeyModeButton.setAttribute('aria-pressed', String(journeyMode));
+
+    for (const button of this.stateButtons) {
+      button.disabled = journeyMode;
+    }
+    for (const button of this.environmentButtons) {
+      button.disabled = journeyMode;
+    }
   }
 
   private applyEnvironmentTokens(preset: (typeof ENVIRONMENT_PRESETS)[EnvironmentId]): void {

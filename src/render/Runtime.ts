@@ -9,9 +9,10 @@ import type {
   PerfSample,
   QualitySnapshot,
 } from '@/contracts';
-import { NEUTRAL_GESTURE_CONTROL } from '@/contracts';
+import { ENVIRONMENT_IDS, NEUTRAL_GESTURE_CONTROL } from '@/contracts';
+import { colorToRgb, ENVIRONMENT_PRESETS } from '@/config/environments';
 import { getQualityTier } from '@/config/quality';
-import { EnvironmentMixer } from '@/features/environments/EnvironmentMixer';
+import { EnvironmentMixer, type EnvironmentFrame } from '@/features/environments/EnvironmentMixer';
 import { ParticleEngine } from '@/features/particles/ParticleEngine';
 import { FrameMonitor } from '@/shared/FrameMonitor';
 import { clamp } from '@/shared/math';
@@ -34,6 +35,33 @@ export interface RuntimeOptions {
 
 const PERF_INTERVAL_SECONDS = 0.5;
 
+const finaleGrade: EnvironmentFrame['particles'] = {
+  tint: averageEnvironmentColor('tint'),
+  accentA: averageEnvironmentColor('accentA'),
+  accentB: averageEnvironmentColor('accentB'),
+  mix: averageEnvironmentNumber('mix'),
+  glow: averageEnvironmentNumber('glow'),
+  size: averageEnvironmentNumber('size'),
+};
+
+function averageEnvironmentColor(key: 'tint' | 'accentA' | 'accentB'): Float32Array {
+  const result = new Float32Array(3);
+  for (const id of ENVIRONMENT_IDS) {
+    const color = colorToRgb(ENVIRONMENT_PRESETS[id].particles[key]);
+    result[0] = (result[0] ?? 0) + color[0] / ENVIRONMENT_IDS.length;
+    result[1] = (result[1] ?? 0) + color[1] / ENVIRONMENT_IDS.length;
+    result[2] = (result[2] ?? 0) + color[2] / ENVIRONMENT_IDS.length;
+  }
+  return result;
+}
+
+function averageEnvironmentNumber(key: 'mix' | 'glow' | 'size'): number {
+  return (
+    ENVIRONMENT_IDS.reduce((sum, id) => sum + ENVIRONMENT_PRESETS[id].particles[key], 0) /
+    ENVIRONMENT_IDS.length
+  );
+}
+
 export class Runtime implements Disposable {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -50,6 +78,7 @@ export class Runtime implements Disposable {
   private readonly resizeObserver: ResizeObserver;
   private quality: QualitySnapshot;
   private reducedMotion: boolean;
+  private finalePalette = false;
   private running = false;
   private disposed = false;
   private raf = 0;
@@ -133,6 +162,12 @@ export class Runtime implements Disposable {
 
   setEnvironment(environment: EnvironmentId): void {
     this.environment.setEnvironment(environment, this.reducedMotion);
+    this.applyEnvironment();
+  }
+
+  setFinalePalette(enabled: boolean): void {
+    if (this.finalePalette === enabled) return;
+    this.finalePalette = enabled;
     this.applyEnvironment();
   }
 
@@ -256,7 +291,9 @@ export class Runtime implements Disposable {
 
   private applyEnvironment(): void {
     this.backdrop.applyEnvironment(this.environment.frame);
-    this.particles.setEnvironmentGrade(this.environment.frame.particles);
+    this.particles.setEnvironmentGrade(
+      this.finalePalette ? finaleGrade : this.environment.frame.particles,
+    );
   }
 
   private emitPerf(): void {

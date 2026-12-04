@@ -1,4 +1,5 @@
 import '@/ui/styles.css';
+import '@/journey/JourneyOverlay.css';
 import { App } from '@/app/App';
 import { installDebugApi } from '@/app/debug';
 

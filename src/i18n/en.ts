@@ -49,6 +49,9 @@ export const en: Record<TranslationKey, string> = {
   'state.title.gift': 'Christmas gift',
   'state.hint': 'Choose a state · keys 1–7',
   'state.rail': 'Seven particle states',
+  'journey.modeRail': 'Experience mode',
+  'journey.modeStart': 'Journey',
+  'journey.modeSandbox': 'Free play (Sandbox)',
 
   'topbar.settings': 'Settings',
   'topbar.language': 'Change language',

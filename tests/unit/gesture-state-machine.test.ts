@@ -108,6 +108,20 @@ describe('GestureStateMachine', () => {
     expect(control.scale).toBeLessThanOrEqual(VISION_LIMITS.scaleMax);
   });
 
+  it('adds two-hand conductor emphasis only after it is unlocked', () => {
+    const regular = new GestureStateMachine();
+    const conductor = new GestureStateMachine();
+    conductor.setDualHandConductorUnlocked(true);
+
+    regular.update(twoHands(0.3, 0.7), 0);
+    conductor.update(twoHands(0.3, 0.7), 0);
+    const regularControl = advance(regular, twoHands(0.2, 0.8), 24, 33);
+    const conductorControl = advance(conductor, twoHands(0.2, 0.8), 24, 33);
+
+    expect(conductorControl.scale).toBeCloseTo(regularControl.scale, 5);
+    expect(conductorControl.strength).toBeGreaterThan(regularControl.strength);
+  });
+
   it('rotates the stage when the palm line turns', () => {
     const machine = new GestureStateMachine();
     machine.update(twoHands(0.3, 0.7), 0);

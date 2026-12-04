@@ -57,6 +57,7 @@ chuyển động đều có thể dừng lại.
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | **Bảy hình dạng ánh sáng** | Cây thông, Pháo hoa, Thiên hà, Tuyết, Cực quang, Ngôi sao, Món quà. Bảy silhouette, bảy cách để cùng một hệ hạt trở nên khác biệt. |
 | **Bốn thế giới**           | Hoàng kim, Băng giá, Cổ điển, Cyber. Chuyển thế giới bằng crossfade 1.2 giây, không dựng lại scene, không cấp phát thêm GPU.       |
+| **Hành trình ánh sáng**    | Chọn một thế giới từ cây thông, mở món quà, khám phá thông điệp song ngữ và kết thúc trong Grand Finale.                           |
 | **GPGPU thật**             | Mô phỏng vị trí và vận tốc bằng ping-pong render target; một lệnh vẽ instanced cho toàn bộ hạt.                                    |
 | **Camera có đồng thuận**   | P3: MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                   |
 | **Tiếng Việt trước**       | Mặc định tiếng Việt, đủ key tiếng Anh, bàn phím đầy đủ, focus nhìn thấy, tôn trọng reduced motion.                                 |
@@ -90,12 +91,13 @@ cảnh.
 
 ## Điều khiển
 
-| Đầu vào              | Bạn có thể làm                                                                               |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| **Con trỏ / chạm**   | Khuấy động trường hạt; kéo và thả để tạo quán tính. `pointermove` không bao giờ khóa cử chỉ. |
-| **Bàn phím**         | `1`–`7` đổi hình dạng, `E` đổi thế giới, `Esc` đóng phần đang mở, đầy đủ đường dẫn focus.    |
-| **Rail**             | Chọn trực tiếp bảy hình dạng và bốn thế giới; trạng thái được lưu lại cho lần sau.           |
-| **Camera + bàn tay** | P3: một tay điều khiển con trỏ, pinch tạo burst, xòe tay tạo push, hai tay scale và xoay.    |
+| Đầu vào                | Bạn có thể làm                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Con trỏ / chạm**     | Khuấy động trường hạt; kéo và thả để tạo quán tính. `pointermove` không bao giờ khóa cử chỉ.          |
+| **Bàn phím**           | `1`–`7` đổi hình dạng, `E` đổi thế giới, `Esc` đóng phần đang mở, đầy đủ đường dẫn focus.             |
+| **Rail**               | Chọn trực tiếp bảy hình dạng và bốn thế giới; trạng thái được lưu lại cho lần sau.                    |
+| **Hành trình / Tự do** | Chuyển giữa câu chuyện có hướng dẫn và Sandbox; các điểm neo cũng chọn được bằng chuột hoặc bàn phím. |
+| **Camera + bàn tay**   | P3: một tay điều khiển con trỏ, pinch tạo burst, xòe tay tạo push, hai tay scale và xoay.             |
 
 > **Camera chỉ bật sau khi bạn đồng ý.** Không có auto-start, không có micro, không
 > ghi hình và không upload. Frame chỉ tồn tại trong phần tử video ẩn và được xử lý

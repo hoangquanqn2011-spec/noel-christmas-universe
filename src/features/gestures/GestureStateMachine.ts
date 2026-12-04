@@ -43,6 +43,7 @@ export class GestureStateMachine {
   private rotation = 0;
   private rotationTarget = 0;
   private twoHand: TwoHandReference | null = null;
+  private dualHandConductorUnlocked = false;
 
   update(features: readonly HandFeatures[], nowMs: number): GestureControl {
     const delta = this.stepDelta(nowMs);
@@ -91,16 +92,19 @@ export class GestureStateMachine {
       this.pinchHeld = false;
     }
 
+    this.updateTwoHand(valid, delta, nowMs);
     const baseStrength = 0.2 + 0.65 * primary.openness;
+    const conductorStrength =
+      this.dualHandConductorUnlocked && valid.length >= 2
+        ? clamp(Math.abs(this.scale - 1) * 1.25 + Math.abs(this.rotation) * 0.45, 0, 0.65)
+        : 0;
     const targetStrength = clamp(
-      Math.max(baseStrength, motion * 0.9) + (this.pushHeld ? 0.25 : 0),
+      Math.max(baseStrength, motion * 0.9, conductorStrength) + (this.pushHeld ? 0.25 : 0),
       0,
       1,
     );
     this.strength = damp(this.strength, targetStrength, 14, delta);
     if (this.strength < 0.005) this.strength = 0;
-
-    this.updateTwoHand(valid, delta, nowMs);
 
     return {
       present: true,
@@ -129,6 +133,10 @@ export class GestureStateMachine {
     this.rotation = 0;
     this.rotationTarget = 0;
     this.twoHand = null;
+  }
+
+  setDualHandConductorUnlocked(unlocked: boolean): void {
+    this.dualHandConductorUnlocked = unlocked;
   }
 
   private pickPrimary(features: readonly HandFeatures[]): HandFeatures {

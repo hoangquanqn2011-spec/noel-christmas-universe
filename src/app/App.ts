@@ -33,6 +33,8 @@ import { GestureStateMachine } from '@/features/gestures/GestureStateMachine';
 import { InputRouter } from '@/features/input/InputRouter';
 import { AssetValidator } from '@/features/vision/AssetValidator';
 import { HandTracker } from '@/features/vision/HandTracker';
+import { JourneyStateMachine, type JourneyCommand } from '@/journey/JourneyStateMachine';
+import { JourneyOverlay } from '@/journey/JourneyOverlay';
 import { t } from '@/i18n';
 import { Runtime } from '@/render/Runtime';
 import { EventBus } from '@/shared/EventBus';
@@ -47,6 +49,8 @@ export class App {
   private readonly inputRouter: InputRouter;
   private readonly featureExtractor = new FeatureExtractor();
   private readonly gestureMachine = new GestureStateMachine();
+  private readonly journey = new JourneyStateMachine();
+  private readonly journeyOverlay: JourneyOverlay;
   private camera: CameraManager | null = null;
   private handTracker: HandTracker | null = null;
   private gesture: GestureControl = NEUTRAL_GESTURE_CONTROL;
@@ -94,6 +98,7 @@ export class App {
       onMotionChange: (motion) => this.setMotion(motion),
       onParticleStateChange: (state) => this.setParticleState(state),
       onEnvironmentChange: (environment) => this.setEnvironment(environment),
+      onJourneyModeToggle: () => this.toggleJourneyMode(),
       onQualityChange: (quality) => this.setQuality(quality),
       onPerfToggle: (showPerf) => this.setShowPerf(showPerf),
       onSettingsOpen: () => {
@@ -107,6 +112,15 @@ export class App {
       },
       onCameraCancel: () => this.cancelCamera(),
       onCameraStop: () => this.stopCamera(),
+    });
+
+    this.journeyOverlay = new JourneyOverlay(root, {
+      onWorldSelect: (world) => this.runJourneyAction(() => this.journey.selectWorld(world)),
+      onWarp: () => this.runJourneyAction(() => this.journey.openPortal(performance.now())),
+      onReveal: () => this.runJourneyAction(() => this.journey.revealMessage()),
+      onFinale: () => this.runJourneyAction(() => this.journey.enterFinale(performance.now())),
+      onBackToTree: () => this.runJourneyAction(() => this.journey.returnToTree()),
+      onSandbox: () => this.runJourneyAction(() => this.journey.enterSandbox()),
     });
 
     this.camera = new CameraManager({
@@ -138,7 +152,7 @@ export class App {
             onPerf: this.handlePerf,
             onContextLost: this.handleContextLost,
             onContextRestored: this.handleContextRestored,
-            gesture: (nowMs) => this.inputRouter.sample(nowMs),
+            gesture: (nowMs) => this.sampleGesture(nowMs),
           });
           this.runtime.start();
 
@@ -322,6 +336,7 @@ export class App {
     this.camera?.dispose();
     this.camera = null;
     this.inputRouter.dispose();
+    this.journeyOverlay.dispose();
     this.ui.dispose();
     this.bus.clear();
   }
@@ -391,6 +406,10 @@ export class App {
     const features = this.featureExtractor.push(frames, timestampMs);
     this.gesture = this.gestureMachine.update(features, timestampMs);
     this.inputRouter.setGesture(this.gesture, performance.now());
+    this.runJourneyAction(
+      () => this.journey.handleGesture(features, this.gesture, timestampMs),
+      false,
+    );
 
     // Keep the debug snapshot current without touching the DOM at 30 Hz.
     this.gestureSnapshot = {
@@ -449,6 +468,7 @@ export class App {
     this.runtime?.setQuality(nextQuality);
     const reducedMotion = this.store.resolvedMotion() === 'reduce';
     this.runtime?.setReducedMotion(reducedMotion);
+    this.journeyOverlay.render(this.journey.snapshot, settings.locale);
     this.runtime?.setEnvironment(settings.environment);
 
     if (nextQuality.tier !== previousTier) {
@@ -495,6 +515,7 @@ export class App {
       resolvedMotion: this.store.resolvedMotion(),
       particleState: this.particleState,
       environment: settings.environment,
+      journeyMode: this.journey.snapshot.stage !== 'SANDBOX',
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };
@@ -529,4 +550,64 @@ export class App {
   private readonly handlePageHide = (): void => {
     this.dispose();
   };
+
+  private toggleJourneyMode(): void {
+    const commands =
+      this.journey.snapshot.stage === 'SANDBOX'
+        ? this.journey.start()
+        : this.journey.enterSandbox();
+    this.runJourneyAction(() => commands);
+  }
+
+  private runJourneyAction(action: () => JourneyCommand[] | void, lockInput = true): void {
+    if (lockInput) this.inputRouter.lock('pointer');
+
+    const previousStage = this.journey.snapshot.stage;
+    const commands = action() ?? [];
+    this.applyJourneyCommands(commands);
+
+    if (commands.length > 0 || previousStage !== this.journey.snapshot.stage) {
+      this.syncJourneyUI();
+    }
+  }
+
+  private applyJourneyCommands(commands: readonly JourneyCommand[]): void {
+    for (const command of commands) {
+      switch (command.type) {
+        case 'environment':
+          this.setEnvironment(command.world);
+          break;
+        case 'formation':
+          this.setParticleState(command.state);
+          break;
+        case 'finale-palette':
+          this.runtime?.setFinalePalette(command.enabled);
+          break;
+        case 'dual-hand-conductor':
+          this.gestureMachine.setDualHandConductorUnlocked(command.enabled);
+          break;
+      }
+    }
+  }
+
+  private sampleGesture(nowMs: number): GestureControl {
+    const control = this.inputRouter.sample(nowMs);
+    const previousStage = this.journey.snapshot.stage;
+    const commands = this.journey.tick(nowMs, this.store.resolvedMotion() === 'reduce');
+    this.applyJourneyCommands(commands);
+
+    if (commands.length > 0 || previousStage !== this.journey.snapshot.stage) {
+      this.syncJourneyUI();
+    } else {
+      this.journeyOverlay.setProgress(this.journey.snapshot.warpProgress);
+    }
+
+    return control;
+  }
+
+  private syncJourneyUI(): void {
+    const snapshot = this.journey.snapshot;
+    this.journeyOverlay.render(snapshot, this.store.get().locale);
+    this.ui.update(this.uiState());
+  }
 }

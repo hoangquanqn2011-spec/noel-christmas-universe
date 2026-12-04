@@ -60,6 +60,65 @@ test('enters the universe and exposes a WebGL2 stage', async ({ page }) => {
   expect(snapshot.quality.maxParticles).toBeGreaterThan(0);
 });
 
+test('completes an accessible world journey and opens the bilingual finale', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterUniverse(page);
+  await page.locator('[data-action="journey-mode"]').click();
+
+  const journey = page.locator('[data-journey-overlay]');
+  await expect(journey).toBeVisible();
+  await expect(journey).toHaveAttribute('data-stage', 'tree-hub');
+  await expect(page.locator('[data-state="tree"]')).toBeDisabled();
+
+  const accessibility = await new AxeBuilder({ page }).include('[data-journey-overlay]').analyze();
+  expect(accessibility.violations).toEqual([]);
+
+  await journey.getByRole('button', { name: 'Băng giá' }).click();
+  await expect(journey).toHaveAttribute('data-stage', 'gift-converge');
+  await expect.poll(async () => (await readSnapshot(page)).particles?.state).toBe('gift');
+  await journey.getByRole('button', { name: 'Mở cổng ánh sáng' }).click();
+  await expect(journey).toHaveAttribute('data-stage', 'world-explore');
+  await journey.getByRole('button', { name: 'Mở thông điệp' }).click();
+  await expect(journey).toHaveAttribute('data-stage', 'message-revealed');
+  await expect(
+    journey.getByRole('heading', { name: 'Im lặng cũng có thể ôm lấy ta' }),
+  ).toBeVisible();
+
+  await journey.getByRole('button', { name: 'Bước vào Grand Finale' }).click();
+  await expect(journey).toHaveAttribute('data-stage', 'grand-finale');
+  await expect(
+    journey.getByRole('heading', { name: 'Chúc bạn một mùa Giáng sinh an lành' }),
+  ).toBeVisible();
+
+  await page.locator('[data-action="language"]').click();
+  await expect(
+    journey.getByRole('heading', { name: 'Wishing you a peaceful Christmas' }),
+  ).toBeVisible();
+  await journey.getByRole('button', { name: 'Free play (Sandbox)' }).click();
+  await expect(journey).toBeHidden();
+  await expect(page.locator('[data-state="tree"]')).toBeEnabled();
+});
+
+test('respects the in-app reduced-motion setting in Journey mode', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterUniverse(page);
+  await page.locator('[data-action="settings"]').click();
+  await page.locator('[data-motion="reduce"]').click();
+  await page.locator('[data-action="close-settings"]').click();
+  await page.locator('[data-action="journey-mode"]').click();
+
+  await expect(page.locator('html')).toHaveClass(/is-reduced-motion/);
+  const animationName = await page
+    .locator('.journey-anchor-point')
+    .first()
+    .evaluate((element) => getComputedStyle(element).animationName);
+  expect(animationName).toBe('none');
+});
+
 test('switches to English and persists the choice', async ({ page }) => {
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');

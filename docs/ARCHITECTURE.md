@@ -78,41 +78,44 @@ a state id and a particle count; it never sees settings or user data.
 
 ## 4. Module map
 
-| Path                                            | Responsibility                                                      |
-| ----------------------------------------------- | ------------------------------------------------------------------- |
-| `src/main.ts`                                   | Bootstrap, DOM mount, debug API registration                        |
-| `src/app/App.ts`                                | State ownership, actions, runtime lifecycle, context-loss handling  |
-| `src/app/debug.ts`                              | `window.__NOEL__` snapshot/actions for tests                        |
-| `src/contracts/`                                | Shared IDs, capabilities, settings, perf, particle and event types  |
-| `src/contracts/gestures.ts`                     | Hand frames, features, tracker status and one `GestureControl`      |
-| `src/config/app.ts`                             | App name, version, storage key, debug query flag                    |
-| `src/config/environments.ts`                    | Zod-validated environment presets, colours and cycling              |
-| `src/config/quality.ts`                         | Tier specs, labels, AUTO cap, recommendation, support checks        |
-| `src/config/settings.ts`                        | Zod schema, defaults, parse/serialize                               |
-| `src/config/vision.ts`                          | Capture profile, gesture thresholds, tier FPS and asset paths       |
-| `src/core/capabilities.ts`                      | One-shot WebGL2 and device probe                                    |
-| `src/core/settings-store.ts`                    | Persistence, subscriptions, resolved motion                         |
-| `src/features/camera/CameraManager.ts`          | Consent-gated stream lifecycle, error mapping and release           |
-| `src/features/gestures/FeatureExtractor.ts`     | Metric features, pinch/openness and per-hand filters                |
-| `src/features/gestures/GestureStateMachine.ts`  | Gesture mapping, hysteresis, two-hand shaping and neutral decay     |
-| `src/features/gestures/HandIdentity.ts`         | Stable local hand ids across reordering and brief occlusion         |
-| `src/features/gestures/OneEuroFilter.ts`        | Timestamp-based scalar and Vec3 smoothing                           |
-| `src/features/input/InputRouter.ts`             | Pointer/keyboard/touch arbitration and gesture lock/fade            |
-| `src/features/particles/ParticleEngine.ts`      | GPGPU simulation, morph director, render uniforms, disposal         |
-| `src/features/environments/EnvironmentMixer.ts` | Preset compilation and wall-clock crossfade into one frame          |
-| `src/features/particles/shaders.ts`             | GLSL3 simulation, blend, copy, reset and particle shaders           |
-| `src/features/particles/states.ts`              | Per-state palette, motion, point size, budget, opacity and wrap     |
-| `src/features/particles/targets.ts`             | Deterministic formations for the seven states                       |
-| `src/features/particles/TargetGenerator.ts`     | Worker request map, transferables, main-thread fallback             |
-| `src/features/particles/target-worker.ts`       | Module worker entry point                                           |
-| `src/features/vision/AssetValidator.ts`         | Same-origin HEAD checks and HTML-fallback rejection                 |
-| `src/features/vision/HandTracker.ts`            | Lazy MediaPipe landmarker, GPU→CPU fallback and frame loop          |
-| `src/i18n/`                                     | `vi` and `en` dictionaries, interpolation, number formatting        |
-| `src/render/Runtime.ts`                         | Renderer, resize, DPR cap, frame loop, perf sampling, context loss  |
-| `src/render/Backdrop.ts`                        | P0 shader quad and uniforms                                         |
-| `src/shared/`                                   | EventBus, FrameMonitor, math, seeded RNG, disposable registry       |
-| `src/ui/UI.ts`                                  | DOM shell, state rail, dialogs, settings, focus and toast behavior  |
-| `src/ui/styles.css`                             | Design system, stage scrim, responsive layout, reduced-motion rules |
+| Path                                            | Responsibility                                                         |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| `src/main.ts`                                   | Bootstrap, DOM mount, debug API registration                           |
+| `src/app/App.ts`                                | State ownership, actions, runtime lifecycle, context-loss handling     |
+| `src/app/debug.ts`                              | `window.__NOEL__` snapshot/actions for tests                           |
+| `src/contracts/`                                | Shared IDs, capabilities, settings, perf, particle and event types     |
+| `src/contracts/gestures.ts`                     | Hand frames, features, tracker status and one `GestureControl`         |
+| `src/config/app.ts`                             | App name, version, storage key, debug query flag                       |
+| `src/config/environments.ts`                    | Zod-validated environment presets, colours and cycling                 |
+| `src/config/quality.ts`                         | Tier specs, labels, AUTO cap, recommendation, support checks           |
+| `src/config/settings.ts`                        | Zod schema, defaults, parse/serialize                                  |
+| `src/config/vision.ts`                          | Capture profile, gesture thresholds, tier FPS and asset paths          |
+| `src/core/capabilities.ts`                      | One-shot WebGL2 and device probe                                       |
+| `src/core/settings-store.ts`                    | Persistence, subscriptions, resolved motion                            |
+| `src/features/camera/CameraManager.ts`          | Consent-gated stream lifecycle, error mapping and release              |
+| `src/features/gestures/FeatureExtractor.ts`     | Metric features, pinch/openness and per-hand filters                   |
+| `src/features/gestures/GestureStateMachine.ts`  | Gesture mapping, hysteresis, two-hand shaping and neutral decay        |
+| `src/features/gestures/HandIdentity.ts`         | Stable local hand ids across reordering and brief occlusion            |
+| `src/features/gestures/OneEuroFilter.ts`        | Timestamp-based scalar and Vec3 smoothing                              |
+| `src/features/input/InputRouter.ts`             | Pointer/keyboard/touch arbitration and gesture lock/fade               |
+| `src/features/particles/ParticleEngine.ts`      | GPGPU simulation, morph director, render uniforms, disposal            |
+| `src/features/environments/EnvironmentMixer.ts` | Preset compilation and wall-clock crossfade into one frame             |
+| `src/features/particles/shaders.ts`             | GLSL3 simulation, blend, copy, reset and particle shaders              |
+| `src/features/particles/states.ts`              | Per-state palette, motion, point size, budget, opacity and wrap        |
+| `src/features/particles/targets.ts`             | Deterministic formations for the seven states                          |
+| `src/features/particles/TargetGenerator.ts`     | Worker request map, transferables, main-thread fallback                |
+| `src/features/particles/target-worker.ts`       | Module worker entry point                                              |
+| `src/features/vision/AssetValidator.ts`         | Same-origin HEAD checks and HTML-fallback rejection                    |
+| `src/features/vision/HandTracker.ts`            | Lazy MediaPipe landmarker, GPU→CPU fallback and frame loop             |
+| `src/i18n/`                                     | `vi` and `en` dictionaries, interpolation, number formatting           |
+| `src/render/Runtime.ts`                         | Renderer, resize, DPR cap, frame loop, perf sampling, context loss     |
+| `src/render/Backdrop.ts`                        | P0 shader quad and uniforms                                            |
+| `src/shared/`                                   | EventBus, FrameMonitor, math, seeded RNG, disposable registry          |
+| `src/ui/UI.ts`                                  | DOM shell, state rail, dialogs, settings, focus and toast behavior     |
+| `src/ui/styles.css`                             | Design system, stage scrim, responsive layout, reduced-motion rules    |
+| `src/journey/JourneyStateMachine.ts`            | Narrative stages, gesture gates, warp timing and finale morph sequence |
+| `src/journey/JourneyOverlay.ts`                 | Accessible, localized journey card and world-anchor controls           |
+| `src/journey/journeyMessages.ts`                | Vietnamese-first world messages and finale copy                        |
 
 ## 5. Rendering pipeline (P2)
 
@@ -286,6 +289,26 @@ the parts that are still unmeasured.
 | ----- | ----------------------------------------------------------------- |
 | P3    | Gesture-driven forces and camera-facing orientation               |
 | P5    | Bloom chain, tone mapping, adaptive resolution, GPU timer queries |
+
+### 5.8 Narrative journey
+
+- The optional journey is an `App`-owned state machine: `SANDBOX` → `TREE_HUB`
+  → `GIFT_CONVERGE` → `PORTAL_WARP` → `WORLD_EXPLORE` →
+  `MESSAGE_REVEALED` → `GRAND_FINALE`.
+- `TREE_HUB` exposes four visible anchors and matching keyboard-accessible
+  buttons. A pinch inside an anchor selects its environment and morphs the
+  existing particle engine to `gift`; this does not request camera access.
+- An open hand or a two-hand pull starts a wall-clock 1.2 s portal. The same
+  step is available through the overlay button for pointer, touch and keyboard
+  users. Reduced motion removes the CSS transition but keeps the authored
+  journey timing.
+- Each environment has its own Vietnamese and English message. The finale
+  blends the four configured particle grades, cycles `tree` → `aurora` →
+  `explosion`, and enables the existing two-hand controls with extra gesture
+  emphasis. Reduced motion holds the finale formation rather than cycling it.
+- The journey overlay owns no renderer, camera, storage or network surface.
+  `App` applies typed journey commands to the existing `InputRouter`, gesture
+  state machine, settings/environment path and `Runtime`.
 
 ## 6. Quality model
 

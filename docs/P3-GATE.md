@@ -191,6 +191,28 @@ The tracker stops when the camera stops, when the page is hidden, on context
 loss and when reduced motion is enabled. The camera itself remains under the
 user's explicit stop control.
 
+### 5.1 Narrative journey integration
+
+The optional Journey mode reuses the P3 gesture and input path without
+requesting camera access. When the user explicitly enters the journey, a pinch
+near one of four tree anchors selects a world and morphs to `gift`; an open hand
+or two-hand pull begins the 1.2 s portal. Every step also has an accessible
+button for pointer, touch and keyboard use. The finale blends the four particle
+grades and cycles Tree, Aurora and Firework formations while enabling the
+existing two-hand conductor controls. Vietnamese is the default, with a
+matching English message for each world. See
+[`ARCHITECTURE.md`](ARCHITECTURE.md#58-narrative-journey),
+`tests/journey.spec.ts` and the journey browser flow in
+`tests/browser/app.spec.ts`.
+
+Local evidence (2026-12-04): `npm test` — 165 passed;
+`npm run test:browser` — 26 passed; typecheck, lint, integrity check and
+production build passed. Prettier passed for the changed feature files.
+`npm run verify` reaches `format:check` but is blocked by the pre-existing
+uncommitted `.github/ISSUE_TEMPLATE/bug_report.yml`, which currently begins
+with PowerShell commands and is not valid YAML/Prettier input. That file was
+left untouched; this does not close the separate real-camera P3 gate.
+
 ## 6. Known limitations
 
 - **No real-camera evidence yet.** The pinch enter/exit ratios, openness range
@@ -201,9 +223,9 @@ user's explicit stop control.
   adaptive FPS governor in P3.
 - **Two-hand shaping is bounded.** Scale is clamped to 0.65–1.5 and rotation to
   ±0.6 rad so the composition cannot be lost.
-- **Gestures do not switch states.** Pinch is a burst, push is a burst, and the
-  two-hand pose shapes the field. State and world changes stay on the rail,
-  keyboard and pointer.
+- **Journey gestures are mode-scoped.** Outside the explicitly selected
+  Journey mode, pinch and push remain particle effects; the journey never
+  starts the camera and can be completed without it.
 - **Edge cases.** After frames stop, the router holds the last control for
   120 ms, then fades over 200 ms; a hand that jumps further than 0.22
   normalized units gets a new id; low-confidence hands (< 0.45) are ignored.
