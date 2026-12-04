@@ -6,9 +6,27 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Consent-gated camera lifecycle: `CameraManager` with seven explicit states,
+  error mapping, a 640×480/30 fps profile and a single retry without
+  constraints.
+- `AssetValidator`: same-origin `HEAD` checks for the MediaPipe runtime and hand
+  model, including HTML-fallback detection for GitHub Pages.
+- Camera consent dialog and a persistent on-stage indicator with a stop control,
+  translated in Vietnamese and English.
+- Camera status, error and retry states in Settings; denying permission keeps
+  pointer, keyboard and touch input usable.
+- The stream stops on the stop control, tab hide, `pagehide` and WebGL context
+  loss; tracks and `srcObject` are always released.
+- `__NOEL__.camera()` debug snapshot and 16 unit tests for the lifecycle plus 7
+  browser journeys with a fake camera device.
+- The integrity check now scans all of `src/` and allows `getUserMedia()` and
+  `fetch()` only inside their gated modules.
+
 ### Planned
 
-- P3: two-hand gesture input with explicit camera consent.
+- P3: two-hand gesture inference, filtering and the gesture state machine.
 
 ## [0.3.0] — 2026-12-02
 
