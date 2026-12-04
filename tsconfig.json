@@ -29,6 +29,7 @@
   "include": [
     "src",
     "tests/unit",
+    "tests/journey.spec.ts",
     "tests/browser",
     "tests/fixtures",
     "vite.config.ts",

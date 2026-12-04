@@ -8,6 +8,16 @@ All notable changes to NOËL are documented here. The format follows
 
 ### Added
 
+- An optional Journey mode: pinch one of four world anchors, draw particles
+  toward the selected point, shape the gift, cross a 1.2 s camera-and-particle
+  warp, reveal a localized message through interaction and enter a four-second
+  Tree → Aurora → Firework finale.
+- A bilingual liquid-glass Journey overlay with keyboard-accessible world
+  selection, staggered typography, magnetic calls to action, reduced-motion
+  support, a blended four-world finale grade and dual-hand conductor emphasis.
+  The journey works without enabling the camera.
+- Journey state-machine tests and an axe-checked browser flow for the message
+  card, finale, locale switch and return to Sandbox.
 - Consent-gated camera lifecycle: `CameraManager` with seven explicit states,
   error mapping, a 640×480/30 fps profile and a single retry without
   constraints.

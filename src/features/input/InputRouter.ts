@@ -1,4 +1,4 @@
-import type { GestureControl, GestureSource } from '@/contracts';
+import type { GestureControl, GestureEffector, GestureSource } from '@/contracts';
 import { NEUTRAL_GESTURE_CONTROL } from '@/contracts';
 import { VISION_LIMITS } from '@/config/vision';
 import { clamp, damp } from '@/shared/math';
@@ -21,6 +21,7 @@ interface MutableControl {
   scale: number;
   rotation: number;
   confidence: number;
+  effectors: readonly GestureEffector[];
 }
 
 const neutralControl = (): MutableControl => ({
@@ -32,6 +33,7 @@ const neutralControl = (): MutableControl => ({
   scale: 1,
   rotation: 0,
   confidence: 0,
+  effectors: [],
 });
 
 /**
@@ -89,6 +91,7 @@ export class InputRouter implements Disposable {
     this.gesture.scale = control.scale;
     this.gesture.rotation = control.rotation;
     this.gesture.confidence = control.confidence;
+    this.gesture.effectors = control.effectors ?? [];
     this.gestureAt = nowMs;
   }
 
@@ -128,7 +131,8 @@ export class InputRouter implements Disposable {
       this.gesture.strength > 0.005 ||
       this.gesture.burst > 0.005 ||
       Math.abs(this.gesture.scale - 1) > 0.005 ||
-      Math.abs(this.gesture.rotation) > 0.005;
+      Math.abs(this.gesture.rotation) > 0.005 ||
+      this.gesture.effectors.some((effector) => effector.strength > 0.005);
 
     if (locked) {
       return this.emit(this.pointerControl(this.pointerStrength, this.lockSource));
@@ -144,6 +148,7 @@ export class InputRouter implements Disposable {
         rotation: this.gesture.rotation,
         confidence: this.gesture.confidence,
         source: 'gesture',
+        effectors: this.gesture.effectors,
       });
     }
 
@@ -258,12 +263,16 @@ export class InputRouter implements Disposable {
     this.gesture.burst *= decay;
     this.gesture.scale += (1 - this.gesture.scale) * (1 - decay);
     this.gesture.rotation *= decay;
+    this.gesture.effectors = this.gesture.effectors
+      .map((effector) => ({ ...effector, strength: effector.strength * decay }))
+      .filter((effector) => effector.strength >= 0.01);
 
     if (
       this.gesture.strength < 0.01 &&
       this.gesture.burst < 0.01 &&
       Math.abs(this.gesture.scale - 1) < 0.01 &&
-      Math.abs(this.gesture.rotation) < 0.01
+      Math.abs(this.gesture.rotation) < 0.01 &&
+      this.gesture.effectors.length === 0
     ) {
       this.clearGesture();
     }
@@ -276,6 +285,7 @@ export class InputRouter implements Disposable {
     this.gesture.scale = 1;
     this.gesture.rotation = 0;
     this.gesture.confidence = 0;
+    this.gesture.effectors = [];
     this.gestureAt = Number.NEGATIVE_INFINITY;
   }
 

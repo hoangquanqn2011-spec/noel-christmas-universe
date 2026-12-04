@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type {
   Capabilities,
+  GestureEffector,
   ParticleEngineSnapshot,
   ParticleStateId,
   ParticleTargetType,
@@ -69,6 +70,16 @@ export class ParticleEngine implements Disposable {
     uTurbulence: { value: 0 },
     uPointer: { value: new THREE.Vector2() },
     uPointerStrength: { value: 0 },
+    uAnchor: { value: new THREE.Vector2() },
+    uAnchorStrength: { value: 0 },
+    uAnchorSwirl: { value: 0 },
+    uPortalWarp: { value: 0 },
+    uHandA: { value: new THREE.Vector2() },
+    uHandStrengthA: { value: 0 },
+    uHandModeA: { value: 1 },
+    uHandB: { value: new THREE.Vector2() },
+    uHandStrengthB: { value: 0 },
+    uHandModeB: { value: 1 },
     uBurst: { value: 0 },
     uScale: { value: 1 },
     uRotationCos: { value: 1 },
@@ -326,6 +337,7 @@ export class ParticleEngine implements Disposable {
     burst = 0,
     scale = 1,
     rotation = 0,
+    effectors: readonly GestureEffector[] = [],
   ): void {
     if (this.disposed || !this.supported || !this.ready) return;
 
@@ -380,6 +392,10 @@ export class ParticleEngine implements Disposable {
     this.velocityUniforms.uTurbulence.value = motion.turbulence;
     this.velocityUniforms.uPointer.value.copy(pointer);
     this.velocityUniforms.uPointerStrength.value = 1.15 * clamp(pointerStrength, 0, 1);
+    const firstEffector = effectors[0];
+    const secondEffector = effectors[1];
+    this.setHandEffector('A', firstEffector);
+    this.setHandEffector('B', secondEffector);
     this.velocityUniforms.uBurst.value = clamp(burst, 0, 1);
     this.velocityUniforms.uScale.value = clamp(scale, 0.5, 1.8);
     const clampedRotation = clamp(rotation, -1, 1);
@@ -407,6 +423,21 @@ export class ParticleEngine implements Disposable {
     this.velocityWrite = velocityWrite;
 
     this.updateRenderUniforms(elapsed);
+  }
+
+  setJourneyEffects(
+    anchor: { readonly x: number; readonly y: number } | null,
+    anchorStrength: number,
+    anchorSwirl: number,
+    portalWarp: number,
+  ): void {
+    const uniforms = this.velocityUniforms;
+    if (anchor) {
+      uniforms.uAnchor.value.set((anchor.x * 2 - 1) * this.viewAspect, -(anchor.y * 2 - 1));
+    }
+    uniforms.uAnchorStrength.value = clamp(anchorStrength, 0, 1);
+    uniforms.uAnchorSwirl.value = clamp(anchorSwirl, 0, 1);
+    uniforms.uPortalWarp.value = clamp(portalWarp, 0, 1);
   }
 
   snapshot(): ParticleEngineSnapshot {
@@ -693,5 +724,21 @@ export class ParticleEngine implements Disposable {
     this.renderUniforms.uColorA.value.copy(this.colorA);
     this.renderUniforms.uColorB.value.copy(this.colorB);
     this.renderUniforms.uColorC.value.copy(this.colorC);
+  }
+
+  private setHandEffector(hand: 'A' | 'B', effector: GestureEffector | undefined): void {
+    const uniforms = this.velocityUniforms;
+    const position = hand === 'A' ? uniforms.uHandA.value : uniforms.uHandB.value;
+    const strength = hand === 'A' ? uniforms.uHandStrengthA : uniforms.uHandStrengthB;
+    const mode = hand === 'A' ? uniforms.uHandModeA : uniforms.uHandModeB;
+
+    if (!effector) {
+      strength.value = 0;
+      return;
+    }
+
+    position.set((effector.pointer.x * 2 - 1) * this.viewAspect, -(effector.pointer.y * 2 - 1));
+    strength.value = clamp(effector.strength * 3, 0, 3);
+    mode.value = effector.mode === 'attract' ? 1 : -1;
   }
 }
