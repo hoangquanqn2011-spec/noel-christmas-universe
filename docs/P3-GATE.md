@@ -1,9 +1,9 @@
 # P3 gate — camera, two-hand gestures and input fallback
 
 Status: **in review** — the consent-gated camera lifecycle is PR #16; the
-gesture pipeline, benchmark and this document are PR #17, stacked on #16. The
-gate stays open until real-camera evidence is recorded and both PRs are merged
-with green CI.
+gesture pipeline, benchmark and this document are PR #17, stacked on #16. Both
+PRs are green in CI as of 2026-12-04. The gate stays open until real-camera
+evidence is recorded and both PRs are merged.
 Version: `0.3.0` + P3 (unreleased) · Date: 2026-12-04
 
 P3 adds the only sensor in NOËL. It owns consent, camera capture, local
@@ -193,7 +193,7 @@ particle engine, the environments or stored settings.
 | -------------- | ---------- | ---------- | ----------------------------------------------- |
 | Implementation | Hoang Quan | 2026-12-04 | ✅ local                                        |
 | Verification   | Local      | 2026-12-04 | ✅ `verify` + browser + gesture benchmark       |
-| Verification   | CI         | —          | ⏳ pending                                      |
+| Verification   | CI         | 2026-12-04 | ✅ PR #16 and #17 green                         |
 | Merge          | Human      | —          | ⏳ required                                     |
 | Real camera    | —          | —          | ⏳ needs a physical webcam and measured capture |
 
