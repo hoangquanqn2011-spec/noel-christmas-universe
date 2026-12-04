@@ -50,8 +50,10 @@ export const en: Record<TranslationKey, string> = {
   'state.hint': 'Choose a state · keys 1–7',
   'state.rail': 'Seven particle states',
   'journey.modeRail': 'Experience mode',
-  'journey.modeStart': 'Journey',
+  'journey.modeStart': 'Start journey',
   'journey.modeSandbox': 'Free play (Sandbox)',
+  'journey.progress': '{count}/4 worlds',
+  'journey.progressLabel': '{count} of 4 worlds explored',
 
   'topbar.settings': 'Settings',
   'topbar.language': 'Change language',

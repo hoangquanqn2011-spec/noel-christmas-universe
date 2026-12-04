@@ -8,12 +8,14 @@ All notable changes to NOËL are documented here. The format follows
 
 ### Added
 
-- An optional seven-stage Journey mode: pinch one of four world anchors, shape
-  the gift, cross a 1.2 s portal, reveal a localized message and enter a
-  finale with a repeating Tree → Aurora → Firework morph sequence.
+- An optional Journey mode: pinch one of four world anchors, draw particles
+  toward the selected point, shape the gift, cross a 1.2 s camera-and-particle
+  warp, reveal a localized message through interaction and enter a four-second
+  Tree → Aurora → Firework finale.
 - A bilingual liquid-glass Journey overlay with keyboard-accessible world
-  selection, reduced-motion styling, a four-world finale particle grade and
-  two-hand conductor emphasis. The journey works without enabling the camera.
+  selection, staggered typography, magnetic calls to action, reduced-motion
+  support, a blended four-world finale grade and dual-hand conductor emphasis.
+  The journey works without enabling the camera.
 - Journey state-machine tests and an axe-checked browser flow for the message
   card, finale, locale switch and return to Sandbox.
 - Consent-gated camera lifecycle: `CameraManager` with seven explicit states,

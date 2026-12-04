@@ -23,6 +23,16 @@ const velocityFragmentShader = /* glsl */ `
   uniform float uTurbulence;
   uniform vec2 uPointer;
   uniform float uPointerStrength;
+  uniform vec2 uAnchor;
+  uniform float uAnchorStrength;
+  uniform float uAnchorSwirl;
+  uniform float uPortalWarp;
+  uniform vec2 uHandA;
+  uniform float uHandStrengthA;
+  uniform float uHandModeA;
+  uniform vec2 uHandB;
+  uniform float uHandStrengthB;
+  uniform float uHandModeB;
   uniform float uBurst;
   uniform float uScale;
   uniform float uRotationCos;
@@ -67,6 +77,26 @@ const velocityFragmentShader = /* glsl */ `
     float pointerDistance = length(away);
     float influence = exp(-pointerDistance * pointerDistance * 7.0) * uPointerStrength;
     acceleration.xy += normalize(away + vec2(0.0001)) * influence;
+
+    vec2 anchorDelta = uAnchor - position.xy;
+    float anchorDistance = length(anchorDelta);
+    float anchorInfluence = exp(-anchorDistance * anchorDistance * 5.0) * uAnchorStrength;
+    vec2 anchorDirection = normalize(anchorDelta + vec2(0.0001));
+    acceleration.xy += anchorDirection * anchorInfluence * 2.8;
+    acceleration.xy += vec2(-anchorDirection.y, anchorDirection.x)
+      * anchorInfluence * uAnchorSwirl * 3.2;
+
+    vec2 handAwayA = position.xy - uHandA;
+    float handInfluenceA = exp(-dot(handAwayA, handAwayA) * 5.5) * uHandStrengthA;
+    acceleration.xy -= normalize(handAwayA + vec2(0.0001)) * handInfluenceA * uHandModeA;
+
+    vec2 handAwayB = position.xy - uHandB;
+    float handInfluenceB = exp(-dot(handAwayB, handAwayB) * 5.5) * uHandStrengthB;
+    acceleration.xy -= normalize(handAwayB + vec2(0.0001)) * handInfluenceB * uHandModeB;
+
+    vec2 portalDirection = normalize(-position.xy + vec2(0.0001));
+    acceleration.xy += portalDirection * uPortalWarp * 3.4;
+    acceleration.z += uPortalWarp * 2.6;
 
     // A pinch fires one expanding ring around the palm. It is deliberately
     // short and local: a burst should read as a breath, not an explosion.

@@ -124,17 +124,19 @@ requestAnimationFrame
   ├─ delta clamp (≤ 50 ms)
   ├─ FrameMonitor.add(frameMs)
   ├─ InputRouter.sample(now) → GestureControl
-  ├─ pointer map [0,1] → [-1,1], strength/burst/scale/rotation clamp
+  ├─ JourneyStateMachine.tick(now) + gesture/pointer progress
+  ├─ pointer map [0,1] → [-1,1], journey and conductor forces
   ├─ EnvironmentMixer.update() → interpolated preset frame
   ├─ Backdrop.applyEnvironment(frame) + ParticleEngine.setEnvironmentGrade(frame)
   ├─ Backdrop uniforms: uTime, uPointer, uResolution, uMotion
-  ├─ ParticleEngine.update(delta, elapsed, pointer, strength, burst, scale, rotation)
+  ├─ ParticleEngine.update(delta, elapsed, pointer, strength, burst, scale, rotation, journey)
   │    ├─ optional blend pass (only while morphing)
-  │    ├─ velocity pass  → velocityWrite (ping-pong)
+  │    ├─ velocity pass  → velocityWrite (ping-pong; anchor, portal and conductor forces)
   │    └─ position pass  → positionWrite (ping-pong)
-  ├─ renderer.render(scene, orthographic camera)
+  ├─ renderer.render(scene, perspective camera)
   │    ├─ backdrop quad
-  │    └─ Points (one instanced draw, gl_InstanceID → texelFetch)
+  │    ├─ Points (one instanced draw, gl_InstanceID → texelFetch)
+  │    └─ journey anchors (instanced glow orbs; FOV warp during portal)
   └─ every 0.5 s → PerfSample → UI HUD
 ```
 
@@ -293,22 +295,28 @@ the parts that are still unmeasured.
 ### 5.8 Narrative journey
 
 - The optional journey is an `App`-owned state machine: `SANDBOX` → `TREE_HUB`
-  → `GIFT_CONVERGE` → `PORTAL_WARP` → `WORLD_EXPLORE` →
-  `MESSAGE_REVEALED` → `GRAND_FINALE`.
+  → `ANCHOR_CONVERGE` → `GIFT_CONVERGE` → `PORTAL_WARP` →
+  `WORLD_EXPLORE` → `MESSAGE_REVEALED` → `GRAND_FINALE`.
 - `TREE_HUB` exposes four visible anchors and matching keyboard-accessible
-  buttons. A pinch inside an anchor selects its environment and morphs the
-  existing particle engine to `gift`; this does not request camera access.
-- An open hand or a two-hand pull starts a wall-clock 1.2 s portal. The same
-  step is available through the overlay button for pointer, touch and keyboard
-  users. Reduced motion removes the CSS transition but keeps the authored
-  journey timing.
+  buttons. A pinch inside an anchor selects its environment; particles swirl
+  toward the anchor for 620 ms before morphing the existing engine to `gift`.
+  This does not request camera access. The state and environment rails are
+  hidden during the journey; its compact footer retains mode and camera
+  controls.
+- An open hand or a two-hand pull starts a wall-clock 1.2 s portal. The
+  perspective camera animates from 45° to 105° and back while particle thrust
+  increases. The step is also available through an overlay button for pointer,
+  touch and keyboard users. Reduced motion skips timed transitions.
 - Each environment has its own Vietnamese and English message. The finale
-  blends the four configured particle grades, cycles `tree` → `aurora` →
-  `explosion`, and enables the existing two-hand controls with extra gesture
-  emphasis. Reduced motion holds the finale formation rather than cycling it.
+  blends the four configured particle grades, transitions `tree` → `aurora` →
+  `explosion` over four seconds, and enables the existing two-hand controls
+  with triple gesture-force emphasis. The message card sharpens as a hand stirs
+  particles or the pointer moves through its center; a focus button provides a
+  keyboard alternative. Reduced motion skips the finale sequence.
 - The journey overlay owns no renderer, camera, storage or network surface.
   `App` applies typed journey commands to the existing `InputRouter`, gesture
-  state machine, settings/environment path and `Runtime`.
+  state machine, settings/environment path and `Runtime`. Journey mode and
+  sandbox use the existing renderer and particle targets.
 
 ## 6. Quality model
 

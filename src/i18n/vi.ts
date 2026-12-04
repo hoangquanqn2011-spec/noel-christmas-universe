@@ -49,8 +49,10 @@ export const vi = {
   'state.hint': 'Chọn một trạng thái · phím 1–7',
   'state.rail': 'Bảy trạng thái hạt',
   'journey.modeRail': 'Chế độ trải nghiệm',
-  'journey.modeStart': 'Hành trình',
+  'journey.modeStart': 'Bắt đầu Hành trình',
   'journey.modeSandbox': 'Tự do (Sandbox)',
+  'journey.progress': '{count}/4 thế giới',
+  'journey.progressLabel': 'Đã khám phá {count} trên 4 thế giới',
 
   'topbar.settings': 'Cài đặt',
   'topbar.language': 'Đổi ngôn ngữ',

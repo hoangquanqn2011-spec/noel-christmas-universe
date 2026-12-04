@@ -45,6 +45,7 @@ export interface UIState {
   readonly particleState: ParticleStateId;
   readonly environment: EnvironmentId;
   readonly journeyMode: boolean;
+  readonly journeyProgress: number;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
 }
@@ -178,8 +179,8 @@ export class UI {
   private readonly environmentRail: HTMLElement;
   private readonly environmentGroup: HTMLElement;
   private readonly environmentButtons: HTMLButtonElement[];
-  private readonly journeyModeRail: HTMLElement;
   private readonly journeyModeButton: HTMLButtonElement;
+  private readonly journeyProgressLabel: HTMLElement;
   private readonly statusText: HTMLElement;
   private readonly statusDot: HTMLElement;
   private readonly intro: HTMLElement;
@@ -205,6 +206,7 @@ export class UI {
   private readonly fallbackSettings: HTMLButtonElement;
   private readonly cameraState: HTMLElement;
   private readonly cameraToggle: HTMLButtonElement;
+  private readonly stageCameraToggle: HTMLButtonElement;
   private readonly cameraDialog: HTMLDialogElement;
   private readonly cameraDialogError: HTMLElement;
   private readonly cameraAllow: HTMLButtonElement;
@@ -271,10 +273,6 @@ export class UI {
             <p class="environment-hint" data-i18n="environment.hint"></p>
           </nav>
 
-          <nav class="journey-mode-rail" data-ui="journey-mode-rail" aria-label="">
-            <button class="journey-mode-button" type="button" data-action="journey-mode" aria-pressed="false"></button>
-          </nav>
-
           <nav class="state-rail" data-ui="state-rail" aria-label="">
             <div class="state-rail-track" data-state-group role="group" aria-label="">
               ${PARTICLE_STATE_IDS.map(
@@ -295,9 +293,9 @@ export class UI {
               <span data-status-text></span>
             </div>
             <div class="stage-meta">
-              <span>P2</span>
-              <span aria-hidden="true">·</span>
-              <span>v${APP_VERSION}</span>
+              <span class="journey-progress-label" data-stage-journey-progress hidden></span>
+              <button class="journey-mode-button" type="button" data-action="journey-mode" aria-pressed="false"></button>
+              <button class="stage-camera-button" type="button" data-action="stage-camera-toggle" aria-pressed="false"></button>
             </div>
           </footer>
         </main>
@@ -501,10 +499,13 @@ export class UI {
     this.environmentButtons = Array.from(
       this.root.querySelectorAll<HTMLButtonElement>('[data-world]'),
     );
-    this.journeyModeRail = requireElement<HTMLElement>(this.root, '[data-ui="journey-mode-rail"]');
     this.journeyModeButton = requireElement<HTMLButtonElement>(
-      this.journeyModeRail,
+      this.root,
       '[data-action="journey-mode"]',
+    );
+    this.journeyProgressLabel = requireElement<HTMLElement>(
+      this.root,
+      '[data-stage-journey-progress]',
     );
     this.statusText = requireElement<HTMLElement>(this.root, '[data-status-text]');
     this.statusDot = requireElement<HTMLElement>(this.root, '[data-status-dot]');
@@ -566,6 +567,10 @@ export class UI {
       this.root,
       '[data-action="camera-toggle"]',
     );
+    this.stageCameraToggle = requireElement<HTMLButtonElement>(
+      this.root,
+      '[data-action="stage-camera-toggle"]',
+    );
     this.cameraDialog = requireElement<HTMLDialogElement>(this.root, '[data-ui="camera-consent"]');
     this.cameraDialogError = requireElement<HTMLElement>(this.cameraDialog, '[data-camera-error]');
     this.cameraAllow = requireElement<HTMLButtonElement>(
@@ -588,6 +593,7 @@ export class UI {
     this.themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
     this.bindEvents();
+    this.bindMagneticMotion(this.journeyModeButton);
     this.applyTranslations();
     this.renderQualityOptions();
     this.syncControls();
@@ -708,7 +714,8 @@ export class UI {
   }
 
   setPerfVisible(visible: boolean): void {
-    this.perfHud.hidden = !visible || !this.state.capabilities.webgl2 || this.introVisible;
+    this.perfHud.hidden =
+      !visible || !this.state.capabilities.webgl2 || this.introVisible || this.state.journeyMode;
   }
 
   setPerf(sample: PerfSample, quality: QualitySnapshot, dpr: number): void {
@@ -814,6 +821,7 @@ export class UI {
     });
     this.settingsButton.addEventListener('click', () => this.openSettings(this.settingsButton));
     this.journeyModeButton.addEventListener('click', () => this.actions.onJourneyModeToggle());
+    this.stageCameraToggle.addEventListener('click', () => this.actions.onCameraToggle());
     this.settingsClose.addEventListener('click', () => this.closeSettings());
     this.fallbackSettings.addEventListener('click', () => this.openSettings(this.fallbackSettings));
     this.cameraToggle.addEventListener('click', () => this.actions.onCameraToggle());
@@ -871,6 +879,26 @@ export class UI {
     this.cameraDialog.addEventListener('close', this.handleCameraDialogClose);
     this.cameraDialog.addEventListener('click', this.handleCameraBackdropClick);
     document.addEventListener('keydown', this.handleDocumentKeydown);
+  }
+
+  private bindMagneticMotion(button: HTMLButtonElement): void {
+    button.addEventListener('pointermove', (event) => {
+      if (
+        event.pointerType === 'touch' ||
+        document.documentElement.classList.contains('is-reduced-motion')
+      ) {
+        return;
+      }
+      const bounds = button.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+      button.style.setProperty('--magnet-x', `${Math.max(-1, Math.min(1, x)) * 6}px`);
+      button.style.setProperty('--magnet-y', `${Math.max(-1, Math.min(1, y)) * 4}px`);
+    });
+    button.addEventListener('pointerleave', () => {
+      button.style.removeProperty('--magnet-x');
+      button.style.removeProperty('--magnet-y');
+    });
   }
 
   private readonly handleSettingsClose = (): void => {
@@ -1003,6 +1031,10 @@ export class UI {
     this.cameraToggle.textContent = t(locale, toggleKey);
     this.cameraToggle.disabled = busy;
     this.cameraToggle.dataset.status = camera.status;
+    this.stageCameraToggle.textContent = t(locale, toggleKey);
+    this.stageCameraToggle.disabled = busy;
+    this.stageCameraToggle.dataset.status = camera.status;
+    this.stageCameraToggle.setAttribute('aria-pressed', String(camera.status === 'active'));
 
     this.cameraIndicator.hidden = camera.status !== 'active';
     this.cameraIndicator.dataset.tracking = this.state.gesture.hands > 0 ? 'true' : 'false';
@@ -1077,13 +1109,28 @@ export class UI {
   }
 
   private syncJourneyMode(): void {
-    const { locale, journeyMode } = this.state;
-    this.journeyModeRail.setAttribute('aria-label', t(locale, 'journey.modeRail'));
+    const { locale, journeyMode, journeyProgress } = this.state;
+    this.shell.dataset.journey = String(journeyMode);
+    this.stage.dataset.journey = String(journeyMode);
     this.journeyModeButton.textContent = t(
       locale,
       journeyMode ? 'journey.modeSandbox' : 'journey.modeStart',
     );
+    this.journeyModeButton.setAttribute(
+      'aria-label',
+      t(locale, journeyMode ? 'journey.modeSandbox' : 'journey.modeStart'),
+    );
     this.journeyModeButton.setAttribute('aria-pressed', String(journeyMode));
+    this.journeyProgressLabel.hidden = !journeyMode;
+    this.journeyProgressLabel.textContent = t(locale, 'journey.progress', {
+      count: formatNumber(locale, journeyProgress),
+    });
+    this.journeyProgressLabel.setAttribute(
+      'aria-label',
+      t(locale, 'journey.progressLabel', { count: journeyProgress }),
+    );
+    this.stateRail.hidden = journeyMode;
+    this.environmentRail.hidden = journeyMode;
 
     for (const button of this.stateButtons) {
       button.disabled = journeyMode;

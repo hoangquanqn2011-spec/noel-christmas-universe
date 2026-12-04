@@ -166,12 +166,12 @@ numbers, not tracking accuracy or gesture latency; see criterion 15.
 
 ## 4. Tests
 
-| Layer     | Command                | Coverage                                                                                                               |
-| --------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Unit      | `npm run test`         | 18 files / 160 tests, including 56 new vision, filter, gesture and router tests                                        |
-| Browser   | `npm run test:browser` | 24 journeys, including camera consent/stop, synthetic gesture injection, two-hand shaping and tracker-failure fallback |
-| Integrity | `npm run check`        | required files, version, i18n parity, privacy surface, lazy MediaPipe import and gesture benchmark evidence            |
-| Build     | `npm run build`        | production bundle                                                                                                      |
+| Layer     | Command                | Coverage                                                                                                    |
+| --------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Unit      | `npm run test`         | 19 files / 167 tests, including Journey, vision, filter, gesture and router coverage                        |
+| Browser   | `npm run test:browser` | 27 journeys, including camera consent/stop, Journey, synthetic gestures and tracker-failure fallback        |
+| Integrity | `npm run check`        | required files, version, i18n parity, privacy surface, lazy MediaPipe import and gesture benchmark evidence |
+| Build     | `npm run build`        | production bundle                                                                                           |
 
 The browser suite runs Chrome locally and Chromium in CI. CI has no GPU, so it
 uses one software-WebGL worker and a 120 s per-test budget; local runs use two
@@ -195,23 +195,34 @@ user's explicit stop control.
 
 The optional Journey mode reuses the P3 gesture and input path without
 requesting camera access. When the user explicitly enters the journey, a pinch
-near one of four tree anchors selects a world and morphs to `gift`; an open hand
-or two-hand pull begins the 1.2 s portal. Every step also has an accessible
-button for pointer, touch and keyboard use. The finale blends the four particle
-grades and cycles Tree, Aurora and Firework formations while enabling the
-existing two-hand conductor controls. Vietnamese is the default, with a
-matching English message for each world. See
+near one of four tree anchors selects a world and draws particles toward it
+before the `gift` morph; an open hand or two-hand pull begins the 1.2 s portal
+with a perspective FOV warp. Every step also has an accessible button for
+pointer, touch and keyboard use. Message clarity responds to pointer motion
+near the card center or gesture activity; the finale blends the four particle
+grades and transitions Tree, Aurora and Firework formations over four seconds
+while enabling both conductor effectors. Vietnamese is the default, with a
+matching English message for each world. Reduced motion skips the timed
+transitions. See
 [`ARCHITECTURE.md`](ARCHITECTURE.md#58-narrative-journey),
 `tests/journey.spec.ts` and the journey browser flow in
 `tests/browser/app.spec.ts`.
 
-Local evidence (2026-12-04): `npm test` — 165 passed;
-`npm run test:browser` — 26 passed; typecheck, lint, integrity check and
-production build passed. Prettier passed for the changed feature files.
-`npm run verify` reaches `format:check` but is blocked by the pre-existing
-uncommitted `.github/ISSUE_TEMPLATE/bug_report.yml`, which currently begins
-with PowerShell commands and is not valid YAML/Prettier input. That file was
-left untouched; this does not close the separate real-camera P3 gate.
+Local evidence (2026-12-04): `npm run verify` passed (typecheck, lint,
+format-check, 167 unit tests, 14 integrity checks and production build);
+`npm run test:browser` passed (27 journeys, including axe checks).
+
+Journey render-cost comparison used
+`npm run benchmark:particles -- --tiers=high,ultra,cinematic --states=tree,aurora,explosion --sample-ms=4000 --settle-ms=1200`
+before and after the integration on Windows 11 Home, Intel Core i7-13650HX,
+NVIDIA RTX 5060 Laptop GPU, Chrome 158.0.8127.89 headless, 1440 × 900 at DPR 1.
+Across the nine tier/state combinations, rAF p50 stayed at 16.7 ms. The rAF p95 ranges were 16.8–16.9 ms before and
+16.8–17.0 ms after; the maximum observed p99 was 17.3 ms before and 17.9 ms
+after. GPU resource counts remained stable at 7 textures, 8 programs and 3
+geometries. This is a
+single-machine render-cadence comparison, not a 60 FPS guarantee or a
+performance claim for the 2,097,152-particle tier on other hardware. The
+original P1 benchmark evidence was restored after the comparison.
 
 ## 6. Known limitations
 

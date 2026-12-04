@@ -603,6 +603,15 @@ a {
   justify-content: space-between;
   gap: 1rem;
   padding: 0 clamp(18px, 4vw, 52px) clamp(18px, 3vw, 30px);
+  pointer-events: auto;
+}
+
+.app-shell[data-journey='true'] .stage-caption {
+  display: none;
+}
+
+.app-shell[data-journey='true'] .stage-footer {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
 
 .status-pill {
@@ -636,11 +645,68 @@ a {
 .stage-meta {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  justify-content: flex-end;
+  gap: clamp(0.35rem, 1.1vw, 0.9rem);
   color: var(--text-faint);
   font-size: 0.6rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+}
+
+.journey-progress-label {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.journey-mode-button,
+.stage-camera-button {
+  min-height: 40px;
+  padding: 0.58rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+  border-radius: 999px;
+  background: rgba(5, 7, 11, 0.66);
+  color: var(--gold-bright);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  cursor: pointer;
+  backdrop-filter: blur(16px);
+  transform: translate(var(--magnet-x, 0), var(--magnet-y, 0)) scale(1);
+  transition:
+    border-color 240ms var(--ease),
+    background 240ms var(--ease),
+    box-shadow 300ms var(--ease),
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.journey-mode-button:hover,
+.stage-camera-button:hover {
+  border-color: var(--gold-bright);
+  background: color-mix(in srgb, var(--gold) 16%, rgba(5, 7, 11, 0.75));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--gold) 16%, transparent);
+}
+
+.journey-mode-button:active,
+.stage-camera-button:active {
+  transform: translate(var(--magnet-x, 0), var(--magnet-y, 0)) scale(0.96);
+}
+
+.journey-mode-button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--gold) 18%, #080a10);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold-bright) 20%, transparent);
+}
+
+.stage-camera-button[data-status='active'] {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  color: var(--danger);
+}
+
+.stage-camera-button:disabled {
+  opacity: 0.58;
+  cursor: wait;
 }
 
 /* --------------------------------------------------------------------------
@@ -1141,6 +1207,10 @@ a {
   letter-spacing: 0.02em;
 }
 
+.app-shell[data-journey='true'] .stage-footer {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
 .setting-warning {
   margin: 0.6rem 0 0;
   padding: 0.62rem 0.75rem;
@@ -1589,10 +1659,33 @@ a {
   }
 
   .stage-footer {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0 18px 18px;
+    align-items: center;
+    flex-direction: row;
+    gap: 0.45rem;
+    padding: 0 12px 12px;
+  }
+
+  .status-pill {
+    gap: 0.35rem;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.52rem;
+  }
+
+  .stage-meta {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .journey-mode-button,
+  .stage-camera-button {
+    min-height: 36px;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.02em;
+  }
+
+  .journey-progress-label {
+    font-size: 0.55rem;
   }
 
   .perf-hud {
@@ -1802,6 +1895,10 @@ a {
   pointer-events: auto;
 }
 
+.app-shell[data-journey='true'] .camera-indicator {
+  bottom: 76px;
+}
+
 .camera-indicator[hidden] {
   display: none;
 }
@@ -1824,6 +1921,11 @@ a {
 .camera-tracking {
   color: var(--gold);
   font-size: 0.55rem;
+}
+
+.app-shell[data-journey='true'] .camera-indicator {
+  right: 12px;
+  bottom: 68px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }

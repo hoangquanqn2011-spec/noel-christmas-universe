@@ -58,7 +58,11 @@ describe('InputRouter', () => {
   it('passes a fresh gesture through with every channel intact', () => {
     const now = 0;
     const router = new InputRouter({ target: null, now: () => now });
-    router.setGesture(gesture(), now);
+    const effectors = [
+      { pointer: { x: 0.7, y: 0.4 }, strength: 0.8, mode: 'attract' as const },
+      { pointer: { x: 0.2, y: 0.6 }, strength: 0.6, mode: 'repel' as const },
+    ];
+    router.setGesture(gesture({ effectors }), now);
 
     const control = router.sample(now);
     expect(control.source).toBe('gesture');
@@ -68,6 +72,7 @@ describe('InputRouter', () => {
     expect(control.burst).toBe(1);
     expect(control.scale).toBe(1.2);
     expect(control.rotation).toBe(0.1);
+    expect(control.effectors).toEqual(effectors);
 
     router.dispose();
   });

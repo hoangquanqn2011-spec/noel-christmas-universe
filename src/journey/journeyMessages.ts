@@ -64,11 +64,17 @@ export const JOURNEY_COPY = {
     regionLabel: 'Hành trình ánh sáng',
     portalProgress: 'Tiến trình dịch chuyển',
     anchorLabel: 'Bốn điểm neo',
+    anchorSelect: 'Chạm để chọn thế giới',
     stages: {
       TREE_HUB: {
         eyebrow: 'ĐIỂM KHỞI HÀNH',
         title: 'Bốn thế giới đang chờ',
         body: 'Chạm một điểm neo hoặc đưa tay đến gần rồi pinch để chọn một thế giới.',
+      },
+      ANCHOR_CONVERGE: {
+        eyebrow: 'ÁNH SÁNG ĐANG HỘI TỤ',
+        title: 'Một điểm sáng đang gọi bạn',
+        body: 'Những hạt sáng xoáy về điểm chạm, nơi món quà sắp thành hình.',
       },
       GIFT_CONVERGE: {
         eyebrow: 'MÓN QUÀ ĐANG HÌNH THÀNH',
@@ -91,15 +97,22 @@ export const JOURNEY_COPY = {
         body: '',
       },
       GRAND_FINALE: {
-        eyebrow: 'GRAND FINALE',
-        title: 'Chúc bạn một mùa Giáng sinh an lành',
-        body: 'Mong ánh sáng bạn đã tìm thấy sẽ theo bạn qua những ngày phía trước — dịu dàng, đủ đầy và luôn có người để sẻ chia.',
+        eyebrow: 'NHẠC TRƯỞNG ÁNH SÁNG',
+        title: 'Bốn thế giới hòa thành một',
+        body: 'Hãy đưa hai tay vào vùng sáng và dẫn lối cho cơn bão ánh sáng.',
       },
+    },
+    finaleMessage: {
+      eyebrow: 'GỬI BẠN, TỪ NOËL',
+      title: 'Chúc bạn một mùa Giáng sinh an lành',
+      body: 'Mong ánh sáng bạn đã tìm thấy sẽ theo bạn qua những ngày phía trước — dịu dàng, đủ đầy và luôn có người để sẻ chia.',
     },
     actions: {
       warp: 'Mở cổng ánh sáng',
       reveal: 'Mở thông điệp',
-      finale: 'Bước vào Grand Finale',
+      focusMessage: 'Làm rõ thông điệp',
+      nextWorld: 'Tiếp tục đến thế giới kế tiếp',
+      finale: 'Bước vào Cái Kết Ánh Sáng',
       back: 'Trở lại cây thông',
       sandbox: 'Tự do (Sandbox)',
     },
@@ -108,11 +121,17 @@ export const JOURNEY_COPY = {
     regionLabel: 'Light journey',
     portalProgress: 'Warp progress',
     anchorLabel: 'Four world anchors',
+    anchorSelect: 'Touch to choose this world',
     stages: {
       TREE_HUB: {
         eyebrow: 'THE BEGINNING',
         title: 'Four worlds are waiting',
         body: 'Choose an anchor, or bring a hand close and pinch to select a world.',
+      },
+      ANCHOR_CONVERGE: {
+        eyebrow: 'LIGHT IS GATHERING',
+        title: 'A point of light is calling',
+        body: 'Particles spiral toward your touch as a gift begins to take shape.',
       },
       GIFT_CONVERGE: {
         eyebrow: 'A GIFT TAKES SHAPE',
@@ -135,15 +154,22 @@ export const JOURNEY_COPY = {
         body: '',
       },
       GRAND_FINALE: {
-        eyebrow: 'GRAND FINALE',
-        title: 'Wishing you a peaceful Christmas',
-        body: 'May the light you found travel with you in the days ahead — gentle, generous, and always shared with someone.',
+        eyebrow: 'LIGHT CONDUCTOR',
+        title: 'Four worlds become one',
+        body: 'Bring both hands into the light and conduct the storm of particles.',
       },
+    },
+    finaleMessage: {
+      eyebrow: 'A WISH FOR YOU, FROM NOËL',
+      title: 'Wishing you a peaceful Christmas',
+      body: 'May the light you found travel with you in the days ahead — gentle, generous, and always shared with someone.',
     },
     actions: {
       warp: 'Open the light portal',
       reveal: 'Reveal the message',
-      finale: 'Enter the Grand Finale',
+      focusMessage: 'Bring the message into focus',
+      nextWorld: 'Continue to the next world',
+      finale: 'Enter the luminous finale',
       back: 'Return to the tree',
       sandbox: 'Free play (Sandbox)',
     },

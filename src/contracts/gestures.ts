@@ -47,6 +47,12 @@ export interface HandFeatures {
 
 export type GestureSource = 'gesture' | 'pointer' | 'keyboard' | 'touch';
 
+export interface GestureEffector {
+  readonly pointer: { readonly x: number; readonly y: number };
+  readonly strength: number;
+  readonly mode: 'attract' | 'repel';
+}
+
 /** The single control state consumed by the runtime each frame. */
 export interface GestureControl {
   readonly present: boolean;
@@ -62,6 +68,7 @@ export interface GestureControl {
   readonly rotation: number;
   readonly confidence: number;
   readonly source: GestureSource;
+  readonly effectors?: readonly GestureEffector[];
 }
 
 export type TrackerStatus = 'idle' | 'loading' | 'ready' | 'error';

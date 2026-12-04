@@ -115,6 +115,19 @@ export class GestureStateMachine {
       rotation: this.rotation,
       confidence: Math.min(...valid.map((feature) => feature.confidence)),
       source: 'gesture',
+      effectors: this.dualHandConductorUnlocked
+        ? [...valid]
+            .sort((a, b) => a.id.localeCompare(b.id))
+            .slice(0, 2)
+            .map((feature) => ({
+              pointer: {
+                x: clamp(1 - feature.palmCenter.x, 0, 1),
+                y: clamp(feature.palmCenter.y, 0, 1),
+              },
+              strength: clamp(0.45 + feature.openness * 0.55, 0, 1),
+              mode: feature.isPinching ? 'attract' : 'repel',
+            }))
+        : [],
     };
   }
 
@@ -268,6 +281,7 @@ export class GestureStateMachine {
       rotation: this.rotation,
       confidence: 0,
       source: 'gesture',
+      effectors: [],
     };
   }
 

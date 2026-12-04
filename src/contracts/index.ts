@@ -26,6 +26,7 @@ export type {
 } from './ids';
 export type {
   GestureControl,
+  GestureEffector,
   GestureSnapshot,
   GestureSource,
   Handedness,

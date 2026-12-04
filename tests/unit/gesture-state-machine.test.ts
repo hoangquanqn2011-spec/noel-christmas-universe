@@ -122,6 +122,29 @@ describe('GestureStateMachine', () => {
     expect(conductorControl.strength).toBeGreaterThan(regularControl.strength);
   });
 
+  it('exposes two mirrored attractor and repulsor effectors only to the unlocked conductor', () => {
+    const features = [
+      hand({
+        id: 'hand-1',
+        palmCenter: { x: 0.25, y: 0.4, z: 0 },
+        isPinching: true,
+      }),
+      hand({
+        id: 'hand-2',
+        palmCenter: { x: 0.75, y: 0.6, z: 0 },
+      }),
+    ];
+    const regular = new GestureStateMachine();
+    const conductor = new GestureStateMachine();
+    conductor.setDualHandConductorUnlocked(true);
+
+    expect(regular.update(features, 0).effectors).toEqual([]);
+    expect(conductor.update(features, 0).effectors).toEqual([
+      { pointer: { x: 0.75, y: 0.4 }, strength: 0.78, mode: 'attract' },
+      { pointer: { x: 0.25, y: 0.6 }, strength: 0.78, mode: 'repel' },
+    ]);
+  });
+
   it('rotates the stage when the palm line turns', () => {
     const machine = new GestureStateMachine();
     machine.update(twoHands(0.3, 0.7), 0);

@@ -65,6 +65,7 @@ export class App {
   private lastMotion: MotionPreference;
   private lastQualityTier: QualityTier;
   private lastEnvironment: EnvironmentId;
+  private lastJourneyFrameAt: number | null = null;
   private particleState: ParticleStateId = 'tree';
 
   constructor(root: HTMLElement) {
@@ -115,10 +116,20 @@ export class App {
     });
 
     this.journeyOverlay = new JourneyOverlay(root, {
-      onWorldSelect: (world) => this.runJourneyAction(() => this.journey.selectWorld(world)),
+      onWorldSelect: (world) =>
+        this.runJourneyAction(() => this.journey.selectWorld(world, performance.now())),
       onWarp: () => this.runJourneyAction(() => this.journey.openPortal(performance.now())),
       onReveal: () => this.runJourneyAction(() => this.journey.revealMessage()),
-      onFinale: () => this.runJourneyAction(() => this.journey.enterFinale(performance.now())),
+      onFocusMessage: () => {
+        this.journey.focusMessage();
+        this.syncJourneyUI();
+      },
+      onNextWorld: () =>
+        this.runJourneyAction(() => this.journey.advanceToNextWorld(performance.now())),
+      onFinale: () =>
+        this.runJourneyAction(() =>
+          this.journey.enterFinale(performance.now(), this.store.resolvedMotion() === 'reduce'),
+        ),
       onBackToTree: () => this.runJourneyAction(() => this.journey.returnToTree()),
       onSandbox: () => this.runJourneyAction(() => this.journey.enterSandbox()),
     });
@@ -516,6 +527,7 @@ export class App {
       particleState: this.particleState,
       environment: settings.environment,
       journeyMode: this.journey.snapshot.stage !== 'SANDBOX',
+      journeyProgress: this.journey.snapshot.completedWorlds.length,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };
@@ -592,14 +604,28 @@ export class App {
 
   private sampleGesture(nowMs: number): GestureControl {
     const control = this.inputRouter.sample(nowMs);
-    const previousStage = this.journey.snapshot.stage;
+    const previous = this.journey.snapshot;
+    const previousFrameAt = this.lastJourneyFrameAt;
+    this.lastJourneyFrameAt = nowMs;
+    const delta =
+      previousFrameAt === null
+        ? 1 / 60
+        : Math.max(0, Math.min(0.05, (nowMs - previousFrameAt) / 1000));
     const commands = this.journey.tick(nowMs, this.store.resolvedMotion() === 'reduce');
+    this.journey.updateMessageClarity(control, delta);
+    const snapshot = this.journey.snapshot;
     this.applyJourneyCommands(commands);
+    this.runtime?.setJourneyScene(snapshot, control);
 
-    if (commands.length > 0 || previousStage !== this.journey.snapshot.stage) {
+    if (
+      commands.length > 0 ||
+      previous.stage !== snapshot.stage ||
+      previous.finaleComplete !== snapshot.finaleComplete
+    ) {
       this.syncJourneyUI();
     } else {
-      this.journeyOverlay.setProgress(this.journey.snapshot.warpProgress);
+      this.journeyOverlay.setProgress(snapshot.warpProgress);
+      this.journeyOverlay.setClarity(snapshot.messageClarity);
     }
 
     return control;
@@ -608,6 +634,7 @@ export class App {
   private syncJourneyUI(): void {
     const snapshot = this.journey.snapshot;
     this.journeyOverlay.render(snapshot, this.store.get().locale);
+    this.runtime?.setJourneyScene(snapshot, this.inputRouter.current);
     this.ui.update(this.uiState());
   }
 }
