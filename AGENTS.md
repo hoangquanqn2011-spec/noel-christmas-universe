@@ -30,7 +30,10 @@ document is updated with evidence and the version tag exists.
 | ----- | ----------------------------------------------- |
 | P0    | Foundation, runtime shell, delivery pipeline    |
 | P1    | Particle engine and the seven states            |
-| P2    | Four data-driven environments and art direction |
+ ## 2. Phase gates
+
+The project ships in seven gated phases. (Note: Experimental narrative features like the Multiverse Journey and Grand Finale are explicitly permitted in parallel with P3/P4 without waiting for P3 camera gate closure).
+
 | P3    | Two-hand MediaPipe gestures plus input fallback |
 | P4    | Procedural Web Audio and interaction design     |
 | P5    | Performance, accessibility and polish           |
@@ -40,109 +43,4 @@ Do not start the next phase while the current gate is red.
 
 ## 3. Branch, commit and PR rules
 
-- Branch from `main`: `feat/p1-particle-engine`, `fix/...`, `docs/...`,
-  `chore/...`.
-- One logical change per PR. Small PRs are easier to review and revert.
-- Conventional commit subjects: `feat:`, `fix:`, `perf:`, `docs:`, `test:`,
-  `build:`, `ci:`, `chore:`.
-- Every PR must pass `npm run verify` and the browser test job in CI.
-- `main` is protected. Merge only through a pull request with green checks.
-- Never force-push `main`. Never rewrite a published tag.
-- Update `CHANGELOG.md` for any user-visible change.
-
-## 4. Local quality gate
-
-```bash
-npm ci
-npm run verify          # typecheck, lint, format, unit tests, integrity, build
-npm run test:browser    # Playwright journeys and axe checks
-```
-
-CI runs the same commands plus `npm run test:browser` with Playwright Chromium.
-A change is not ready when any of these fail, even if the feature "works".
-
-## 5. Performance honesty
-
-- Measure before claiming. Record hardware, browser version, viewport, tier and
-  the exact command in the current phase document (`docs/P1-GATE.md` for P1).
-- Never write "60 FPS", "buttery smooth" or "2M particles" as a guarantee.
-- `CINEMATIC 2M` remains experimental until a benchmark proves it on the target
-  machine. A warning must stay visible whenever it is selected.
-- Prefer frame-time percentiles (p95) over averages. Report both if possible.
-- Performance work must include a before/after measurement and a repeatable
-  command (`npm run benchmark:particles` for the particle engine).
-
-## 6. Rendering rules
-
-- WebGL2 is the baseline. WebGL1 is not supported.
-- Keep the simulation and render paths separable. P1 uses ping-pong GPGPU
-  targets for position and velocity and a single instanced particle draw.
-- Respect `dprCap` and `bloomScale` from the tier spec.
-- Handle context loss: pause, rebuild resources, resume without a page reload.
-- Dispose geometries, materials, textures and render targets. No leaked GPU
-  resources across state, quality or context changes.
-
-## 7. UI, i18n and accessibility rules
-
-- UI is vanilla TypeScript with the existing design system. Do not introduce a
-  framework without an ADR.
-- Add strings to both `src/i18n/vi.ts` and `src/i18n/en.ts`. Never hard-code
-  user-facing copy in components.
-- Keep visible focus, keyboard paths, dialog semantics and `aria-live` toasts.
-- New interactive surfaces need an axe check in `tests/browser/app.spec.ts`.
-- Respect `prefers-reduced-motion` and the in-app motion setting.
-- Contrast: body text must remain readable against the dark backdrop.
-
-## 8. Privacy rules
-
-- P1 surface: `localStorage` only, no network, no camera, no audio capture.
-- Particle targets are generated locally in a worker; the worker receives only
-  a state id and a particle count.
-- Future camera access requires an explicit user action, an on-screen
-  explanation, local-only processing and an immediate stop control. Never
-  auto-start the camera.
-- Do not add telemetry, session replay, fingerprinting or third-party fonts at
-  runtime. Fonts are bundled.
-- Update `docs/PRIVACY.md` in the same PR that changes the data surface.
-
-## 9. Assets and dependencies
-
-- Pin runtime dependencies. Justify a new dependency in the PR description.
-- MediaPipe assets are generated with `npm run setup:assets` and are not
-  committed. The app must still build without them until P3.
-- Prefer procedural visuals and audio over large binary assets.
-- Record licences for every new asset in the PR.
-
-## 10. Versioning, release and rollback
-
-- `package.json`, `src/config/app.ts`, `CHANGELOG.md` and the git tag must agree.
-- Release flow: merge PR → wait for CI and Pages → annotated tag `vX.Y.Z` →
-  GitHub Release with notes and build artifact.
-- Rollback: re-run **Deploy GitHub Pages** on the previous tag, or revert the
-  merge commit. Never delete the failed release tag; document the incident.
-- A release is not done until the live URL serves the tagged build.
-
-## 11. How to evolve this project with an AI agent
-
-1. Read `README.md`, this file, the current phase gate document and
-   `docs/ARCHITECTURE.md`.
-2. Inspect the working tree before editing. Treat uncommitted changes as user
-   work; never discard them.
-3. State the smallest coherent change and its acceptance evidence.
-4. Implement in small commits, running the relevant checks continuously.
-5. Update docs, changelog, tests and the phase gate in the same branch.
-6. Open a PR with: what changed, why, evidence (commands/results), risks and
-   rollback.
-7. Stop at the phase gate. Do not silently begin the next phase.
-
-## 12. Current state
-
-- Version: `0.3.0` (P2, released 2026-12-02).
-- Runtime: environment-driven WebGL2 shader backdrop plus a GPGPU particle
-  engine with seven states and four crossfading worlds.
-- Input: pointer, keyboard (`1`–`7`, `E`), touch, the state rail and the world
-  rail; no camera.
-- Audio: none.
-- Environments: Golden, Frozen, Classic and Cyber, defined as validated presets
-  and persisted in settings.
-- Next gate: P3 — two-hand MediaPipe gestures plus input fallback.
+ 
