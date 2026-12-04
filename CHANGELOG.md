@@ -59,8 +59,8 @@ All notable changes to NOËL are documented here. The format follows
   strength, burst, scale and rotation together.
 - Reduced motion stops hand inference and resets the router; the camera remains
   under the user's explicit stop control.
-- The browser suite runs with two workers so parallel WebGL contexts do not
-  contend for the same GPU.
+- The browser suite runs with two local workers; CI uses one worker and a 120 s
+  per-test budget because software WebGL is much slower than a real GPU.
 
 ### Planned
 

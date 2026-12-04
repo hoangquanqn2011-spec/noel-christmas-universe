@@ -127,7 +127,6 @@ test('cancelling consent returns to idle without opening the camera', async ({ p
 });
 
 test('starts the camera on consent, shows the indicator and stops from it', async ({ page }) => {
-  test.setTimeout(60_000);
   const before = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
   test.skip(!before?.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -209,7 +208,6 @@ test('surfaces a denied permission and stays recoverable', async ({ page }) => {
 });
 
 test('stops the camera when the page becomes hidden', async ({ page }) => {
-  test.setTimeout(60_000);
   const before = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
   test.skip(!before?.webglAvailable, 'WebGL2 is unavailable in this browser.');
 

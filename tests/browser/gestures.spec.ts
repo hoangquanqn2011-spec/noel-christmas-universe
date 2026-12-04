@@ -42,22 +42,6 @@ const enterUniverse = async (page: Page): Promise<void> => {
   await expect(page.locator('[data-ui="stage"]')).toBeVisible();
 };
 
-const inject = async (
-  page: Page,
-  frames: ReturnType<typeof makeHandFrame>[],
-  timestampMs: number,
-): Promise<void> => {
-  await page.evaluate(
-    ({ frames: payload, timestampMs: timestamp }) => {
-      window.__NOEL__?.injectHands(payload, timestamp);
-    },
-    { frames, timestampMs },
-  );
-};
-
-const readControl = async (page: Page) =>
-  page.evaluate(() => window.__NOEL__?.gestureControl() ?? null);
-
 const readRouted = async (page: Page) =>
   page.evaluate(() => window.__NOEL__?.routedGesture() ?? null);
 
@@ -73,32 +57,49 @@ test('feeds synthetic hands through the same pipeline as the camera', async ({ p
 
   await enterUniverse(page);
 
-  let timestamp = 1000;
-  for (let frame = 0; frame < 15; frame += 1) {
-    await inject(page, [makeHandFrame({ x: 0.2, y: 0.5, timestampMs: timestamp })], timestamp);
-    timestamp += 33;
-  }
+  // Batch the injection and the router samples into one round trip. Playwright
+  // evaluates are the dominant cost on a software-GL CI runner, not the
+  // pipeline itself.
+  const frames = Array.from({ length: 15 }, (_, index) =>
+    makeHandFrame({ x: 0.2, y: 0.5, timestampMs: 1000 + index * 33 }),
+  );
+  const result = await page.evaluate(
+    async ({ payload }) => {
+      for (const frame of payload) {
+        window.__NOEL__?.injectHands([frame], frame.timestampMs);
+      }
 
-  const control = await readControl(page);
-  expect(control?.source).toBe('gesture');
-  expect(control?.present).toBe(true);
-  expect(control?.pointer.x).toBeCloseTo(0.8, 1);
-  expect(control?.strength).toBeGreaterThan(0.5);
+      let routedPeak = 0;
+      for (let frame = 0; frame < 10; frame += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const routed = window.__NOEL__?.routedGesture();
+        if (routed?.source === 'gesture') routedPeak = Math.max(routedPeak, routed.strength);
+      }
 
-  const snapshot = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
-  expect(snapshot?.gesture.hands).toBe(1);
-  expect(snapshot?.gesture.confidence).toBeGreaterThan(0.9);
+      return {
+        control: window.__NOEL__?.gestureControl() ?? null,
+        routedPeak,
+        snapshot: window.__NOEL__?.snapshot() ?? null,
+        camera: window.__NOEL__?.camera() ?? null,
+      };
+    },
+    { payload: frames },
+  );
+
+  expect(result.control?.source).toBe('gesture');
+  expect(result.control?.present).toBe(true);
+  expect(result.control?.pointer.x).toBeCloseTo(0.8, 1);
+  expect(result.control?.strength).toBeGreaterThan(0.5);
+
+  expect(result.snapshot?.gesture.hands).toBe(1);
+  expect(result.snapshot?.gesture.confidence).toBeGreaterThan(0.9);
 
   // The camera must stay off: injection is a local debug/QA path only.
-  expect((await page.evaluate(() => window.__NOEL__?.camera() ?? null))?.status).toBe('idle');
+  expect(result.camera?.status).toBe('idle');
 
   // The runtime samples the router every frame; the routed control is what
   // actually reaches the particle uniforms.
-  await expect
-    .poll(async () => (await readRouted(page))?.source, { timeout: 3_000 })
-    .toBe('gesture');
-  const routed = await readRouted(page);
-  expect(routed?.strength).toBeGreaterThan(0.3);
+  expect(result.routedPeak).toBeGreaterThan(0.3);
 });
 
 test('maps pinch to a burst and two hands to scale and rotation', async ({ page }) => {
@@ -108,74 +109,100 @@ test('maps pinch to a burst and two hands to scale and rotation', async ({ page 
   await enterUniverse(page);
   let timestamp = 2000;
 
-  for (let frame = 0; frame < 8; frame += 1) {
-    await inject(page, [makeHandFrame({ x: 0.5, y: 0.5, timestampMs: timestamp })], timestamp);
-    timestamp += 33;
-  }
+  const warmup = Array.from({ length: 8 }, (_, index) =>
+    makeHandFrame({ x: 0.5, y: 0.5, timestampMs: timestamp + index * 33 }),
+  );
+  timestamp += warmup.length * 33;
+  const pinch = Array.from({ length: 6 }, (_, index) =>
+    makeHandFrame({
+      x: 0.5,
+      y: 0.5,
+      pinch: 1,
+      openness: 1,
+      timestampMs: timestamp + index * 33,
+    }),
+  );
+  timestamp += pinch.length * 33;
 
-  let maxBurst = 0;
-  for (let frame = 0; frame < 6; frame += 1) {
-    await inject(
-      page,
-      [makeHandFrame({ x: 0.5, y: 0.5, pinch: 1, openness: 1, timestampMs: timestamp })],
-      timestamp,
-    );
-    timestamp += 33;
-    maxBurst = Math.max(maxBurst, (await readControl(page))?.burst ?? 0);
-  }
+  const maxBurst = await page.evaluate(
+    ({ warmup: warmupFrames, pinch: pinchFrames }) => {
+      for (const frame of warmupFrames) {
+        window.__NOEL__?.injectHands([frame], frame.timestampMs);
+      }
+
+      let peak = 0;
+      for (const frame of pinchFrames) {
+        window.__NOEL__?.injectHands([frame], frame.timestampMs);
+        peak = Math.max(peak, window.__NOEL__?.gestureControl().burst ?? 0);
+      }
+      return peak;
+    },
+    { warmup, pinch },
+  );
 
   expect(maxBurst).toBeGreaterThan(0.8);
 
   // Establish the two-hand reference, then move the palms apart and turn the
   // palm line. The state machine keeps the reference until the hands leave.
-  for (let frame = 0; frame < 2; frame += 1) {
-    await inject(
-      page,
-      [
-        makeHandFrame({ id: 'hand-1', handedness: 'left', x: 0.3, y: 0.5, timestampMs: timestamp }),
-        makeHandFrame({
-          id: 'hand-2',
-          handedness: 'right',
-          x: 0.7,
-          y: 0.5,
-          timestampMs: timestamp,
-        }),
-      ],
-      timestamp,
-    );
-    timestamp += 33;
-  }
+  const establish = Array.from({ length: 2 }, (_, index) => [
+    makeHandFrame({
+      id: 'hand-1',
+      handedness: 'left',
+      x: 0.3,
+      y: 0.5,
+      timestampMs: timestamp + index * 33,
+    }),
+    makeHandFrame({
+      id: 'hand-2',
+      handedness: 'right',
+      x: 0.7,
+      y: 0.5,
+      timestampMs: timestamp + index * 33,
+    }),
+  ]);
+  timestamp += establish.length * 33;
+  const move = Array.from({ length: 24 }, (_, index) => [
+    makeHandFrame({
+      id: 'hand-1',
+      handedness: 'left',
+      x: 0.2,
+      y: 0.5,
+      timestampMs: timestamp + index * 33,
+    }),
+    makeHandFrame({
+      id: 'hand-2',
+      handedness: 'right',
+      x: 0.8,
+      y: 0.7,
+      timestampMs: timestamp + index * 33,
+    }),
+  ]);
 
-  for (let frame = 0; frame < 24; frame += 1) {
-    await inject(
-      page,
-      [
-        makeHandFrame({ id: 'hand-1', handedness: 'left', x: 0.2, y: 0.5, timestampMs: timestamp }),
-        makeHandFrame({
-          id: 'hand-2',
-          handedness: 'right',
-          x: 0.8,
-          y: 0.7,
-          timestampMs: timestamp,
-        }),
-      ],
-      timestamp,
-    );
-    timestamp += 33;
-  }
+  const shaped = await page.evaluate(
+    ({ establish: establishFrames, move: moveFrames }) => {
+      for (const frame of establishFrames) {
+        window.__NOEL__?.injectHands(frame, frame[0]?.timestampMs ?? 0);
+      }
+      for (const frame of moveFrames) {
+        window.__NOEL__?.injectHands(frame, frame[0]?.timestampMs ?? 0);
+      }
 
-  const shaped = await readControl(page);
-  expect(shaped?.scale).toBeGreaterThan(1.2);
-  expect(shaped?.rotation).toBeGreaterThan(0.2);
+      return {
+        control: window.__NOEL__?.gestureControl() ?? null,
+        snapshot: window.__NOEL__?.snapshot() ?? null,
+      };
+    },
+    { establish, move },
+  );
 
-  const snapshot = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
-  expect(snapshot?.gesture.hands).toBe(2);
+  expect(shaped.control?.scale).toBeGreaterThan(1.2);
+  expect(shaped.control?.rotation).toBeGreaterThan(0.2);
+  expect(shaped.snapshot?.gesture.hands).toBe(2);
 });
 
 test('keeps the camera alive and falls back to the pointer when tracking fails', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
   const before = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
   test.skip(!before?.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
