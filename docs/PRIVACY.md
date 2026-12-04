@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-02 · Version: 0.3.0 (P2) with the P3 camera lifecycle in review
+Effective: 2026-12-04 · Version: 0.3.0 (P2) with the P3 camera and gesture pipeline in review
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -12,6 +12,7 @@ remains gated behind explicit consent.
 | --------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------ | ------------------------------- |
 | Language, quality, motion, environment, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1` | Remember the user's choices on this device | Until the user clears site data |
 | Camera frames, only after the user enables gestures (P3)                          | In-memory video element               | Locate hands on this device                | Discarded when the stream stops |
+| Hand landmarks and derived features, only while tracking (P3)                     | In-memory objects                     | Drive the pointer and gesture state        | Discarded when tracking stops   |
 
 That is the complete list. No value is sent to a server. Camera frames are never
 recorded, stored, uploaded or turned into an image file; only derived hand
@@ -43,9 +44,13 @@ world interpolates colours and shader weights in memory; it sends nothing and
 writes only the selected id to local settings.
 
 Camera frames, when the user enables gestures, are consumed in memory by the
-local vision pipeline. They are not copied to persistent storage, drawn into a
-downloadable file or included in any request. Stopping the stream ends the
-browser's capture and releases the device.
+local vision pipeline. The MediaPipe hand landmarker returns 21 points per
+hand; the app derives a normalized palm centre, a metric hand span, pinch and
+openness ratios and a velocity, then filters them in memory. Hand ids
+(`hand-1`, `hand-2`) are local counters, not device, person or session
+identifiers. Frames and features are not copied to persistent storage, drawn
+into a downloadable file or included in any request. Stopping the stream ends
+the browser's capture, stops inference and releases the device.
 
 ## 4. Local storage
 
@@ -94,9 +99,15 @@ Camera access is optional and consent-gated:
    shows a recoverable explanation.
 6. Hand landmarks exist only in memory while the camera is active. They are
    never stored in `localStorage`, sent over the network or attached to a
-   recording.
+   recording. Only aggregate counts and confidence appear in the debug
+   snapshot; landmark coordinates do not.
 7. The MediaPipe runtime and model are same-origin static files. No CDN,
-   third-party host or remote API is contacted.
+   third-party host or remote API is contacted. The JavaScript bundle is
+   imported lazily only after the camera becomes active, so opening the app or
+   the consent dialog does not load the tracker.
+8. Enabling reduced motion stops inference and discards the per-hand filter
+   state. The camera stays on until the user presses **Stop** or the page is
+   hidden, so the user keeps the final control over the device.
 
 The camera stream is not started by the app until the user completes the two
 explicit actions above; the debug API reports the lifecycle state but cannot
@@ -117,7 +128,7 @@ location or any sensitive attribute. There is no chat or user-generated content.
 
 - Change or clear preferences in **Settings**.
 - Stop the camera with the **Stop** control or **Settings → Camera gestures**;
-  the device is released immediately.
+  the device is released and hand inference stops immediately.
 - Clear the site's storage in the browser to remove all local data.
 - Deny camera permission; the experience remains usable with pointer, keyboard
   and touch.

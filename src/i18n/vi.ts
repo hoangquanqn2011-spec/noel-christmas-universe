@@ -108,6 +108,10 @@ export const vi = {
   'camera.cancel': 'Hủy',
   'camera.close': 'Đóng hộp thoại camera',
   'camera.active': 'Camera đang hoạt động',
+  'camera.tracking': 'Đang bám tay',
+  'camera.waiting': 'Đưa tay vào khung hình',
+  'camera.trackerLoading': 'Đang nạp mô hình tay…',
+  'camera.trackerError': 'Không thể theo dõi bàn tay',
   'camera.stop': 'Dừng',
   'camera.assetsMissing':
     'Chưa có mô hình nhận diện bàn tay trên máy chủ này. Chạy npm run setup:assets rồi thử lại.',
