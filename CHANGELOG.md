@@ -57,6 +57,10 @@ All notable changes to NOËL are documented here. The format follows
 
 ### Changed
 
+- The README is now a bilingual showcase: an original SVG banner, a clean
+  1440×900 stage capture, the four worlds, the seven formations, the input
+  model, a Mermaid pipeline diagram, the performance contract, privacy and the
+  P3 status. A 1280×640 social card lives in `docs/assets/social-preview.png`.
 - `Runtime` now samples one routed `GestureControl` per frame instead of
   listening to pointer events itself; the particle engine receives pointer,
   strength, burst, scale and rotation together.
