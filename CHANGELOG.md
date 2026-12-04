@@ -51,6 +51,9 @@ All notable changes to NOËL are documented here. The format follows
 - `npm run benchmark:gestures`: a repeatable one-hand/two-hand pipeline
   benchmark, `docs/benchmarks/p3-gestures.json`, and `docs/P3-GATE.md` with the
   evidence and the explicitly unmeasured parts.
+- `npm run measure:camera`: a guided local real-camera capture for one open
+  hand, pinch pulses and two hands. It records tracker numbers only, never an
+  image or video, and writes `docs/benchmarks/p3-camera.json` for the gate.
 
 ### Changed
 

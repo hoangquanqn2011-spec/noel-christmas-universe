@@ -29,7 +29,7 @@ bloom (P5) or per-environment gesture behaviour.
 | 12  | Vietnamese and English stay at key parity                       | `npm run check`                                                       | ✅     |
 | 13  | Typecheck, lint, format, unit, integrity and build pass         | `npm run verify`                                                      | ✅     |
 | 14  | Browser journeys and axe checks pass                            | `npm run test:browser`                                                | ✅     |
-| 15  | Real-webcam accuracy and latency measured on stated hardware    | **not measured** — needs a physical camera and generated assets       | ⏳     |
+| 15  | Real-webcam accuracy and latency measured on stated hardware    | `npm run measure:camera` is ready; **not run** — needs a person       | ⏳     |
 | 16  | PRs merged with green CI                                        | PR #16 and PR #17                                                     | ⏳     |
 | 17  | Version, tag and release notes                                  | after merge                                                           | ⏳     |
 
@@ -135,6 +135,30 @@ and rendering dominate the wall-clock response and are not in this number.
 - Real-hand accuracy, lighting, occlusion, motion blur and edge-of-frame loss.
 - Mobile CPUs and mobile GPUs.
 
+### 3.1 Real-camera evidence capture
+
+```bash
+npm run setup:assets
+npm run measure:camera
+```
+
+The harness opens a visible Chrome window, uses the same consent dialog as the
+app, and guides one person through three short phases: one open hand, pinch
+pulses, then two hands. After a 4 s warmup with hands out of frame, it samples
+`__NOEL__.gesture()` and `__NOEL__.gestureControl()` at 4 Hz and writes
+`docs/benchmarks/p3-camera.json` with coverage, inference percentiles, tracker
+FPS, burst events and the scale/rotation range.
+
+It never writes an image or video. The overlay is DOM-only and disappears when
+the run ends.
+
+The output is **not an accuracy claim**. Coverage is the share of samples with
+at least one hand and depends on framing and lighting; there is no ground-truth
+annotation, so false positives and false negatives are not computed. End-to-end
+latency from camera exposure to the rendered frame is not measured. Run it on
+the stated hardware in one session and record the lighting and distance in the
+PR that closes the gate.
+
 ## 4. Tests
 
 | Layer     | Command                | Coverage                                                                                                               |
@@ -199,5 +223,7 @@ particle engine, the environments or stored settings.
 
 P3 is **not closed**. The next evidence must be a real-webcam capture on stated
 hardware: detection rate, pinch false positives, end-to-end latency and a
-30-second interaction recording that is not committed to the repository. Until
-then, no accuracy, latency or FPS claim is made.
+30-second interaction recording that is not committed to the repository. Start
+with `npm run measure:camera` for detection coverage and inference timing, then
+add the human-reviewed pinch and latency notes. Until then, no accuracy,
+latency or FPS claim is made.
