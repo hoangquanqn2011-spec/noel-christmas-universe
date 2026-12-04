@@ -27,6 +27,9 @@ export interface HandFrame {
 
 /** Derived, filtered features for one hand. */
 export interface HandFeatures {
+  /** Stable while the hand is tracked; matches `HandFrame.id`. */
+  readonly id: string;
+  readonly handedness: Handedness;
   readonly present: boolean;
   readonly confidence: number;
   readonly palmCenter: Point3D;
@@ -47,6 +50,7 @@ export type GestureSource = 'gesture' | 'pointer' | 'keyboard' | 'touch';
 /** The single control state consumed by the runtime each frame. */
 export interface GestureControl {
   readonly present: boolean;
+  /** Normalized screen space in [0, 1], origin at the top-left. */
   readonly pointer: { readonly x: number; readonly y: number };
   /** [0, 1] attract/repel strength. */
   readonly strength: number;
@@ -59,6 +63,34 @@ export interface GestureControl {
   readonly confidence: number;
   readonly source: GestureSource;
 }
+
+export type TrackerStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type TrackerDelegate = 'GPU' | 'CPU';
+
+/** Observable state of the local hand tracker, surfaced in Settings and `__NOEL__`. */
+export interface GestureSnapshot {
+  readonly tracker: TrackerStatus;
+  readonly delegate: TrackerDelegate | null;
+  readonly hands: number;
+  readonly confidence: number;
+  readonly inferenceMs: number;
+  readonly p95InferenceMs: number;
+  readonly fps: number;
+  readonly source: GestureSource;
+  readonly error: string | null;
+}
+
+export const IDLE_GESTURE_SNAPSHOT: GestureSnapshot = {
+  tracker: 'idle',
+  delegate: null,
+  hands: 0,
+  confidence: 0,
+  inferenceMs: 0,
+  p95InferenceMs: 0,
+  fps: 0,
+  source: 'pointer',
+  error: null,
+};
 
 export const NEUTRAL_GESTURE_CONTROL: GestureControl = {
   present: false,

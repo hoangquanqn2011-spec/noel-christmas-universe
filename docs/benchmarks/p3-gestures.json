@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-04T04:46:07.647Z",
+  "command": "D:\\Program Files\\nodejs\\node.exe C:\\Users\\HOANG QUAN\\OneDrive\\Documents\\Dự án mặc định\\christmas-universe\\scripts\\benchmark-gestures.mjs",
+  "environment": {
+    "os": "Windows 11 Home (win32 x64)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "logicalCores": 20,
+    "memoryGb": 15.7,
+    "node": "v26.13.1",
+    "browser": "chrome 158.0.8127.89",
+    "headed": false,
+    "viewport": "1440x900",
+    "deviceScaleFactor": 1,
+    "locale": "vi",
+    "quality": {
+      "mode": "auto",
+      "tier": "high",
+      "maxParticles": 262144
+    },
+    "glRenderer": "Google Inc. (NVIDIA) / ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+  },
+  "settings": {
+    "framesPerScenario": 6000,
+    "warmupFrames": 300,
+    "syntheticFps": 30,
+    "callsPerSample": 50,
+    "notes": [
+      "Each sample is the average of 50 synchronous injectHands() calls, used to beat the timer resolution.",
+      "Synthetic landmarks; no camera, MediaPipe inference or GPU upload is measured.",
+      "Hand identity matching runs inside HandTracker and is excluded.",
+      "Scenarios run sequentially on one page; filters carry state between them."
+    ]
+  },
+  "results": [
+    {
+      "id": "one-hand",
+      "description": "one moving hand, no pinch",
+      "hands": 1,
+      "frames": 6000,
+      "samples": 120,
+      "callsPerSample": 50,
+      "p50Ms": 0.002,
+      "p95Ms": 0.004,
+      "p99Ms": 0.006,
+      "worstMs": 0.006,
+      "meanMs": 0.0013,
+      "budget33msShareP95": 0.01
+    },
+    {
+      "id": "two-hand",
+      "description": "two moving hands, pinch toggling every 2 s",
+      "hands": 2,
+      "frames": 6000,
+      "samples": 120,
+      "callsPerSample": 50,
+      "p50Ms": 0.002,
+      "p95Ms": 0.006,
+      "p99Ms": 0.01,
+      "worstMs": 0.018,
+      "meanMs": 0.0026,
+      "budget33msShareP95": 0.02
+    }
+  ],
+  "consoleErrors": []
+}

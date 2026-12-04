@@ -3,15 +3,18 @@ import type {
   Capabilities,
   EnvironmentId,
   EnvironmentSnapshot,
+  GestureControl,
   ParticleEngineSnapshot,
   ParticleStateId,
   PerfSample,
   QualitySnapshot,
 } from '@/contracts';
+import { NEUTRAL_GESTURE_CONTROL } from '@/contracts';
 import { getQualityTier } from '@/config/quality';
 import { EnvironmentMixer } from '@/features/environments/EnvironmentMixer';
 import { ParticleEngine } from '@/features/particles/ParticleEngine';
 import { FrameMonitor } from '@/shared/FrameMonitor';
+import { clamp } from '@/shared/math';
 import type { Disposable } from '@/shared/ResourceRegistry';
 import { Backdrop } from './Backdrop';
 
@@ -25,6 +28,8 @@ export interface RuntimeOptions {
   readonly onPerf: (sample: PerfSample) => void;
   readonly onContextLost: () => void;
   readonly onContextRestored: () => void;
+  /** Merged pointer/gesture control, sampled once per frame. */
+  readonly gesture?: (nowMs: number) => GestureControl;
 }
 
 const PERF_INTERVAL_SECONDS = 0.5;
@@ -38,8 +43,10 @@ export class Runtime implements Disposable {
   private readonly particles: ParticleEngine;
   private readonly monitor = new FrameMonitor();
   private readonly pointer = new THREE.Vector2();
-  private readonly pointerTarget = new THREE.Vector2();
   private pointerStrength = 0;
+  private burst = 0;
+  private scale = 1;
+  private rotation = 0;
   private readonly resizeObserver: ResizeObserver;
   private quality: QualitySnapshot;
   private reducedMotion: boolean;
@@ -94,7 +101,6 @@ export class Runtime implements Disposable {
 
     options.canvas.addEventListener('webglcontextlost', this.handleContextLost);
     options.canvas.addEventListener('webglcontextrestored', this.handleContextRestored);
-    window.addEventListener('pointermove', this.handlePointerMove, { passive: true });
 
     this.resize();
   }
@@ -147,8 +153,10 @@ export class Runtime implements Disposable {
 
     if (reduced) {
       this.pointer.set(0, 0);
-      this.pointerTarget.set(0, 0);
       this.pointerStrength = 0;
+      this.burst = 0;
+      this.scale = 1;
+      this.rotation = 0;
       this.backdrop.setPointer(0, 0);
       this.environment.snap();
       this.applyEnvironment();
@@ -182,16 +190,6 @@ export class Runtime implements Disposable {
     this.particles.setViewport(aspect, height);
   }
 
-  private readonly handlePointerMove = (event: PointerEvent): void => {
-    if (this.reducedMotion) return;
-
-    const width = Math.max(1, window.innerWidth);
-    const height = Math.max(1, window.innerHeight);
-
-    this.pointerTarget.set((event.clientX / width) * 2 - 1, -((event.clientY / height) * 2 - 1));
-    this.pointerStrength = 1;
-  };
-
   private readonly handleContextLost = (event: Event): void => {
     event.preventDefault();
     this.stop();
@@ -212,18 +210,37 @@ export class Runtime implements Disposable {
     this.lastFrame = now;
     this.monitor.add(delta * 1000);
 
+    const control = this.options.gesture?.(now) ?? NEUTRAL_GESTURE_CONTROL;
+
     if (!this.reducedMotion) {
       this.elapsed += delta;
-      const easing = 1 - Math.exp(-5 * delta);
-      this.pointer.lerp(this.pointerTarget, easing);
-      this.pointerStrength *= Math.exp(-1.6 * delta);
-      if (this.pointerStrength < 0.002) this.pointerStrength = 0;
+      this.pointer.set(control.pointer.x * 2 - 1, -(control.pointer.y * 2 - 1));
+      // `present` only describes whether a hand is visible. Strength, burst,
+      // scale and rotation keep decaying after the hand leaves, so the stage
+      // never snaps back to neutral.
+      this.pointerStrength = clamp(control.strength, 0, 1);
+      this.burst = clamp(control.burst, 0, 1);
+      this.scale = clamp(control.scale, 0.5, 1.8);
+      this.rotation = clamp(control.rotation, -1, 1);
+    } else {
+      this.pointerStrength = 0;
+      this.burst = 0;
+      this.scale = 1;
+      this.rotation = 0;
     }
 
     this.renderer.info.reset();
     this.environment.update();
     this.applyEnvironment();
-    this.particles.update(delta, this.elapsed, this.pointer, this.pointerStrength);
+    this.particles.update(
+      delta,
+      this.elapsed,
+      this.pointer,
+      this.pointerStrength,
+      this.burst,
+      this.scale,
+      this.rotation,
+    );
     this.backdrop.setTime(this.elapsed);
     this.backdrop.setPointer(this.pointer.x, this.pointer.y);
     this.renderer.render(this.scene, this.camera);
@@ -266,7 +283,6 @@ export class Runtime implements Disposable {
     this.resizeObserver.disconnect();
     this.options.canvas.removeEventListener('webglcontextlost', this.handleContextLost);
     this.options.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
-    window.removeEventListener('pointermove', this.handlePointerMove);
 
     this.scene.remove(this.particles.object3d);
     this.particles.dispose();

@@ -1814,6 +1814,29 @@ a {
   animation: camera-pulse 2.4s var(--ease-soft) infinite;
 }
 
+.camera-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  line-height: 1.2;
+}
+
+.camera-tracking {
+  color: var(--gold);
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.camera-tracking[hidden] {
+  display: none;
+}
+
+.camera-indicator[data-tracking='true'] .camera-dot {
+  animation-duration: 1.1s;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+
 .camera-stop {
   padding: 0.3rem 0.7rem;
   border: 1px solid var(--line-strong);

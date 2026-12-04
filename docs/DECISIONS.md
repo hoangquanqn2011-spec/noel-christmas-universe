@@ -343,6 +343,36 @@ source and lets the fallback take over without a shader or simulation change.
 runtime and the input router together. The contract is frozen for the P3
 collaboration window.
 
+## ADR-023 — Gesture features are metric, filtered per hand, and arbitrated with pointer input
+
+**Date:** 2026-12-03 · **Status:** accepted · **Phase:** P3
+
+**Decision:** The vision pipeline converts MediaPipe's 21 landmarks into a small
+`HandFeatures` record: normalized palm centre, metric hand span from world
+landmarks, pinch ratio (thumb tip to index tip divided by the span), openness,
+velocity and confidence. Each hand gets a stable local id, its own one-euro
+filters and pinch hysteresis. `GestureStateMachine` maps the features to one
+`GestureControl`; `InputRouter` arbitrates it with pointer, keyboard and touch.
+Explicit input locks gestures for 800 ms, `pointermove` never locks, and a hand
+takes over after 350 ms without pointer movement.
+
+**Why:** normalized screen distances change with camera distance and hand size;
+ratios against a metric span are stable. Frame-based smoothing would add latency
+that depends on the frame rate; timestamp-based one-euro filtering keeps the
+response tied to wall-clock time. A single control object keeps the renderer
+independent of the sensor, and the arbitration rules keep the mouse usable
+without asking the user to toggle a mode.
+
+**Consequences:** pinch, openness and push thresholds are provisional until the
+real-camera calibration in the P3 gate. The pointer path is deliberately short:
+one-euro at `minCutoff 2.2 / beta 0.7`, a light 55/s damp and a 25 ms velocity
+lead clamped to 0.03, because stacking heavy low-pass filters is what makes a
+tracked hand feel late. The pipeline is deterministic and testable with
+synthetic landmarks through `__NOEL__.injectHands()`. MediaPipe stays
+lazy-loaded and out of the main bundle; a tracker failure must never stop the
+camera or the fallback inputs. Hand ids are local counters, not person or device
+identifiers.
+
 ## Open decisions
 
 | Topic                  | Needed by   | Notes                                                        |
@@ -353,4 +383,5 @@ collaboration window.
 | Bloom strategy         | P5          | Pass count vs. resolution trade-off                          |
 | Adaptive governor      | P5          | Needs the P1 measurements and a thermal test                 |
 | Camera permission copy | P3          | Must be reviewed with the privacy document                   |
+| Gesture calibration    | P3 gate     | Pinch, openness and push thresholds need real hands          |
 | Custom domain          | post-P0     | Default Pages URL is intentional for now                     |

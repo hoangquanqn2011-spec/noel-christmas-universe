@@ -23,10 +23,49 @@ All notable changes to NOËL are documented here. The format follows
   browser journeys with a fake camera device.
 - The integrity check now scans all of `src/` and allows `getUserMedia()` and
   `fetch()` only inside their gated modules.
+- Two-hand MediaPipe tracking: `HandTracker` lazy-loads the bundled
+  `@mediapipe/tasks-vision` runtime, tries the GPU delegate and falls back to
+  CPU once, throttles inference to the quality tier and keeps timestamps
+  monotonic.
+- `HandIdentityTracker`: stable `hand-1` / `hand-2` ids across landmarker
+  reordering, with a 150 ms grace window and a maximum palm jump.
+- `FeatureExtractor`: metric hand span from world landmarks, pinch ratio,
+  normalized openness, palm-centre velocity and per-hand one-euro filters.
+- `OneEuroFilter`: timestamp-based scalar and Vec3 filtering that opens the
+  cutoff for fast movement and resets after a 500 ms gap.
+- `GestureStateMachine`: mirrored pointer with a short filter cascade and a
+  clamped velocity lead, pinch and open-hand push bursts with hysteresis and
+  cooldowns, two-hand scale/rotation, strength fade and neutral decay.
+- `InputRouter`: pointer, keyboard and touch lock gestures for 800 ms;
+  `pointermove` stays immediate; a hand takes over 350 ms after the pointer
+  stops; gesture output fades back over 200 ms.
+- Particle response: `uBurst`, `uScale` and `uRotation` uniforms applied to the
+  pointer field and the target shape, including while the hand fades out.
+- Tracking state in the camera indicator and Settings, with Vietnamese and
+  English copy for loading, waiting, tracking and tracker failure.
+- `__NOEL__.gesture()`, `gestureControl()`, `routedGesture()` and
+  `injectHands()` for deterministic browser QA without a webcam.
+- 56 unit tests for the filter, identity, features, gesture state, router and
+  tracker; 3 browser journeys for synthetic hands, pinch/two-hand shaping and
+  tracker-failure fallback.
+- `npm run benchmark:gestures`: a repeatable one-hand/two-hand pipeline
+  benchmark, `docs/benchmarks/p3-gestures.json`, and `docs/P3-GATE.md` with the
+  evidence and the explicitly unmeasured parts.
+
+### Changed
+
+- `Runtime` now samples one routed `GestureControl` per frame instead of
+  listening to pointer events itself; the particle engine receives pointer,
+  strength, burst, scale and rotation together.
+- Reduced motion stops hand inference and resets the router; the camera remains
+  under the user's explicit stop control.
+- The browser suite runs with two workers so parallel WebGL contexts do not
+  contend for the same GPU.
 
 ### Planned
 
-- P3: two-hand gesture inference, filtering and the gesture state machine.
+- P3: real-webcam calibration and end-to-end latency evidence.
+- P4: procedural Web Audio, after the P3 gate closes.
 
 ## [0.3.0] — 2026-12-02
 
