@@ -159,6 +159,11 @@ latency from camera exposure to the rendered frame is not measured. Run it on
 the stated hardware in one session and record the lighting and distance in the
 PR that closes the gate.
 
+Two local real-camera runs (integration camera, GPU delegate, HIGH tier,
+262,144 particles) measured the tracker path while no hand was in frame: ~23 fps
+and ~8.8-15.8 ms median/p95 inference time across samples. These are pipeline
+numbers, not tracking accuracy or gesture latency; see criterion 15.
+
 ## 4. Tests
 
 | Layer     | Command                | Coverage                                                                                                               |
