@@ -1,9 +1,9 @@
 # P3 gate — camera, two-hand gestures and input fallback
 
 Status: **in review** — the consent-gated camera lifecycle is PR #16; the
-gesture pipeline, benchmark and this document are in the stacked gesture PR.
-The gate stays open until real-camera evidence is recorded and both PRs are
-merged with green CI.
+gesture pipeline, benchmark and this document are PR #17, stacked on #16. The
+gate stays open until real-camera evidence is recorded and both PRs are merged
+with green CI.
 Version: `0.3.0` + P3 (unreleased) · Date: 2026-12-04
 
 P3 adds the only sensor in NOËL. It owns consent, camera capture, local
@@ -30,7 +30,7 @@ bloom (P5) or per-environment gesture behaviour.
 | 13  | Typecheck, lint, format, unit, integrity and build pass         | `npm run verify`                                                      | ✅     |
 | 14  | Browser journeys and axe checks pass                            | `npm run test:browser`                                                | ✅     |
 | 15  | Real-webcam accuracy and latency measured on stated hardware    | **not measured** — needs a physical camera and generated assets       | ⏳     |
-| 16  | PRs merged with green CI                                        | PR #16 and the gesture PR                                             | ⏳     |
+| 16  | PRs merged with green CI                                        | PR #16 and PR #17                                                     | ⏳     |
 | 17  | Version, tag and release notes                                  | after merge                                                           | ⏳     |
 
 ## 2. Pipeline
