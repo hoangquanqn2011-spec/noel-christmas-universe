@@ -71,7 +71,8 @@ export class ParticleEngine implements Disposable {
     uPointerStrength: { value: 0 },
     uBurst: { value: 0 },
     uScale: { value: 1 },
-    uRotation: { value: 0 },
+    uRotationCos: { value: 1 },
+    uRotationSin: { value: 0 },
     uAspect: { value: 1 },
   };
 
@@ -381,7 +382,9 @@ export class ParticleEngine implements Disposable {
     this.velocityUniforms.uPointerStrength.value = 1.15 * clamp(pointerStrength, 0, 1);
     this.velocityUniforms.uBurst.value = clamp(burst, 0, 1);
     this.velocityUniforms.uScale.value = clamp(scale, 0.5, 1.8);
-    this.velocityUniforms.uRotation.value = clamp(rotation, -1, 1);
+    const clampedRotation = clamp(rotation, -1, 1);
+    this.velocityUniforms.uRotationCos.value = Math.cos(clampedRotation);
+    this.velocityUniforms.uRotationSin.value = Math.sin(clampedRotation);
     this.velocityUniforms.uAspect.value = this.viewAspect;
 
     this.renderPass(this.velocityMaterial, velocityWrite);

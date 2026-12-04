@@ -25,7 +25,8 @@ const velocityFragmentShader = /* glsl */ `
   uniform float uPointerStrength;
   uniform float uBurst;
   uniform float uScale;
-  uniform float uRotation;
+  uniform float uRotationCos;
+  uniform float uRotationSin;
   uniform float uAspect;
 
   layout(location = 0) out vec4 fragColor;
@@ -41,10 +42,11 @@ const velocityFragmentShader = /* glsl */ `
 
     // Two-hand shaping happens in target space, so the spring carries every
     // particle there without a second simulation pass.
+    // The rotation is precomputed once per frame on the CPU; doing sin/cos per
+    // particle is measurable on software renderers.
     vec3 shaped = target * uScale;
-    float rotationCos = cos(uRotation);
-    float rotationSin = sin(uRotation);
-    shaped.xz = mat2(rotationCos, rotationSin, -rotationSin, rotationCos) * shaped.xz;
+    shaped.xz =
+      mat2(uRotationCos, uRotationSin, -uRotationSin, uRotationCos) * shaped.xz;
 
     vec3 acceleration = (shaped - position) * uStiffness;
 
@@ -68,8 +70,11 @@ const velocityFragmentShader = /* glsl */ `
 
     // A pinch fires one expanding ring around the palm. It is deliberately
     // short and local: a burst should read as a breath, not an explosion.
-    float burstInfluence = exp(-pointerDistance * pointerDistance * 3.2) * uBurst;
-    acceleration.xy += normalize(away + vec2(0.0001)) * burstInfluence * 4.2;
+    // Skip the extra exp/normalize when no burst is active.
+    if (uBurst > 0.001) {
+      float burstInfluence = exp(-pointerDistance * pointerDistance * 3.2) * uBurst;
+      acceleration.xy += normalize(away + vec2(0.0001)) * burstInfluence * 4.2;
+    }
 
     vec3 velocity = velocitySample.xyz + acceleration * uDelta;
     velocity *= exp(-uDamping * uDelta);
