@@ -216,7 +216,9 @@ The earlier `ModuleFactory not set` failure came from loading the classic-script
 WASM factory in a module worker; the worker now explicitly requests the
 ES-module loader. The current capture produced no console/page/request errors.
 The harness now waits for a warm inference before its timed warmup, so first-run
-shader compilation is not counted as steady-state inference.
+shader compilation is not counted as steady-state inference. The committed
+JSON's top-level tracker block was normalized from its final sample after the
+harness fix; the raw `samples` array is unchanged.
 
 ## 4. Tests
 

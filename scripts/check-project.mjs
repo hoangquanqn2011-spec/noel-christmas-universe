@@ -61,6 +61,7 @@ const REQUIRED_FILES = [
   'docs/ROADMAP.md',
   'docs/benchmarks/p1-particles.json',
   'docs/benchmarks/p2-environments.json',
+  'docs/benchmarks/p3-camera.json',
   'docs/benchmarks/p3-gestures.json',
   'eslint.config.js',
   'index.html',
@@ -427,6 +428,39 @@ await check('gesture benchmark evidence', async () => {
   assert(
     Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
     `Gesture benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
+await check('camera benchmark evidence', async () => {
+  const report = JSON.parse(await read('docs/benchmarks/p3-camera.json'));
+
+  assert(report.schema === 1, 'Unexpected camera benchmark schema version.');
+  assert(report.overall?.samples > 0, 'The camera benchmark recorded no samples.');
+  assert(
+    report.settings?.phases?.length === 3,
+    'The camera benchmark must cover the one-hand, pinch and two-hand phases.',
+  );
+  assert(
+    report.camera?.width > 0 && report.camera?.height > 0,
+    'The camera benchmark must record the capture resolution.',
+  );
+  assert(
+    report.tracker?.delegate === 'GPU' || report.tracker?.delegate === 'CPU',
+    'The camera benchmark must record the MediaPipe delegate.',
+  );
+  assert(
+    Number.isFinite(report.overall?.handCoverage) &&
+      report.overall.handCoverage >= 0 &&
+      report.overall.handCoverage <= 1,
+    'Invalid hand coverage in the camera benchmark.',
+  );
+  assert(
+    Number.isFinite(report.overall?.inferenceP95Ms) && report.overall.inferenceP95Ms >= 0,
+    'Invalid inference p95 in the camera benchmark.',
+  );
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `Camera benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
   );
 });
 
