@@ -432,13 +432,34 @@ await check('gesture benchmark evidence', async () => {
 
 await check('vision and gesture contract', async () => {
   const tracker = await read('src/features/vision/HandTracker.ts');
+  const worker = await read('src/features/vision/hand-tracker.worker.ts');
   assert(
-    tracker.includes("import('@mediapipe/tasks-vision')"),
-    'HandTracker must lazy-load the MediaPipe bundle after camera consent.',
+    tracker.includes("new Worker(new URL('./hand-tracker.worker.ts', import.meta.url)"),
+    'HandTracker must create the MediaPipe worker lazily after camera consent.',
   );
   assert(
-    tracker.includes("'GPU'") && tracker.includes("'CPU'"),
-    'HandTracker must keep the GPU delegate and the CPU fallback.',
+    tracker.includes('createImageBitmap(video)') &&
+      tracker.includes("worker.postMessage({ type: 'frame', bitmap, timestampMs }, [bitmap])"),
+    'HandTracker must transfer each captured ImageBitmap to the worker.',
+  );
+  assert(
+    worker.includes("from '@mediapipe/tasks-vision'"),
+    'The dedicated worker must own the MediaPipe runtime import.',
+  );
+  assert(
+    worker.includes('FilesetResolver.forVisionTasks(wasmRoot, true)'),
+    'The module worker must load the ES-module MediaPipe WASM factory.',
+  );
+  assert(
+    worker.includes("'GPU'") && worker.includes("'CPU'"),
+    'The worker must keep the GPU delegate and CPU fallback.',
+  );
+
+  const assetSetup = await read('scripts/setup-assets.mjs');
+  assert(
+    assetSetup.includes('vision_wasm_module_internal.js') &&
+      assetSetup.includes('vision_wasm_module_internal.wasm'),
+    'Asset setup must require the ES-module WASM loader and binary used by the worker.',
   );
 
   const gestureContract = await read('src/contracts/gestures.ts');
@@ -458,8 +479,8 @@ await check('vision and gesture contract', async () => {
     if (/from\s+['"]@mediapipe\/tasks-vision['"]/.test(source)) staticImports.push(file);
   }
   assert(
-    staticImports.length === 0,
-    `MediaPipe must stay out of the main bundle; static import found in: ${staticImports.join(', ')}`,
+    staticImports.length === 1 && staticImports[0] === 'src/features/vision/hand-tracker.worker.ts',
+    `MediaPipe static import must be isolated to its lazy worker; found in: ${staticImports.join(', ') || 'none'}`,
   );
 });
 

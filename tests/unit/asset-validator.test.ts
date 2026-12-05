@@ -34,7 +34,7 @@ describe('AssetValidator', () => {
     const result = await validator.validate();
 
     expect(result.ok).toBe(false);
-    expect(result.missing).toEqual(['/app/mediapipe/wasm/vision_wasm_internal.wasm']);
+    expect(result.missing).toEqual(['/app/mediapipe/wasm/vision_wasm_module_internal.wasm']);
   });
 
   it('rejects an HTML fallback served with status 200', async () => {
@@ -76,8 +76,8 @@ describe('AssetValidator', () => {
         typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
       );
     expect(urls).toEqual([
-      '/noel/mediapipe/wasm/vision_wasm_internal.js',
-      '/noel/mediapipe/wasm/vision_wasm_internal.wasm',
+      '/noel/mediapipe/wasm/vision_wasm_module_internal.js',
+      '/noel/mediapipe/wasm/vision_wasm_module_internal.wasm',
       '/noel/mediapipe/models/hand_landmarker.task',
     ]);
   });
