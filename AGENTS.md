@@ -26,21 +26,20 @@ Hard boundaries:
 The project ships in seven gated phases. A phase is done only when its acceptance
 document is updated with evidence and the version tag exists.
 
-| Phase | Owns                                            |
-| ----- | ----------------------------------------------- |
-| P0    | Foundation, runtime shell, delivery pipeline    |
-| P1    | Particle engine and the seven states            |
- ## 2. Phase gates
+| Phase | Owns                                         |
+| ----- | -------------------------------------------- |
+| P0    | Foundation, runtime shell, delivery pipeline |
+| P1    | Particle engine and the seven states         |
+
+## 2. Phase gates
 
 The project ships in seven gated phases. (Note: Experimental narrative features like the Multiverse Journey and Grand Finale are explicitly permitted in parallel with P3/P4 without waiting for P3 camera gate closure).
 
-| P3    | Two-hand MediaPipe gestures plus input fallback |
-| P4    | Procedural Web Audio and interaction design     |
-| P5    | Performance, accessibility and polish           |
-| P6    | Release hardening, documentation and handover   |
+| P3 | Two-hand MediaPipe gestures plus input fallback |
+| P4 | Procedural Web Audio and interaction design |
+| P5 | Performance, accessibility and polish |
+| P6 | Release hardening, documentation and handover |
 
 Do not start the next phase while the current gate is red.
 
 ## 3. Branch, commit and PR rules
-
- 
