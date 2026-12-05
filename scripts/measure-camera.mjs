@@ -134,6 +134,8 @@ const phases = [
 ].map((phase) => ({ ...phase, durationMs: seconds * 1000 }));
 
 let preview = null;
+let browser = null;
+let measurementFinished = false;
 
 const stopPreview = async () => {
   if (!preview) return;
@@ -176,7 +178,7 @@ try {
   };
   if (browserName === 'chrome') launchOptions.channel = 'chrome';
 
-  const browser = await chromium.launch(launchOptions);
+  browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
@@ -188,9 +190,30 @@ try {
 
   const consoleErrors = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
+    if (message.type() === 'error') {
+      consoleErrors.push(message.text());
+      console.error(`[browser console] ${message.text()}`);
+    }
   });
-  page.on('pageerror', (error) => consoleErrors.push(error.message));
+  page.on('pageerror', (error) => {
+    consoleErrors.push(error.message);
+    console.error(`[browser page error] ${error.message}`);
+  });
+  page.on('requestfailed', (request) => {
+    const message = `${request.url()}: ${request.failure()?.errorText ?? 'request failed'}`;
+    consoleErrors.push(message);
+    console.error(`[browser request failed] ${message}`);
+  });
+  page.on('crash', () => {
+    if (!measurementFinished) console.error('[browser] The camera test page crashed.');
+  });
+  page.on('close', () => {
+    if (!measurementFinished)
+      console.error('[browser] The camera test page closed before results.');
+  });
+  browser.on('disconnected', () => {
+    if (!measurementFinished) console.error('[browser] Chrome disconnected before results.');
+  });
 
   await page.goto(url);
   await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
@@ -220,6 +243,24 @@ try {
     );
   }
 
+  try {
+    await page.waitForFunction(
+      () => {
+        const gesture = window.__NOEL__?.gesture();
+        return (
+          gesture?.tracker === 'ready' &&
+          gesture.inferenceMs > 0 &&
+          gesture.fps > 0 &&
+          gesture.p95InferenceMs < 500
+        );
+      },
+      null,
+      { timeout: 20_000 },
+    );
+  } catch {
+    console.warn('Warm inference did not settle within 20s; continuing with the timed warmup.');
+  }
+
   const camera = await page.evaluate(() => window.__NOEL__?.camera() ?? null);
   const environment = await page.evaluate(() => {
     const snapshot = window.__NOEL__.snapshot();
@@ -247,7 +288,9 @@ try {
     `\nWarming up for ${warmupMs / 1000}s, then ${phases.length} phases × ${seconds}s. ` +
       'Follow the prompts in the Chrome window.',
   );
-  console.info('The window previews nothing and records nothing; only numbers are stored.\n');
+  console.info(
+    'The window shows only the local camera preview; nothing is recorded and only numbers are stored.\n',
+  );
 
   const samples = await page.evaluate(
     async ({ phases: schedule, sampleMs, warmupMs: warmup }) => {
@@ -365,6 +408,7 @@ try {
     };
   });
   const overall = summarize(samples);
+  const finalTracker = samples.at(-1) ?? tracker;
 
   const report = {
     schema: 1,
@@ -390,10 +434,10 @@ try {
         }
       : null,
     tracker: {
-      status: tracker.tracker,
-      delegate: tracker.delegate,
-      p95InferenceMs: tracker.p95InferenceMs,
-      fps: tracker.fps,
+      status: finalTracker.tracker,
+      delegate: finalTracker.delegate,
+      p95InferenceMs: finalTracker.p95InferenceMs,
+      fps: finalTracker.fps,
     },
     settings: {
       warmupMs,
@@ -401,6 +445,7 @@ try {
       sampleMs: 250,
       notes: [
         'Only tracker snapshots and gesture controls are recorded; no image or video is stored.',
+        'The top-level tracker block is the final sample; phase summaries are below it.',
         'The warmup keeps hands out of frame so model loading is not in the percentiles.',
         'Coverage is the share of samples with at least one hand, not detection accuracy.',
         'There is no ground-truth annotation, so false positives and false negatives are not computed.',
@@ -416,6 +461,7 @@ try {
 
   await mkdir(path.dirname(outputFile), { recursive: true });
   await writeFile(outputFile, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  measurementFinished = true;
 
   console.info('\nResults');
   for (const phase of byPhase) {
@@ -438,8 +484,7 @@ try {
     console.info(`Console errors: ${consoleErrors.length}`);
     for (const error of consoleErrors) console.info(`  ${error}`);
   }
-
-  await browser.close();
 } finally {
+  if (browser?.isConnected()) await browser.close();
   await stopPreview();
 }

@@ -64,6 +64,22 @@ describe('FeatureExtractor', () => {
     expect(released.at(-1)?.isPinching).toBe(false);
   });
 
+  it('recognizes a pinch within six 30 fps frames after a stable open hand', () => {
+    const extractor = new FeatureExtractor();
+    for (let index = 0; index < 8; index += 1) {
+      extractor.push([makeHandFrame({ x: 0.5, y: 0.5 })], index * 33);
+    }
+
+    let features: ReturnType<FeatureExtractor['push']> = [];
+    for (let index = 0; index < 6; index += 1) {
+      features = extractor.push(
+        [makeHandFrame({ x: 0.5, y: 0.5, pinch: 1, openness: 1 })],
+        264 + index * 33,
+      );
+    }
+    expect(features[0]?.isPinching).toBe(true);
+  });
+
   it('sorts left, right and unknown hands deterministically', () => {
     const extractor = new FeatureExtractor();
     const features = extractor.push(
@@ -76,6 +92,22 @@ describe('FeatureExtractor', () => {
     );
 
     expect(features.map((feature) => feature.id)).toEqual(['hand-1', 'hand-2', 'hand-3']);
+  });
+
+  it('reuses caller-owned output and feature objects in the frame loop', () => {
+    const extractor = new FeatureExtractor();
+    const output: ReturnType<FeatureExtractor['push']> = [];
+    extractor.pushInto([makeHandFrame({ id: 'hand-1', x: 0.2 })], 0, output);
+    const feature = output[0];
+    if (!feature) throw new Error('Expected an extracted hand feature.');
+    const palmCenter = feature.palmCenter;
+    const initialX = palmCenter.x;
+
+    extractor.pushInto([makeHandFrame({ id: 'hand-1', x: 0.7 })], 33, output);
+
+    expect(output[0]).toBe(feature);
+    expect(output[0]?.palmCenter).toBe(palmCenter);
+    expect(feature.palmCenter.x).toBeGreaterThan(initialX);
   });
 
   it('reports velocity from filtered palm movement', () => {

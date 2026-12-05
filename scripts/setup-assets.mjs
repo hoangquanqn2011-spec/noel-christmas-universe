@@ -55,7 +55,7 @@ const fail = (message) => {
   process.exit(1);
 };
 
-if (!(await isFile(path.join(wasmSource, 'vision_wasm_internal.js')))) {
+if (!(await isFile(path.join(wasmSource, 'vision_wasm_module_internal.js')))) {
   fail(
     `MediaPipe WASM was not found at ${wasmSource}. Run "npm ci" first or pass --wasm-source <dir>.`,
   );
@@ -64,7 +64,7 @@ if (!(await isFile(path.join(wasmSource, 'vision_wasm_internal.js')))) {
 await mkdir(destinationRoot, { recursive: true });
 await cp(wasmSource, wasmDestination, { recursive: true, force: true });
 
-const wasmInfo = await stat(path.join(wasmDestination, 'vision_wasm_internal.wasm'));
+const wasmInfo = await stat(path.join(wasmDestination, 'vision_wasm_module_internal.wasm'));
 console.info(
   `✓ MediaPipe WASM  → ${path.relative(root, wasmDestination)} (${formatSize(wasmInfo.size)})`,
 );

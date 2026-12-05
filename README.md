@@ -6,7 +6,7 @@
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
   <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v0.3.0" src="https://img.shields.io/badge/live-v0.3.0-d7b56d?style=flat-square" /></a>
-  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17"><img alt="P3 in review" src="https://img.shields.io/badge/P3-in_review-9fd4f2?style=flat-square" /></a>
+  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/23"><img alt="P3 in review" src="https://img.shields.io/badge/P3-in_review-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
 </p>
@@ -32,7 +32,8 @@
 
 > **Trạng thái · Status**
 > `v0.3.0` (P2) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
-> P3 — camera đồng thuận và điều khiển hai tay — đang ở [PR #17](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17),
+> P3 — camera đồng thuận, worker MediaPipe và điều khiển hai tay — đang ở
+> [PR #23](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/23),
 > chưa lên bản live. Mọi con số hiệu năng nằm trong [`docs/`](docs/) và không phải
 > lời hứa cho thiết bị của bạn.
 
@@ -100,18 +101,18 @@ cảnh.
 | **Camera + bàn tay**   | P3: một tay điều khiển con trỏ, pinch tạo burst, xòe tay tạo push, hai tay scale và xoay.             |
 
 > **Camera chỉ bật sau khi bạn đồng ý.** Không có auto-start, không có micro, không
-> ghi hình và không upload. Frame chỉ tồn tại trong phần tử video ẩn và được xử lý
-> cục bộ bởi MediaPipe; nút dừng luôn hiện trên sân khấu. P3 chưa được đo trên
-> webcam thật, nên chưa có tuyên bố về độ chính xác hay độ trễ — xem
-> [`docs/P3-GATE.md`](docs/P3-GATE.md).
+> ghi hình và không upload. Frame được chuyển trong bộ nhớ từ khung xem trước cục bộ
+> sang worker MediaPipe; nút dừng luôn hiện trên sân khấu. Một lượt đo webcam thật
+> đã xác nhận inference một bàn tay, nhưng pinch và hai tay chưa được xác nhận —
+> xem [`docs/P3-GATE.md`](docs/P3-GATE.md).
 
 ## Bên trong cỗ máy
 
 ```mermaid
 flowchart LR
   I["Pointer · keyboard · touch"] --> R["InputRouter"]
-  C["Camera consent"] --> T["HandTracker<br/>MediaPipe, local"]
-  T --> F["FeatureExtractor<br/>OneEuroFilter"]
+  C["Camera consent"] --> T["HandTracker worker<br/>ImageBitmap · local GPU → CPU/WASM"]
+  T --> F["FeatureExtractor<br/>1€ filter · all 21 landmarks"]
   F --> G["GestureStateMachine"]
   G --> R
   R --> P["Runtime<br/>one GestureControl"]
@@ -122,7 +123,9 @@ flowchart LR
   có đường render thứ hai.
 - **TypeScript thuần** — UI DOM không framework, design system bằng CSS token.
 - **Vite + Zod** — build nhanh, settings được validate trước khi hydrate.
-- **MediaPipe Tasks** — landmarker tải lazy sau consent, GPU trước, CPU fallback.
+- **MediaPipe Tasks** — inference chạy trong worker sau consent; frame được
+  chuyển bằng `ImageBitmap`, GPU delegate thử trước rồi CPU/WASM fallback.
+  Delegate GPU của MediaPipe Tasks không phải WebGPU.
 - **Vitest + Playwright + axe** — unit, browser journey và kiểm tra accessibility.
 
 Kiến trúc đầy đủ, kể cả lý do đằng sau từng quyết định:
@@ -254,10 +257,11 @@ Golden, Frozen, Classic and Cyber.
 
 - **P2 is live:** `v0.3.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
-- **P3 is in review:** consent-gated MediaPipe tracking, one-hand pointer, pinch
-  and push bursts, two-hand scale/rotation, plus a pointer/keyboard/touch
-  fallback. No accuracy or latency claim is made until it is measured on a real
-  camera.
+- **P3 is in review:** consent-gated MediaPipe tracking in a worker, one-hand
+  pointer, pinch and push bursts, two-hand scale/rotation, plus a
+  pointer/keyboard/touch fallback. A single real-camera capture measured
+  one-hand coverage and worker inference; pinch and two-hand behavior remain
+  unverified, so no accuracy or end-to-end latency claim is made.
 - **Privacy:** local-only camera processing, no recording, no upload,
   `localStorage` settings, no analytics or third-party runtime requests.
 - **Performance:** capability budgets, not promises. Measured evidence lives in

@@ -31,6 +31,8 @@ interface TwoHandReference {
 export class GestureStateMachine {
   private lastNowMs: number | null = null;
   private lastPointer: { x: number; y: number } | null = null;
+  private lastPointerVelocity = { x: 0, y: 0 };
+  private lastSeenAtMs: number | null = null;
   private primaryId: string | null = null;
   private strength = 0;
   private burst = 0;
@@ -55,11 +57,11 @@ export class GestureStateMachine {
     );
 
     if (valid.length === 0) {
-      return this.neutral(delta);
+      return this.neutral(delta, nowMs);
     }
 
     const primary = this.pickPrimary(valid);
-    const pointer = this.pointerFor(primary, delta);
+    const pointer = this.pointerFor(primary, delta, nowMs);
     const speed = Math.hypot(primary.velocity.x, primary.velocity.y);
     const motion = clamp(
       (speed - VISION_LIMITS.velocityDeadZone) /
@@ -134,6 +136,8 @@ export class GestureStateMachine {
   reset(): void {
     this.lastNowMs = null;
     this.lastPointer = null;
+    this.lastPointerVelocity = { x: 0, y: 0 };
+    this.lastSeenAtMs = null;
     this.primaryId = null;
     this.strength = 0;
     this.burst = 0;
@@ -170,7 +174,11 @@ export class GestureStateMachine {
     return best;
   }
 
-  private pointerFor(primary: HandFeatures, delta: number): { x: number; y: number } {
+  private pointerFor(
+    primary: HandFeatures,
+    delta: number,
+    nowMs: number,
+  ): { x: number; y: number } {
     // The raw camera image is not mirrored. Flipping x gives the natural
     // "move right, the light moves right" mapping of a mirror.
     const leadX = clamp(
@@ -187,6 +195,9 @@ export class GestureStateMachine {
       x: clamp(1 - (primary.palmCenter.x + leadX), 0, 1),
       y: clamp(primary.palmCenter.y + leadY, 0, 1),
     };
+    this.lastPointerVelocity.x = -primary.velocity.x;
+    this.lastPointerVelocity.y = primary.velocity.y;
+    this.lastSeenAtMs = nowMs;
 
     if (!this.lastPointer) {
       this.lastPointer = target;
@@ -252,10 +263,25 @@ export class GestureStateMachine {
     this.rotation = damp(this.rotation, this.rotationTarget, 10, delta);
   }
 
-  private neutral(delta: number): GestureControl {
+  private neutral(delta: number, nowMs: number): GestureControl {
     this.pinchHeld = false;
     this.pushHeld = false;
     this.primaryId = null;
+    const missingMs =
+      this.lastSeenAtMs === null ? Number.POSITIVE_INFINITY : nowMs - this.lastSeenAtMs;
+    if (this.lastPointer && missingMs >= 0 && missingMs <= VISION_LIMITS.coastMs) {
+      this.lastPointer = {
+        x: clamp(this.lastPointer.x + this.lastPointerVelocity.x * delta, 0, 1),
+        y: clamp(this.lastPointer.y + this.lastPointerVelocity.y * delta, 0, 1),
+      };
+      const velocityDamping = Math.exp(-VISION_LIMITS.coastDamping * delta);
+      this.lastPointerVelocity.x *= velocityDamping;
+      this.lastPointerVelocity.y *= velocityDamping;
+    } else {
+      this.lastPointerVelocity.x = 0;
+      this.lastPointerVelocity.y = 0;
+    }
+
     this.strength = damp(this.strength, 0, 14, delta);
     if (this.strength < 0.005) this.strength = 0;
     this.scaleTarget = damp(this.scaleTarget, 1, 8, delta);
@@ -301,6 +327,9 @@ export class GestureStateMachine {
       this.burst = 0;
       this.pinchHeld = false;
       this.pushHeld = false;
+      this.lastPointerVelocity.x = 0;
+      this.lastPointerVelocity.y = 0;
+      this.lastSeenAtMs = null;
       this.twoHand = null;
       this.scale = 1;
       this.scaleTarget = 1;

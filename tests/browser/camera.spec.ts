@@ -132,6 +132,7 @@ test('starts the camera on consent, shows the indicator and stops from it', asyn
 
   await stubVisionAssets(page);
   await enterUniverse(page);
+  await expect(page.locator('.environment-hint')).toBeVisible();
   await openCameraSettings(page);
 
   await page.locator('[data-action="camera-toggle"]').click();
@@ -149,7 +150,16 @@ test('starts the camera on consent, shows the indicator and stops from it', asyn
   expect(active.trackStates).toEqual(['live']);
 
   await expect(dialog).toBeHidden();
-  await expect(page.locator('[data-ui="camera-indicator"]')).toBeVisible();
+  const preview = page.locator('[data-ui="camera-indicator"]');
+  await expect(preview).toBeVisible();
+  await expect(page.locator('.environment-hint')).toBeHidden();
+  await expect(preview.getByText('Xem trước camera')).toBeVisible();
+  await expect(preview.locator('.camera-preview-status')).toContainText('Camera đang hoạt động');
+  await expect(preview.getByRole('button', { name: 'Dừng' })).toBeVisible();
+  await expect(page.locator('[data-ui="camera-source"]')).toHaveAttribute(
+    'aria-label',
+    'Khung hình camera trực tiếp, được lật ngang để xem trước',
+  );
 
   // Settings closes itself when the camera becomes active so the stage
   // indicator and stop control are immediately usable.
@@ -164,6 +174,20 @@ test('starts the camera on consent, shows the indicator and stops from it', asyn
   });
   expect(videoLive.hasStream).toBe(true);
   expect(videoLive.paused).toBe(false);
+
+  const previewA11y = await new AxeBuilder({ page })
+    .include('[data-ui="camera-indicator"]')
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
+  expect(previewA11y.violations).toEqual([]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const previewBounds = await preview.boundingBox();
+  const captionBounds = await page.locator('.stage-caption').boundingBox();
+  if (!previewBounds || !captionBounds) {
+    throw new Error('Camera preview and stage caption must be visible on mobile.');
+  }
+  expect(captionBounds.y).toBeGreaterThanOrEqual(previewBounds.y + previewBounds.height);
 
   await page.locator('[data-action="camera-stop"]').click();
 

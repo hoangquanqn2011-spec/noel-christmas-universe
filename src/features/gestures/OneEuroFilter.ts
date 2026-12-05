@@ -24,6 +24,12 @@ const DEFAULT_FREQUENCY = 30;
 const DEFAULT_RESET_GAP_MS = 500;
 const MIN_DELTA_SECONDS = 1 / 240;
 
+export interface MutablePoint3D {
+  x: number;
+  y: number;
+  z: number;
+}
+
 const smoothingFactor = (cutoff: number, deltaSeconds: number): number => {
   const tau = 1 / (2 * Math.PI * Math.max(cutoff, 0.0001));
   return 1 / (1 + tau / deltaSeconds);
@@ -56,6 +62,7 @@ export class OneEuroFilter {
   private readonly derivative = new LowPassFilter();
   private lastRaw: number | null = null;
   private lastTimeMs: number | null = null;
+  private resetSample = false;
 
   constructor(options: OneEuroFilterOptions = {}) {
     this.minCutoff = options.minCutoff ?? 1;
@@ -70,9 +77,9 @@ export class OneEuroFilter {
   }
 
   filter(value: number, timestampMs: number): number {
-    const { delta, reset } = this.advance(timestampMs);
+    const delta = this.advance(timestampMs);
 
-    if (reset || this.lastRaw === null) {
+    if (this.resetSample || this.lastRaw === null) {
       this.lastRaw = value;
       return this.position.filter(value, 1);
     }
@@ -96,14 +103,16 @@ export class OneEuroFilter {
     this.lastTimeMs = null;
   }
 
-  private advance(timestampMs: number): { delta: number; reset: boolean } {
+  private advance(timestampMs: number): number {
+    this.resetSample = false;
     if (!Number.isFinite(timestampMs)) {
-      return { delta: this.fallbackDelta, reset: false };
+      return this.fallbackDelta;
     }
 
     if (this.lastTimeMs === null) {
       this.lastTimeMs = timestampMs;
-      return { delta: this.fallbackDelta, reset: this.lastRaw === null };
+      this.resetSample = this.lastRaw === null;
+      return this.fallbackDelta;
     }
 
     const rawDelta = (timestampMs - this.lastTimeMs) / 1000;
@@ -113,10 +122,11 @@ export class OneEuroFilter {
       this.position.reset();
       this.derivative.reset();
       this.lastRaw = null;
-      return { delta: this.fallbackDelta, reset: true };
+      this.resetSample = true;
+      return this.fallbackDelta;
     }
 
-    return { delta: Math.max(rawDelta, MIN_DELTA_SECONDS), reset: false };
+    return Math.max(rawDelta, MIN_DELTA_SECONDS);
   }
 }
 
@@ -137,8 +147,11 @@ export class OneEuroVec3Filter {
   private readonly y = new LowPassFilter();
   private readonly z = new LowPassFilter();
   private readonly speed = new LowPassFilter();
-  private lastRaw: Point3D | null = null;
+  private lastRawX: number | null = null;
+  private lastRawY: number | null = null;
+  private lastRawZ: number | null = null;
   private lastTimeMs: number | null = null;
+  private resetSample = false;
 
   constructor(options: OneEuroFilterOptions = {}) {
     this.minCutoff = options.minCutoff ?? 1;
@@ -156,20 +169,32 @@ export class OneEuroVec3Filter {
   }
 
   filter(point: Point3D, timestampMs: number): Point3D {
-    const { delta, reset } = this.advance(timestampMs);
+    const output = { x: 0, y: 0, z: 0 };
+    this.filterInto(point, timestampMs, output);
+    return output;
+  }
 
-    if (reset || this.lastRaw === null) {
-      this.lastRaw = point;
-      return {
-        x: this.x.filter(point.x, 1),
-        y: this.y.filter(point.y, 1),
-        z: this.z.filter(point.z, 1),
-      };
+  filterInto(point: Point3D, timestampMs: number, output: MutablePoint3D): void {
+    const delta = this.advance(timestampMs);
+
+    if (
+      this.resetSample ||
+      this.lastRawX === null ||
+      this.lastRawY === null ||
+      this.lastRawZ === null
+    ) {
+      this.lastRawX = point.x;
+      this.lastRawY = point.y;
+      this.lastRawZ = point.z;
+      output.x = this.x.filter(point.x, 1);
+      output.y = this.y.filter(point.y, 1);
+      output.z = this.z.filter(point.z, 1);
+      return;
     }
 
-    const dx = (point.x - this.lastRaw.x) / delta;
-    const dy = (point.y - this.lastRaw.y) / delta;
-    const dz = (point.z - this.lastRaw.z) / delta;
+    const dx = (point.x - this.lastRawX) / delta;
+    const dy = (point.y - this.lastRawY) / delta;
+    const dz = (point.z - this.lastRawZ) / delta;
     const rawSpeed = Math.hypot(dx, dy, dz);
     const filteredSpeed = this.speed.filter(
       rawSpeed,
@@ -177,14 +202,12 @@ export class OneEuroVec3Filter {
     );
     const cutoff = this.minCutoff + this.beta * filteredSpeed;
     const alpha = smoothingFactor(cutoff, delta);
-    const filtered = {
-      x: this.x.filter(point.x, alpha),
-      y: this.y.filter(point.y, alpha),
-      z: this.z.filter(point.z, alpha),
-    };
-
-    this.lastRaw = point;
-    return filtered;
+    output.x = this.x.filter(point.x, alpha);
+    output.y = this.y.filter(point.y, alpha);
+    output.z = this.z.filter(point.z, alpha);
+    this.lastRawX = point.x;
+    this.lastRawY = point.y;
+    this.lastRawZ = point.z;
   }
 
   reset(value?: Point3D): void {
@@ -192,18 +215,22 @@ export class OneEuroVec3Filter {
     this.y.reset(value?.y);
     this.z.reset(value?.z);
     this.speed.reset();
-    this.lastRaw = value ?? null;
+    this.lastRawX = value?.x ?? null;
+    this.lastRawY = value?.y ?? null;
+    this.lastRawZ = value?.z ?? null;
     this.lastTimeMs = null;
   }
 
-  private advance(timestampMs: number): { delta: number; reset: boolean } {
+  private advance(timestampMs: number): number {
+    this.resetSample = false;
     if (!Number.isFinite(timestampMs)) {
-      return { delta: this.fallbackDelta, reset: false };
+      return this.fallbackDelta;
     }
 
     if (this.lastTimeMs === null) {
       this.lastTimeMs = timestampMs;
-      return { delta: this.fallbackDelta, reset: this.lastRaw === null };
+      this.resetSample = this.lastRawX === null || this.lastRawY === null || this.lastRawZ === null;
+      return this.fallbackDelta;
     }
 
     const rawDelta = (timestampMs - this.lastTimeMs) / 1000;
@@ -214,10 +241,13 @@ export class OneEuroVec3Filter {
       this.y.reset();
       this.z.reset();
       this.speed.reset();
-      this.lastRaw = null;
-      return { delta: this.fallbackDelta, reset: true };
+      this.lastRawX = null;
+      this.lastRawY = null;
+      this.lastRawZ = null;
+      this.resetSample = true;
+      return this.fallbackDelta;
     }
 
-    return { delta: Math.max(rawDelta, MIN_DELTA_SECONDS), reset: false };
+    return Math.max(rawDelta, MIN_DELTA_SECONDS);
   }
 }
