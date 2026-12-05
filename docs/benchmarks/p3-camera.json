@@ -29,8 +29,8 @@
   "tracker": {
     "status": "ready",
     "delegate": "GPU",
-    "p95InferenceMs": 0,
-    "fps": 0
+    "p95InferenceMs": 16.1,
+    "fps": 15
   },
   "settings": {
     "warmupMs": 4000,
@@ -58,7 +58,8 @@
       "Coverage is the share of samples with at least one hand, not detection accuracy.",
       "There is no ground-truth annotation, so false positives and false negatives are not computed.",
       "End-to-end latency from camera exposure to the rendered frame is not measured.",
-      "Run on the stated hardware, in the stated lighting and framing; results are a single session."
+      "Run on the stated hardware, in the stated lighting and framing; results are a single session.",
+      "The top-level tracker block is normalized from the final sample; the samples array is unchanged."
     ]
   },
   "overall": {
