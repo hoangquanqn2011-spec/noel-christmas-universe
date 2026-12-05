@@ -1892,6 +1892,12 @@ a {
   display: none;
 }
 
+/* The preview occupies the top-right corner; the decorative rail hint would
+   sit underneath it. Keep the rail itself, hide only the hint while active. */
+.app-shell[data-camera-active='true'] .environment-hint {
+  visibility: hidden;
+}
+
 .camera-dot {
   width: 7px;
   height: 7px;
