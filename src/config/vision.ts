@@ -5,6 +5,10 @@ export const VISION_LIMITS = {
   maxHands: 2,
   /** A hand must be missing this long before it counts as lost. */
   graceMs: 150,
+  /** Keep predicted pointer motion alive this long after the last detected hand. */
+  coastMs: 150,
+  /** Dampen the extrapolated pointer velocity while the hand is temporarily missing. */
+  coastDamping: 10,
   /** Gesture values decay to neutral over this window when frames stop. */
   decayMs: 200,
   /** Explicit input locks gesture output for this long. */
@@ -25,12 +29,14 @@ export const VISION_LIMITS = {
    */
   positionMinCutoff: 2.2,
   positionBeta: 0.7,
+  /** Faster landmark response keeps pinch transitions inside the gesture window. */
+  landmarkTipMinCutoff: 3.2,
   /**
    * Short velocity feed-forward, in seconds. It offsets the residual filter
    * lag during a swipe; the displacement is clamped so a tracking glitch can
    * never throw the pointer across the stage.
    */
-  pointerLeadSeconds: 0.025,
+  pointerLeadSeconds: 0.016,
   pointerLeadLimit: 0.03,
   /** Scalar filters for openness. */
   scalarMinCutoff: 1.2,
@@ -88,8 +94,8 @@ export const visionAssetPaths = (baseUrl: string = import.meta.env.BASE_URL): Vi
 
   return {
     wasmRoot,
-    wasmLoader: `${wasmRoot}vision_wasm_internal.js`,
-    wasmBinary: `${wasmRoot}vision_wasm_internal.wasm`,
+    wasmLoader: `${wasmRoot}vision_wasm_module_internal.js`,
+    wasmBinary: `${wasmRoot}vision_wasm_module_internal.wasm`,
     model: `${root}mediapipe/models/hand_landmarker.task`,
   };
 };

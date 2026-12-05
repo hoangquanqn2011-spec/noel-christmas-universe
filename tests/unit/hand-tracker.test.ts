@@ -1,55 +1,111 @@
-import { describe, expect, it, vi, type Mock } from 'vitest';
-import type { GestureSnapshot } from '@/contracts';
-import { HandTracker, type HandTrackerLandmarker } from '@/features/vision/HandTracker';
+import { describe, expect, it, vi } from 'vitest';
+import type { GestureSnapshot, HandFrame } from '@/contracts';
+import { HandTracker, type HandTrackerWorkerPort } from '@/features/vision/HandTracker';
+import type {
+  HandTrackerWorkerRequest,
+  HandTrackerWorkerResponse,
+  TrackerBuffers,
+} from '@/features/vision/HandTrackerProtocol';
 import { makeHandFrame } from '../fixtures/hands';
 
-const frame = makeHandFrame({ x: 0.5, y: 0.5 });
+const sourceFrame = makeHandFrame({ x: 0.5, y: 0.5 });
 
-const result = (handedness = 'Right', score = 0.95) => ({
-  landmarks: [frame.landmarks.map((point) => ({ ...point }))],
-  worldLandmarks: [frame.worldLandmarks.map((point) => ({ ...point }))],
-  handedness: [[{ categoryName: handedness, score }]],
-});
+const createBuffers = (frame = sourceFrame, handedness = 2, confidence = 0.95): TrackerBuffers => {
+  const landmarks = new Float32Array(126);
+  const worldLandmarks = new Float32Array(126);
 
-const createLandmarker = (
-  detect: HandTrackerLandmarker['detectForVideo'] = () => result(),
-): HandTrackerLandmarker & {
-  detectForVideo: Mock<HandTrackerLandmarker['detectForVideo']>;
-  close: Mock<() => void>;
-} => ({
-  detectForVideo: vi.fn(detect),
-  close: vi.fn(),
-});
+  for (let index = 0; index < 21; index += 1) {
+    const landmark = frame.landmarks[index];
+    const worldLandmark = frame.worldLandmarks[index];
+    if (!landmark || !worldLandmark) continue;
 
-const createVideo = (): HTMLVideoElement =>
-  ({
-    readyState: 2,
-    videoWidth: 640,
-    videoHeight: 480,
-  }) as unknown as HTMLVideoElement;
+    const offset = index * 3;
+    landmarks[offset] = landmark.x;
+    landmarks[offset + 1] = landmark.y;
+    landmarks[offset + 2] = landmark.z;
+    worldLandmarks[offset] = worldLandmark.x;
+    worldLandmarks[offset + 1] = worldLandmark.y;
+    worldLandmarks[offset + 2] = worldLandmark.z;
+  }
+
+  return {
+    landmarks,
+    worldLandmarks,
+    handedness: new Uint8Array([handedness, 0]),
+    confidence: new Float32Array([confidence, 0]),
+  };
+};
+
+class FakeWorker implements HandTrackerWorkerPort {
+  onmessage: HandTrackerWorkerPort['onmessage'] = null;
+  onerror: HandTrackerWorkerPort['onerror'] = null;
+  readonly requests: HandTrackerWorkerRequest[] = [];
+  readonly transferLists: Transferable[][] = [];
+  terminated = false;
+  autoReady = true;
+  delegate: 'GPU' | 'CPU' = 'GPU';
+  frameBitmap: ImageBitmap | null = null;
+  recycled: TrackerBuffers | null = null;
+
+  postMessage(message: HandTrackerWorkerRequest, transfer: Transferable[] = []): void {
+    this.requests.push(message);
+    this.transferLists.push(transfer);
+
+    if (message.type === 'init' && this.autoReady) {
+      this.send({ type: 'ready', delegate: this.delegate });
+    } else if (message.type === 'frame') {
+      this.frameBitmap = message.bitmap;
+      message.bitmap.close();
+    } else if (message.type === 'recycle') {
+      this.recycled = message.buffers;
+    } else if (message.type === 'close') {
+      this.send({ type: 'closed' });
+    }
+  }
+
+  terminate(): void {
+    this.terminated = true;
+    this.onmessage = null;
+  }
+
+  send(message: HandTrackerWorkerResponse): void {
+    this.onmessage?.({ data: message } as MessageEvent<HandTrackerWorkerResponse>);
+  }
+}
 
 interface Harness {
   readonly tracker: HandTracker;
-  readonly landmarker: ReturnType<typeof createLandmarker>;
+  readonly worker: FakeWorker;
   readonly snapshots: GestureSnapshot[];
-  readonly frames: ReturnType<typeof vi.fn>;
+  readonly frames: ReturnType<typeof vi.fn<(frames: HandFrame[], timestampMs: number) => void>>;
   readonly requestFrame: ReturnType<typeof vi.fn>;
   readonly cancelFrame: ReturnType<typeof vi.fn>;
-  runFrame(nowMs: number): void;
+  readonly bitmapClose: ReturnType<typeof vi.fn>;
+  readonly started: Promise<void>;
+  runFrame(nowMs: number): Promise<void>;
+  respond(timestampMs: number, buffers?: TrackerBuffers): void;
   pending(): boolean;
 }
 
 const createHarness = async (
   options: {
-    readonly loadLandmarker?: (delegate: 'GPU' | 'CPU') => Promise<HandTrackerLandmarker>;
-    readonly fps?: number;
+    readonly autoReady?: boolean;
+    readonly delegate?: 'GPU' | 'CPU';
+    readonly createBitmap?: () => Promise<ImageBitmap>;
   } = {},
 ): Promise<Harness> => {
-  const landmarker = createLandmarker();
+  const worker = new FakeWorker();
+  worker.autoReady = options.autoReady ?? true;
+  worker.delegate = options.delegate ?? 'GPU';
   const snapshots: GestureSnapshot[] = [];
-  const frames = vi.fn();
+  const frames = vi.fn<(frames: HandFrame[], timestampMs: number) => void>();
+  const bitmapClose = vi.fn();
+  const bitmap = {
+    width: 640,
+    height: 480,
+    close: bitmapClose,
+  } as ImageBitmap;
   let pendingCallback: ((nowMs: number) => void) | null = null;
-  let clock = 0;
 
   const requestFrame = vi.fn((callback: (nowMs: number) => void) => {
     pendingCallback = callback;
@@ -60,247 +116,176 @@ const createHarness = async (
   });
 
   const tracker = new HandTracker({
-    video: createVideo(),
+    video: { readyState: 2, videoWidth: 640 } as HTMLVideoElement,
     onFrames: frames,
     onSnapshot: (snapshot) => snapshots.push(snapshot),
-    fps: options.fps ?? 30,
+    workerFactory: () => worker,
+    createBitmap: options.createBitmap ?? (() => Promise.resolve(bitmap)),
     now: () => 0,
-    performanceNow: () => {
-      clock += 2;
-      return clock;
-    },
-    loadLandmarker: options.loadLandmarker ?? (() => Promise.resolve(landmarker)),
     requestFrame,
     cancelFrame,
   });
 
-  await tracker.start();
+  const started = tracker.start();
+  if (worker.autoReady) await started;
 
   return {
     tracker,
-    landmarker,
+    worker,
     snapshots,
     frames,
     requestFrame,
     cancelFrame,
-    runFrame: (nowMs) => {
+    bitmapClose,
+    started,
+    runFrame: async (nowMs) => {
       const callback = pendingCallback;
       pendingCallback = null;
       callback?.(nowMs);
+      await Promise.resolve();
+      await Promise.resolve();
+    },
+    respond: (timestampMs, buffers = createBuffers()) => {
+      worker.send({
+        type: 'result',
+        timestampMs,
+        inferenceMs: 2,
+        count: 1,
+        buffers,
+      });
     },
     pending: () => pendingCallback !== null,
   };
 };
 
-describe('HandTracker', () => {
-  it('loads on the GPU, emits frames and reports a ready snapshot', async () => {
+describe('HandTracker worker bridge', () => {
+  it('initializes the worker, transfers one bitmap, and recycles typed result buffers', async () => {
     const harness = await createHarness();
     expect(harness.tracker.snapshot.tracker).toBe('ready');
     expect(harness.tracker.snapshot.delegate).toBe('GPU');
 
-    harness.runFrame(0);
+    await harness.runFrame(0);
 
-    expect(harness.landmarker.detectForVideo.mock.calls).toHaveLength(1);
+    const frameRequest = harness.worker.requests.find((request) => request.type === 'frame');
+    expect(frameRequest?.type).toBe('frame');
+    expect(harness.worker.transferLists.at(-1)).toEqual([harness.worker.frameBitmap]);
+    expect(harness.bitmapClose).toHaveBeenCalledTimes(1);
+
+    harness.respond(1);
+
     expect(harness.frames).toHaveBeenCalledTimes(1);
-
-    const [hands, timestamp] = harness.frames.mock.calls[0] as [
-      ReturnType<typeof makeHandFrame>[],
-      number,
-    ];
+    const [hands, timestamp] = harness.frames.mock.calls[0] ?? [];
+    if (!hands) throw new Error('Hand tracking did not emit a frame.');
     expect(timestamp).toBe(1);
     expect(hands).toHaveLength(1);
     expect(hands[0]?.id).toBe('hand-1');
     expect(hands[0]?.handedness).toBe('right');
     expect(hands[0]?.landmarks).toHaveLength(21);
-    expect(harness.tracker.snapshot.hands).toBe(1);
-    expect(harness.tracker.snapshot.inferenceMs).toBeGreaterThan(0);
+    expect(hands[0]?.landmarks[0]?.x).toBeCloseTo(sourceFrame.landmarks[0]?.x ?? -1);
+    expect(harness.worker.recycled?.landmarks).toHaveLength(126);
+    expect(harness.worker.transferLists.at(-1)).toHaveLength(4);
+    expect(harness.tracker.snapshot.inferenceMs).toBe(2);
+    expect(harness.pending()).toBe(true);
 
     harness.tracker.dispose();
+    expect(harness.worker.terminated).toBe(true);
   });
 
-  it('keeps an unlabelled but detected hand above the presence gate', async () => {
-    const unlabelled = {
-      landmarks: [frame.landmarks.map((point) => ({ ...point }))],
-      worldLandmarks: [frame.worldLandmarks.map((point) => ({ ...point }))],
-    };
-    const harness = await createHarness({
-      loadLandmarker: () => Promise.resolve(createLandmarker(() => unlabelled)),
-    });
+  it('supports the CPU delegate and treats an unclassified landmark as unknown', async () => {
+    const harness = await createHarness({ delegate: 'CPU' });
+    await harness.runFrame(0);
+    harness.respond(1, createBuffers(sourceFrame, 0, 0.5));
 
-    harness.runFrame(0);
-
-    const [hands] = harness.frames.mock.calls[0] as [ReturnType<typeof makeHandFrame>[], number];
-    expect(hands[0]?.handedness).toBe('unknown');
-    expect(hands[0]?.confidence).toBeGreaterThanOrEqual(0.45);
-
-    harness.tracker.dispose();
-  });
-
-  it('falls back to the CPU delegate once when GPU creation fails', async () => {
-    const harness = await createHarness({
-      loadLandmarker: (delegate) => {
-        if (delegate === 'GPU') return Promise.reject(new Error('GPU unavailable'));
-        return Promise.resolve(createLandmarker());
-      },
-    });
-
-    expect(harness.tracker.snapshot.tracker).toBe('ready');
+    const [hands] = harness.frames.mock.calls[0] ?? [];
     expect(harness.tracker.snapshot.delegate).toBe('CPU');
+    expect(hands?.[0]?.handedness).toBe('unknown');
+    expect(hands?.[0]?.confidence).toBe(0.5);
 
     harness.tracker.dispose();
   });
 
-  it('reports a load error without scheduling frames', async () => {
-    const harness = await createHarness({
-      loadLandmarker: () => Promise.reject(new Error('model missing')),
-    });
+  it('throttles frames to the requested FPS and keeps timestamps increasing', async () => {
+    const harness = await createHarness();
+    await harness.runFrame(0);
+    harness.respond(1);
 
-    expect(harness.tracker.snapshot.tracker).toBe('error');
-    expect(harness.tracker.snapshot.error).toContain('model missing');
-    expect(harness.pending()).toBe(false);
+    await harness.runFrame(10);
+    expect(harness.worker.requests.filter((request) => request.type === 'frame')).toHaveLength(1);
 
-    harness.tracker.dispose();
-  });
+    await harness.runFrame(40);
+    harness.respond(40);
+    await harness.runFrame(80);
+    harness.respond(80);
 
-  it('throttles inference to the requested FPS and keeps timestamps increasing', async () => {
-    const harness = await createHarness({ fps: 30 });
-
-    harness.runFrame(0);
-    harness.runFrame(10);
-    harness.runFrame(40);
-    harness.runFrame(80);
-
-    const timestamps = harness.landmarker.detectForVideo.mock.calls.map((call) => call[1]);
+    const timestamps = harness.worker.requests
+      .filter((request) => request.type === 'frame')
+      .map((request) => (request.type === 'frame' ? request.timestampMs : 0));
     expect(timestamps).toEqual([1, 40, 80]);
-    expect(harness.frames.mock.calls).toHaveLength(3);
     expect(harness.tracker.snapshot.fps).toBeGreaterThan(0);
 
     harness.tracker.dispose();
   });
 
-  it('closes the landmarker and cancels the loop on stop', async () => {
+  it('terminates the worker and cancels pending frame callbacks on stop', async () => {
     const harness = await createHarness();
-    harness.runFrame(0);
 
     harness.tracker.stop();
 
-    expect(harness.landmarker.close.mock.calls).toHaveLength(1);
+    expect(harness.worker.terminated).toBe(true);
+    expect(harness.cancelFrame).toHaveBeenCalled();
     expect(harness.tracker.snapshot.tracker).toBe('idle');
     expect(harness.tracker.snapshot.hands).toBe(0);
-    expect(harness.cancelFrame).toHaveBeenCalled();
     expect(harness.pending()).toBe(false);
-
-    harness.runFrame(100);
-    expect(harness.landmarker.detectForVideo.mock.calls).toHaveLength(1);
-
-    harness.tracker.dispose();
   });
 
-  it('pauses and resumes without closing the model', async () => {
+  it('pauses and resumes frame capture without reinitializing the worker', async () => {
     const harness = await createHarness();
-
     harness.tracker.setEnabled(false);
     expect(harness.pending()).toBe(false);
-    expect(harness.landmarker.close.mock.calls).toHaveLength(0);
 
     harness.tracker.setEnabled(true);
     expect(harness.pending()).toBe(true);
-
-    harness.runFrame(0);
-    expect(harness.landmarker.detectForVideo.mock.calls).toHaveLength(1);
+    await harness.runFrame(0);
+    expect(harness.worker.requests.filter((request) => request.type === 'init')).toHaveLength(1);
+    expect(harness.worker.requests.filter((request) => request.type === 'frame')).toHaveLength(1);
 
     harness.tracker.dispose();
   });
 
-  it('stops the loop and closes the landmarker when inference throws', async () => {
-    const harness = await createHarness();
-    harness.landmarker.detectForVideo.mockImplementation(() => {
-      throw new Error('inference failed');
-    });
+  it('waits for worker initialization and ignores duplicate starts', async () => {
+    const harness = await createHarness({ autoReady: false });
+    expect(harness.tracker.snapshot.tracker).toBe('loading');
+    expect(harness.worker.requests.filter((request) => request.type === 'init')).toHaveLength(1);
 
-    harness.runFrame(0);
+    await harness.tracker.start();
+    harness.worker.send({ type: 'ready', delegate: 'GPU' });
+    await harness.started;
+    expect(harness.tracker.snapshot.tracker).toBe('ready');
+
+    harness.tracker.dispose();
+  });
+
+  it('reports worker initialization failures without scheduling frames', async () => {
+    const harness = await createHarness({ autoReady: false });
+    harness.worker.send({ type: 'error', message: 'model missing' });
+    await harness.started;
 
     expect(harness.tracker.snapshot.tracker).toBe('error');
-    expect(harness.tracker.snapshot.error).toContain('inference failed');
-    expect(harness.landmarker.close.mock.calls).toHaveLength(1);
+    expect(harness.tracker.snapshot.error).toContain('model missing');
     expect(harness.pending()).toBe(false);
+    expect(harness.worker.terminated).toBe(true);
 
     harness.tracker.dispose();
   });
 
-  it('emits loading, ready and idle snapshots in order', async () => {
-    const harness = await createHarness();
-    harness.tracker.stop();
-
-    const statuses = harness.snapshots.map((snapshot) => snapshot.tracker);
-    expect(statuses[0]).toBe('loading');
-    expect(statuses).toContain('ready');
-    expect(statuses.at(-1)).toBe('idle');
-
-    harness.tracker.dispose();
-  });
-
-  it('does not start twice while loading', async () => {
-    const landmarker = createLandmarker();
-    let resolveLoader: (value: HandTrackerLandmarker) => void = () => undefined;
-    const loading = new Promise<HandTrackerLandmarker>((resolve) => {
-      resolveLoader = resolve;
+  it('surfaces ImageBitmap capture failures explicitly', async () => {
+    const harness = await createHarness({
+      createBitmap: () => Promise.reject(new Error('bitmap capture failed')),
     });
-    const tracker = new HandTracker({
-      video: createVideo(),
-      onFrames: () => undefined,
-      loadLandmarker: () => loading,
-      requestFrame: () => 1,
-      cancelFrame: () => undefined,
-    });
+    await harness.runFrame(0);
 
-    const first = tracker.start();
-    const second = tracker.start();
-    resolveLoader(landmarker);
-    await Promise.all([first, second]);
-
-    expect(tracker.snapshot.tracker).toBe('ready');
-    tracker.dispose();
-  });
-
-  it('closes a stale model when stop and start overlap', async () => {
-    const first = createLandmarker();
-    const second = createLandmarker();
-    let resolveFirst: (value: HandTrackerLandmarker) => void = () => undefined;
-    let resolveSecond: (value: HandTrackerLandmarker) => void = () => undefined;
-    const firstLoad = new Promise<HandTrackerLandmarker>((resolve) => {
-      resolveFirst = resolve;
-    });
-    const secondLoad = new Promise<HandTrackerLandmarker>((resolve) => {
-      resolveSecond = resolve;
-    });
-    let loads = 0;
-
-    const tracker = new HandTracker({
-      video: createVideo(),
-      onFrames: () => undefined,
-      loadLandmarker: () => {
-        loads += 1;
-        return loads === 1 ? firstLoad : secondLoad;
-      },
-      requestFrame: () => 1,
-      cancelFrame: () => undefined,
-    });
-
-    const stale = tracker.start();
-    tracker.stop();
-    const current = tracker.start();
-
-    resolveFirst(first);
-    await stale;
-    expect(first.close.mock.calls).toHaveLength(1);
-    expect(tracker.snapshot.tracker).toBe('loading');
-
-    resolveSecond(second);
-    await current;
-    expect(tracker.snapshot.tracker).toBe('ready');
-    expect(second.close.mock.calls).toHaveLength(0);
-
-    tracker.dispose();
+    expect(harness.tracker.snapshot.tracker).toBe('error');
+    expect(harness.tracker.snapshot.error).toContain('bitmap capture failed');
+    expect(harness.worker.terminated).toBe(true);
   });
 });
