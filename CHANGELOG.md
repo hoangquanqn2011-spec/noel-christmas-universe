@@ -6,9 +6,73 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Consent-gated camera lifecycle: `CameraManager` with seven explicit states,
+  error mapping, a 640×480/30 fps profile and a single retry without
+  constraints.
+- `AssetValidator`: same-origin `HEAD` checks for the MediaPipe runtime and hand
+  model, including HTML-fallback detection for GitHub Pages.
+- Camera consent dialog and a persistent on-stage indicator with a stop control,
+  translated in Vietnamese and English.
+- Camera status, error and retry states in Settings; denying permission keeps
+  pointer, keyboard and touch input usable.
+- The stream stops on the stop control, tab hide, `pagehide` and WebGL context
+  loss; tracks and `srcObject` are always released.
+- `__NOEL__.camera()` debug snapshot and 16 unit tests for the lifecycle plus 7
+  browser journeys with a fake camera device.
+- The integrity check now scans all of `src/` and allows `getUserMedia()` and
+  `fetch()` only inside their gated modules.
+- Two-hand MediaPipe tracking: `HandTracker` lazy-loads the bundled
+  `@mediapipe/tasks-vision` runtime, tries the GPU delegate and falls back to
+  CPU once, throttles inference to the quality tier and keeps timestamps
+  monotonic.
+- `HandIdentityTracker`: stable `hand-1` / `hand-2` ids across landmarker
+  reordering, with a 150 ms grace window and a maximum palm jump.
+- `FeatureExtractor`: metric hand span from world landmarks, pinch ratio,
+  normalized openness, palm-centre velocity and per-hand one-euro filters.
+- `OneEuroFilter`: timestamp-based scalar and Vec3 filtering that opens the
+  cutoff for fast movement and resets after a 500 ms gap.
+- `GestureStateMachine`: mirrored pointer with a short filter cascade and a
+  clamped velocity lead, pinch and open-hand push bursts with hysteresis and
+  cooldowns, two-hand scale/rotation, strength fade and neutral decay.
+- `InputRouter`: pointer, keyboard and touch lock gestures for 800 ms;
+  `pointermove` stays immediate; a hand takes over 350 ms after the pointer
+  stops; gesture output fades back over 200 ms.
+- Particle response: `uBurst`, `uScale` and `uRotation` uniforms applied to the
+  pointer field and the target shape, including while the hand fades out.
+- Tracking state in the camera indicator and Settings, with Vietnamese and
+  English copy for loading, waiting, tracking and tracker failure.
+- `__NOEL__.gesture()`, `gestureControl()`, `routedGesture()` and
+  `injectHands()` for deterministic browser QA without a webcam.
+- 56 unit tests for the filter, identity, features, gesture state, router and
+  tracker; 3 browser journeys for synthetic hands, pinch/two-hand shaping and
+  tracker-failure fallback.
+- `npm run benchmark:gestures`: a repeatable one-hand/two-hand pipeline
+  benchmark, `docs/benchmarks/p3-gestures.json`, and `docs/P3-GATE.md` with the
+  evidence and the explicitly unmeasured parts.
+- `npm run measure:camera`: a guided local real-camera capture for one open
+  hand, pinch pulses and two hands. It records tracker numbers only, never an
+  image or video, and writes `docs/benchmarks/p3-camera.json` for the gate.
+
+### Changed
+
+- The README is now a bilingual showcase: an original SVG banner, a clean
+  1440×900 stage capture, the four worlds, the seven formations, the input
+  model, a Mermaid pipeline diagram, the performance contract, privacy and the
+  P3 status. A 1280×640 social card lives in `docs/assets/social-preview.png`.
+- `Runtime` now samples one routed `GestureControl` per frame instead of
+  listening to pointer events itself; the particle engine receives pointer,
+  strength, burst, scale and rotation together.
+- Reduced motion stops hand inference and resets the router; the camera remains
+  under the user's explicit stop control.
+- The browser suite runs with two local workers; CI uses one worker and a 120 s
+  per-test budget because software WebGL is much slower than a real GPU.
+
 ### Planned
 
-- P3: two-hand gesture input with explicit camera consent.
+- P3: real-webcam calibration and end-to-end latency evidence.
+- P4: procedural Web Audio, after the P3 gate closes.
 
 ## [0.3.0] — 2026-12-02
 

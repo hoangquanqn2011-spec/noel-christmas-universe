@@ -7,9 +7,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
-  ...(isCi ? { workers: 2 } : {}),
+  // CI has no GPU: a single software-GL context avoids two workers competing
+  // for the same CPU. Locally two workers keep the suite fast.
+  workers: isCi ? 1 : 2,
   reporter: [['list'], ['html', { open: 'never' }]],
-  timeout: 30_000,
+  // Software WebGL in CI is an order of magnitude slower than a real GPU.
+  timeout: isCi ? 120_000 : 60_000,
   expect: {
     timeout: 5_000,
   },
@@ -19,6 +22,11 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
     colorScheme: 'dark',
+    permissions: ['camera'],
+    launchOptions: {
+      // A deterministic synthetic camera; no physical device is required in CI.
+      args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+    },
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },

@@ -76,9 +76,55 @@ export const vi = {
   'settings.perfHint': 'FPS, p95 frame time, số hạt và draw call.',
   'settings.privacyTitle': 'Quyền riêng tư',
   'settings.privacyBody':
-    'P2 không dùng camera, không ghi âm, không gửi dữ liệu. Thế giới đã chọn và cài đặt chỉ lưu trên thiết bị.',
+    'Camera là tùy chọn và chỉ bật khi bạn bấm. Khung hình được xử lý trên thiết bị, không ghi và không tải lên. Cài đặt cùng thế giới đã chọn chỉ lưu trên máy.',
   'settings.version': 'Phiên bản {version}',
   'settings.languageChanged': 'Đã chuyển sang Tiếng Việt.',
+
+  'camera.title': 'Cử chỉ camera',
+  'camera.hint':
+    'Tùy chọn. Camera chỉ bật khi bạn bấm, xử lý trên thiết bị và tắt ngay khi bạn dừng.',
+  'camera.enable': 'Bật cử chỉ',
+  'camera.disable': 'Tắt camera',
+  'camera.retry': 'Thử lại',
+  'camera.requesting': 'Đang xin quyền…',
+  'camera.status.idle': 'Camera tắt',
+  'camera.status.consent': 'Chờ bạn đồng ý',
+  'camera.status.requesting': 'Đang xin quyền…',
+  'camera.status.active': 'Camera đang hoạt động',
+  'camera.status.denied': 'Quyền camera bị từ chối',
+  'camera.status.error': 'Camera không khả dụng',
+  'camera.status.stopped': 'Camera đã tắt',
+  'camera.eyebrow': 'QUYỀN RIÊNG TƯ',
+  'camera.consentTitle': 'Bật camera để điều khiển bằng tay?',
+  'camera.consentBody':
+    'NOËL sẽ dùng camera để nhận diện bàn tay và biến chuyển động của bạn thành ánh sáng.',
+  'camera.pointLocal':
+    'Mọi khung hình được xử lý ngay trong trình duyệt. Không có máy chủ nào nhận dữ liệu.',
+  'camera.pointNoRecord':
+    'Không ghi hình, không lưu khung hình, không lưu điểm bàn tay và không tải lên.',
+  'camera.pointStop':
+    'Bạn có thể dừng bất cứ lúc nào bằng nút Dừng. Camera cũng tự tắt khi bạn rời trang.',
+  'camera.allow': 'Cho phép camera',
+  'camera.cancel': 'Hủy',
+  'camera.close': 'Đóng hộp thoại camera',
+  'camera.active': 'Camera đang hoạt động',
+  'camera.tracking': 'Đang bám tay',
+  'camera.waiting': 'Đưa tay vào khung hình',
+  'camera.trackerLoading': 'Đang nạp mô hình tay…',
+  'camera.trackerError': 'Không thể theo dõi bàn tay',
+  'camera.stop': 'Dừng',
+  'camera.assetsMissing':
+    'Chưa có mô hình nhận diện bàn tay trên máy chủ này. Chạy npm run setup:assets rồi thử lại.',
+  'camera.error.unsupported': 'Trình duyệt này không hỗ trợ camera.',
+  'camera.error.insecureContext': 'Camera chỉ hoạt động trên HTTPS hoặc localhost.',
+  'camera.error.assetsMissing': 'Thiếu mô hình nhận diện bàn tay. Chạy npm run setup:assets.',
+  'camera.error.denied':
+    'Bạn đã từ chối quyền camera. Có thể bật lại trong cài đặt trình duyệt rồi thử lại.',
+  'camera.error.notFound': 'Không tìm thấy camera trên thiết bị này.',
+  'camera.error.notReadable': 'Camera đang được ứng dụng khác sử dụng hoặc không thể đọc.',
+  'camera.error.overconstrained': 'Camera không hỗ trợ thiết lập hình ảnh yêu cầu.',
+  'camera.error.aborted': 'Yêu cầu camera đã bị hủy.',
+  'camera.error.unknown': 'Không thể bật camera. Hãy thử lại.',
 
   'perf.title': 'Hiệu năng',
   'perf.fps': 'FPS',

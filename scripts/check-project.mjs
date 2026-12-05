@@ -7,7 +7,7 @@
  * consistency, quality budgets, particle states, environment presets, i18n
  * parity, the privacy surface and the benchmark evidence.
  */
-import { access, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -57,6 +57,7 @@ const REQUIRED_FILES = [
   'docs/P0-GATE.md',
   'docs/P1-GATE.md',
   'docs/P2-GATE.md',
+  'docs/P3-GATE.md',
   'docs/P3-PLAN.md',
   'docs/P3-CAMERA-BLUEPRINT.md',
   'docs/P3-COLLAB.md',
@@ -64,6 +65,7 @@ const REQUIRED_FILES = [
   'docs/ROADMAP.md',
   'docs/benchmarks/p1-particles.json',
   'docs/benchmarks/p2-environments.json',
+  'docs/benchmarks/p3-gestures.json',
   'eslint.config.js',
   'index.html',
   'package-lock.json',
@@ -72,18 +74,27 @@ const REQUIRED_FILES = [
   'public/favicon.svg',
   'scripts/benchmark-particles.mjs',
   'scripts/benchmark-environments.mjs',
+  'scripts/benchmark-gestures.mjs',
+  'scripts/measure-camera.mjs',
   'src/app/App.ts',
   'src/config/app.ts',
   'src/config/environments.ts',
   'src/config/quality.ts',
+  'src/config/vision.ts',
   'src/contracts/particles.ts',
   'src/features/environments/EnvironmentMixer.ts',
+  'src/features/gestures/FeatureExtractor.ts',
+  'src/features/gestures/GestureStateMachine.ts',
+  'src/features/gestures/HandIdentity.ts',
+  'src/features/gestures/OneEuroFilter.ts',
+  'src/features/input/InputRouter.ts',
   'src/features/particles/ParticleEngine.ts',
   'src/features/particles/TargetGenerator.ts',
   'src/features/particles/shaders.ts',
   'src/features/particles/states.ts',
   'src/features/particles/target-worker.ts',
   'src/features/particles/targets.ts',
+  'src/features/vision/HandTracker.ts',
   'src/i18n/en.ts',
   'src/i18n/vi.ts',
   'src/main.ts',
@@ -92,9 +103,13 @@ const REQUIRED_FILES = [
   'src/ui/UI.ts',
   'src/ui/styles.css',
   'tests/browser/app.spec.ts',
+  'tests/browser/gestures.spec.ts',
+  'tests/fixtures/hands.ts',
   'tests/unit/environments.test.ts',
   'tests/unit/particles.test.ts',
   'tests/unit/quality.test.ts',
+  'tests/unit/gesture-state-machine.test.ts',
+  'tests/unit/hand-tracker.test.ts',
   'tsconfig.json',
   'tsconfig.node.json',
   'vite.config.ts',
@@ -106,6 +121,8 @@ const REQUIRED_FILES = [
 const REQUIRED_SCRIPTS = [
   'benchmark:particles',
   'benchmark:environments',
+  'benchmark:gestures',
+  'measure:camera',
   'build',
   'check',
   'dev',
@@ -383,6 +400,73 @@ await check('environment benchmark evidence', async () => {
   );
 });
 
+await check('gesture benchmark evidence', async () => {
+  const report = JSON.parse(await read('docs/benchmarks/p3-gestures.json'));
+
+  assert(report.schema === 1, 'Unexpected gesture benchmark schema version.');
+  assert(
+    report.results?.length >= 2,
+    'The gesture benchmark must cover the one-hand and two-hand paths.',
+  );
+
+  for (const result of report.results) {
+    assert(result.frames >= 1000, `Scenario ${result.id} did not run enough frames.`);
+    assert(result.samples >= 20, `Scenario ${result.id} did not record enough samples.`);
+    for (const key of ['p50Ms', 'p95Ms', 'p99Ms']) {
+      assert(
+        Number.isFinite(result[key]) && result[key] >= 0,
+        `Invalid ${key} for gesture scenario ${result.id}.`,
+      );
+    }
+    assert(
+      result.p95Ms <= 1000 / 30,
+      `Gesture pipeline p95 ${result.p95Ms} ms exceeds the 30 fps budget in ${result.id}.`,
+    );
+  }
+
+  assert(
+    report.settings?.notes?.some((note) => note.includes('MediaPipe')),
+    'The gesture benchmark must state that MediaPipe inference is excluded.',
+  );
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `Gesture benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
+await check('vision and gesture contract', async () => {
+  const tracker = await read('src/features/vision/HandTracker.ts');
+  assert(
+    tracker.includes("import('@mediapipe/tasks-vision')"),
+    'HandTracker must lazy-load the MediaPipe bundle after camera consent.',
+  );
+  assert(
+    tracker.includes("'GPU'") && tracker.includes("'CPU'"),
+    'HandTracker must keep the GPU delegate and the CPU fallback.',
+  );
+
+  const gestureContract = await read('src/contracts/gestures.ts');
+  for (const field of ['pointer', 'strength', 'burst', 'scale', 'rotation', 'source']) {
+    assert(
+      gestureContract.includes(field),
+      `The gesture contract is missing the ${field} channel.`,
+    );
+  }
+
+  const sources = (await readdir(path.join(root, 'src'), { recursive: true }))
+    .filter((file) => file.endsWith('.ts'))
+    .map((file) => `src/${file.replaceAll('\\', '/')}`);
+  const staticImports = [];
+  for (const file of sources) {
+    const source = await read(file);
+    if (/from\s+['"]@mediapipe\/tasks-vision['"]/.test(source)) staticImports.push(file);
+  }
+  assert(
+    staticImports.length === 0,
+    `MediaPipe must stay out of the main bundle; static import found in: ${staticImports.join(', ')}`,
+  );
+});
+
 await check('i18n parity', async () => {
   const keysOf = (source) => [...source.matchAll(/^ {2}'([^']+)':/gm)].map((match) => match[1]);
   const viKeys = keysOf(await read('src/i18n/vi.ts')).sort();
@@ -402,42 +486,44 @@ await check('i18n parity', async () => {
   );
 });
 
-await check('privacy surface', async () => {
-  const forbidden = [
-    { pattern: /getUserMedia\s*\(/, label: 'getUserMedia()' },
-    { pattern: /new\s+HandLandmarker\b/, label: 'HandLandmarker' },
-    { pattern: /\bfetch\s*\(/, label: 'fetch()' },
-    { pattern: /new\s+WebSocket\b/, label: 'WebSocket' },
-    { pattern: /XMLHttpRequest/, label: 'XMLHttpRequest' },
+await check('camera and network surface', async () => {
+  const rules = [
+    {
+      pattern: /getUserMedia\s*\(/,
+      allowed: ['src/features/camera/CameraManager.ts'],
+      label: 'getUserMedia()',
+    },
+    {
+      pattern: /\bfetch\s*\(/,
+      allowed: ['src/features/vision/AssetValidator.ts'],
+      label: 'fetch()',
+    },
+    { pattern: /new\s+WebSocket\b/, allowed: [], label: 'WebSocket' },
+    { pattern: /XMLHttpRequest/, allowed: [], label: 'XMLHttpRequest' },
+    { pattern: /MediaRecorder/, allowed: [], label: 'MediaRecorder' },
+    { pattern: /captureStream\s*\(/, allowed: [], label: 'captureStream()' },
+    { pattern: /toDataURL\s*\(/, allowed: [], label: 'toDataURL()' },
   ];
+
+  const files = (await readdir(path.join(root, 'src'), { recursive: true }))
+    .filter((file) => file.endsWith('.ts'))
+    .map((file) => `src/${file.replaceAll('\\', '/')}`);
 
   const offenders = [];
-  const sources = [
-    'src/app/App.ts',
-    'src/main.ts',
-    'src/ui/UI.ts',
-    'src/render/Runtime.ts',
-    'src/render/Backdrop.ts',
-    'src/core/capabilities.ts',
-    'src/core/settings-store.ts',
-    'src/config/environments.ts',
-    'src/features/environments/EnvironmentMixer.ts',
-    'src/features/particles/ParticleEngine.ts',
-    'src/features/particles/TargetGenerator.ts',
-    'src/features/particles/target-worker.ts',
-    'src/features/particles/targets.ts',
-  ];
 
-  for (const file of sources) {
+  for (const file of files) {
     const source = await read(file);
-    for (const rule of forbidden) {
-      if (rule.pattern.test(source)) offenders.push(`${file}: ${rule.label}`);
+
+    for (const rule of rules) {
+      if (rule.pattern.test(source) && !rule.allowed.includes(file)) {
+        offenders.push(`${file}: ${rule.label}`);
+      }
     }
   }
 
   assert(
     offenders.length === 0,
-    `NOËL must not access the camera, network or analytics:\n    - ${offenders.join('\n    - ')}`,
+    `Camera and network access must stay inside the gated modules:\n    - ${offenders.join('\n    - ')}`,
   );
 });
 

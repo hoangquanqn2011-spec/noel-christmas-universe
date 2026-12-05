@@ -84,12 +84,20 @@ a state id and a particle count; it never sees settings or user data.
 | `src/app/App.ts`                                | State ownership, actions, runtime lifecycle, context-loss handling  |
 | `src/app/debug.ts`                              | `window.__NOEL__` snapshot/actions for tests                        |
 | `src/contracts/`                                | Shared IDs, capabilities, settings, perf, particle and event types  |
+| `src/contracts/gestures.ts`                     | Hand frames, features, tracker status and one `GestureControl`      |
 | `src/config/app.ts`                             | App name, version, storage key, debug query flag                    |
 | `src/config/environments.ts`                    | Zod-validated environment presets, colours and cycling              |
 | `src/config/quality.ts`                         | Tier specs, labels, AUTO cap, recommendation, support checks        |
 | `src/config/settings.ts`                        | Zod schema, defaults, parse/serialize                               |
+| `src/config/vision.ts`                          | Capture profile, gesture thresholds, tier FPS and asset paths       |
 | `src/core/capabilities.ts`                      | One-shot WebGL2 and device probe                                    |
 | `src/core/settings-store.ts`                    | Persistence, subscriptions, resolved motion                         |
+| `src/features/camera/CameraManager.ts`          | Consent-gated stream lifecycle, error mapping and release           |
+| `src/features/gestures/FeatureExtractor.ts`     | Metric features, pinch/openness and per-hand filters                |
+| `src/features/gestures/GestureStateMachine.ts`  | Gesture mapping, hysteresis, two-hand shaping and neutral decay     |
+| `src/features/gestures/HandIdentity.ts`         | Stable local hand ids across reordering and brief occlusion         |
+| `src/features/gestures/OneEuroFilter.ts`        | Timestamp-based scalar and Vec3 smoothing                           |
+| `src/features/input/InputRouter.ts`             | Pointer/keyboard/touch arbitration and gesture lock/fade            |
 | `src/features/particles/ParticleEngine.ts`      | GPGPU simulation, morph director, render uniforms, disposal         |
 | `src/features/environments/EnvironmentMixer.ts` | Preset compilation and wall-clock crossfade into one frame          |
 | `src/features/particles/shaders.ts`             | GLSL3 simulation, blend, copy, reset and particle shaders           |
@@ -97,6 +105,8 @@ a state id and a particle count; it never sees settings or user data.
 | `src/features/particles/targets.ts`             | Deterministic formations for the seven states                       |
 | `src/features/particles/TargetGenerator.ts`     | Worker request map, transferables, main-thread fallback             |
 | `src/features/particles/target-worker.ts`       | Module worker entry point                                           |
+| `src/features/vision/AssetValidator.ts`         | Same-origin HEAD checks and HTML-fallback rejection                 |
+| `src/features/vision/HandTracker.ts`            | Lazy MediaPipe landmarker, GPU→CPU fallback and frame loop          |
 | `src/i18n/`                                     | `vi` and `en` dictionaries, interpolation, number formatting        |
 | `src/render/Runtime.ts`                         | Renderer, resize, DPR cap, frame loop, perf sampling, context loss  |
 | `src/render/Backdrop.ts`                        | P0 shader quad and uniforms                                         |
@@ -110,11 +120,12 @@ a state id and a particle count; it never sees settings or user data.
 requestAnimationFrame
   ├─ delta clamp (≤ 50 ms)
   ├─ FrameMonitor.add(frameMs)
-  ├─ pointer easing + pointer-strength decay
+  ├─ InputRouter.sample(now) → GestureControl
+  ├─ pointer map [0,1] → [-1,1], strength/burst/scale/rotation clamp
   ├─ EnvironmentMixer.update() → interpolated preset frame
   ├─ Backdrop.applyEnvironment(frame) + ParticleEngine.setEnvironmentGrade(frame)
   ├─ Backdrop uniforms: uTime, uPointer, uResolution, uMotion
-  ├─ ParticleEngine.update(delta, elapsed, pointer, pointerStrength)
+  ├─ ParticleEngine.update(delta, elapsed, pointer, strength, burst, scale, rotation)
   │    ├─ optional blend pass (only while morphing)
   │    ├─ velocity pass  → velocityWrite (ping-pong)
   │    └─ position pass  → positionWrite (ping-pong)
@@ -229,7 +240,47 @@ to it and no velocity is integrated.
   measures 12 switches at 1207–1216 ms on the stated machine; see
   [`P2-GATE.md`](P2-GATE.md#4-transition-evidence).
 
-### 5.6 Deferred rendering work
+### 5.6 Gesture input (P3)
+
+```text
+CameraManager (consent) → off-screen video
+  → HandTracker (MediaPipe, tier FPS, GPU→CPU)
+  → HandIdentityTracker
+  → FeatureExtractor (metric features + one-euro filters)
+  → GestureStateMachine (pinch, push, two-hand shaping, decay)
+  → InputRouter (pointer/keyboard/touch arbitration)
+  → Runtime → ParticleEngine uniforms
+```
+
+- The tracker is created only while the camera is `active` and reduced motion is
+  off. It stops and disposes on camera stop, context loss, page hide and reduced
+  motion.
+- Inference runs on `requestVideoFrameCallback` when available, throttled to
+  `VISION_FPS[tier]` (15 low, 24 balanced, 30 high/ultra/cinematic). Timestamps
+  passed to MediaPipe are strictly increasing.
+- A hand is present when confidence ≥ 0.45. A palm jump beyond 0.22 normalized
+  units starts a new id; a missing hand keeps its id for 150 ms.
+- Pinch enters at a ratio ≤ 0.28 and exits at ≥ 0.36; push enters at ≥ 0.75 and
+  exits at ≤ 0.55. Both have cooldowns and fire at most one burst per gesture.
+- Palm position is one-euro filtered at `minCutoff 2.2 / beta 0.7`. The state
+  machine adds only a light 55/s damp, then a 25 ms velocity lead clamped to
+  0.03 normalized units. The cascade is deliberately short so tracking does not
+  feel late; the lead is not a latency claim.
+- Two-hand scale/rotation uses a reference pose with dead zones; the reference
+  drops after 400 ms without a second hand.
+- When frames stop, the router holds the last control for 120 ms, then
+  strength, burst, scale and rotation decay to neutral over 200 ms.
+  `present: false` does not zero them, so the stage fades instead of snapping.
+- Explicit input locks gestures for 800 ms. `pointermove` does not lock; a hand
+  takes over 350 ms after pointer movement stops.
+- Tracker failure is non-fatal: the camera keeps running, a localized toast
+  appears, and pointer/keyboard/touch remain available.
+
+The JavaScript pipeline benchmark is `npm run benchmark:gestures`; it excludes
+MediaPipe inference. See [`P3-GATE.md`](P3-GATE.md) for the measured numbers and
+the parts that are still unmeasured.
+
+### 5.7 Deferred rendering work
 
 | Phase | Addition                                                          |
 | ----- | ----------------------------------------------------------------- |
@@ -318,34 +369,41 @@ interface AppEventMap {
 
 ## 9. Failure modes
 
-| Failure                   | Behavior                                                            |
-| ------------------------- | ------------------------------------------------------------------- |
-| WebGL2 unavailable        | Intro still works; entering shows a fallback panel with settings    |
-| Float targets unavailable | Particle field hides, a localized toast explains it, backdrop stays |
-| Context lost              | Loop stops, toast appears; restoration rebuilds the simulation      |
-| Worker unavailable        | Target generation falls back to the main thread                     |
-| Late worker response      | Ignored by request token; the newest state wins                     |
-| `localStorage` blocked    | Defaults are used; updates remain in memory for the session         |
-| Invalid stored JSON       | Defaults replace the corrupt payload                                |
-| Reduced motion            | Backdrop freezes, particles reset to target, transitions collapse   |
-| Unknown locale/quality    | Zod rejects the payload; defaults are used                          |
-| Unknown environment       | Zod rejects the payload; `golden` is used                           |
-| Environment switch        | Uniforms and CSS tokens crossfade; no scene or GPU rebuild          |
-| State change during morph | In-flight blend is collapsed, then the new transition starts        |
+| Failure                   | Behavior                                                               |
+| ------------------------- | ---------------------------------------------------------------------- |
+| WebGL2 unavailable        | Intro still works; entering shows a fallback panel with settings       |
+| Float targets unavailable | Particle field hides, a localized toast explains it, backdrop stays    |
+| Context lost              | Loop stops, toast appears; restoration rebuilds the simulation         |
+| Worker unavailable        | Target generation falls back to the main thread                        |
+| Late worker response      | Ignored by request token; the newest state wins                        |
+| `localStorage` blocked    | Defaults are used; updates remain in memory for the session            |
+| Invalid stored JSON       | Defaults replace the corrupt payload                                   |
+| Reduced motion            | Backdrop freezes, particles reset, transitions collapse, tracker stops |
+| Camera denied             | Stays recoverable; pointer, keyboard and touch keep working            |
+| MediaPipe unavailable     | Tracker error toast; camera stays active; fallback inputs work         |
+| Hand lost                 | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade            |
+| Unknown locale/quality    | Zod rejects the payload; defaults are used                             |
+| Unknown environment       | Zod rejects the payload; `golden` is used                              |
+| Environment switch        | Uniforms and CSS tokens crossfade; no scene or GPU rebuild             |
+| State change during morph | In-flight blend is collapsed, then the new transition starts           |
 
 ## 10. Test strategy
 
 - **Unit (Vitest):** quality budgets and fallbacks, settings parsing and
   persistence, i18n parity, EventBus, FrameMonitor, math and seeded RNG, target
   determinism, finiteness, stable seeds and wrap volumes for all seven states,
-  plus environment schema validity, palette contrast, particle-grade bounds,
-  cycling and mixer interruption/reduced-motion behavior.
+  environment schema validity, palette contrast, particle-grade bounds, cycling
+  and mixer interruption/reduced-motion behavior, camera lifecycle and asset
+  validation, one-euro smoothing/reset, hand identity, metric features, gesture
+  hysteresis and decay, input arbitration, and tracker delegate/loop behavior.
 - **Browser (Playwright):** intro copy and locale, entry into the stage, WebGL2
   status, language persistence across reload, settings changes, state switching
   from the rail and keyboard, environment switching from the rail and `E`,
   reload persistence, mobile reachability, quality rebuilds with a texture-count
   invariant, four-world GPU-resource stability, reduced motion, keyboard focus
-  trap and axe checks for the intro, settings dialog, stage and world rail.
+  trap, camera consent/deny/stop/hide, synthetic gesture injection, pinch and
+  two-hand shaping, tracker-failure fallback, and axe checks for the intro,
+  settings dialog, camera consent, stage and world rail.
 - **Benchmark (`npm run benchmark:particles`):** production build, preview
   server, Chrome at 1440 × 900, per-tier and per-state rAF percentiles plus the
   app's own samples, leak cycles and resource counts. Writes
@@ -354,8 +412,13 @@ interface AppEventMap {
   build, Chrome at 1440 × 900, 12 wall-clock transition measurements and a
   before/after resource snapshot. Writes
   `docs/benchmarks/p2-environments.json`.
+- **Gesture benchmark (`npm run benchmark:gestures`):** production build, Chrome
+  at 1440 × 900, synthetic one-hand and two-hand injection at 30 fps, 50 calls
+  per sample. Writes `docs/benchmarks/p3-gestures.json`; explicitly excludes
+  MediaPipe inference, camera capture and identity matching.
 - **Integrity (`npm run check`):** required files, version consistency, tier
-  budgets, i18n parity, privacy surface and workflow contract.
+  budgets, i18n parity, privacy surface, lazy MediaPipe import, gesture
+  benchmark evidence and workflow contract.
 - **CI:** typecheck → lint → format → unit → integrity → build, then browser
   tests in a separate job, then Pages deployment on `main`.
 

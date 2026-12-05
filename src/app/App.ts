@@ -1,8 +1,12 @@
 import type {
   AppEventMap,
+  CameraSnapshot,
   Capabilities,
   DebugSnapshot,
   EnvironmentId,
+  GestureControl,
+  GestureSnapshot,
+  HandFrame,
   Locale,
   MotionPreference,
   ParticleStateId,
@@ -12,10 +16,23 @@ import type {
   QualityTier,
   Settings,
 } from '@/contracts';
-import { ENVIRONMENT_IDS, PARTICLE_STATE_IDS } from '@/contracts';
+import {
+  ENVIRONMENT_IDS,
+  IDLE_CAMERA_SNAPSHOT,
+  IDLE_GESTURE_SNAPSHOT,
+  NEUTRAL_GESTURE_CONTROL,
+  PARTICLE_STATE_IDS,
+} from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
+import { VISION_FPS } from '@/config/vision';
 import { detectCapabilities } from '@/core/capabilities';
 import { createBrowserStorage, SettingsStore } from '@/core/settings-store';
+import { CameraManager } from '@/features/camera/CameraManager';
+import { FeatureExtractor } from '@/features/gestures/FeatureExtractor';
+import { GestureStateMachine } from '@/features/gestures/GestureStateMachine';
+import { InputRouter } from '@/features/input/InputRouter';
+import { AssetValidator } from '@/features/vision/AssetValidator';
+import { HandTracker } from '@/features/vision/HandTracker';
 import { t } from '@/i18n';
 import { Runtime } from '@/render/Runtime';
 import { EventBus } from '@/shared/EventBus';
@@ -26,6 +43,15 @@ export class App {
   private readonly capabilities: Capabilities;
   private readonly store: SettingsStore;
   private readonly ui: UI;
+  private readonly assetValidator = new AssetValidator();
+  private readonly inputRouter: InputRouter;
+  private readonly featureExtractor = new FeatureExtractor();
+  private readonly gestureMachine = new GestureStateMachine();
+  private camera: CameraManager | null = null;
+  private handTracker: HandTracker | null = null;
+  private gesture: GestureControl = NEUTRAL_GESTURE_CONTROL;
+  private gestureSnapshot: GestureSnapshot = IDLE_GESTURE_SNAPSHOT;
+  private trackerErrorShown = false;
   private readonly mediaQuery: MediaQueryList | null;
   private runtime: Runtime | null = null;
   private quality: QualitySnapshot;
@@ -58,6 +84,10 @@ export class App {
         : null;
     this.mediaQuery?.addEventListener('change', this.handleSystemMotionChange);
 
+    this.inputRouter = new InputRouter({
+      enabled: () => this.store.resolvedMotion() === 'full',
+    });
+
     this.ui = new UI(root, this.uiState(), {
       onEnter: () => this.dismissIntro(),
       onLocaleChange: (locale) => this.setLocale(locale),
@@ -72,7 +102,21 @@ export class App {
       onSettingsClose: () => {
         this.bus.emit('settings:open', false);
       },
+      onCameraToggle: () => {
+        void this.toggleCamera();
+      },
+      onCameraCancel: () => this.cancelCamera(),
+      onCameraStop: () => this.stopCamera(),
     });
+
+    this.camera = new CameraManager({
+      video: this.ui.cameraSource,
+      validator: this.assetValidator,
+      onChange: (snapshot) => {
+        this.handleCameraChange(snapshot);
+      },
+    });
+    this.ui.update(this.uiState());
 
     window.addEventListener('pagehide', this.handlePageHide, { once: true });
   }
@@ -94,6 +138,7 @@ export class App {
             onPerf: this.handlePerf,
             onContextLost: this.handleContextLost,
             onContextRestored: this.handleContextRestored,
+            gesture: (nowMs) => this.inputRouter.sample(nowMs),
           });
           this.runtime.start();
 
@@ -186,6 +231,64 @@ export class App {
     this.ui.closeSettings();
   }
 
+  async toggleCamera(): Promise<void> {
+    const camera = this.camera;
+    if (!camera) return;
+
+    const { status } = camera.snapshot;
+
+    if (status === 'active') {
+      camera.stop('user');
+      return;
+    }
+    if (status === 'requesting') return;
+    if (status === 'consent') {
+      await camera.start({ assetsChecked: true });
+      return;
+    }
+
+    const assets = await this.assetValidator.validate();
+    if (!assets.ok) {
+      this.ui.toast(t(this.store.get().locale, 'camera.assetsMissing'), 'warning');
+      return;
+    }
+
+    camera.requestConsent();
+  }
+
+  cancelCamera(): void {
+    this.camera?.declineConsent();
+  }
+
+  stopCamera(): void {
+    this.camera?.stop('user');
+  }
+
+  getCameraSnapshot(): CameraSnapshot {
+    return this.camera?.snapshot ?? IDLE_CAMERA_SNAPSHOT;
+  }
+
+  getGestureSnapshot(): GestureSnapshot {
+    return this.gestureSnapshot;
+  }
+
+  getGestureControl(): GestureControl {
+    return this.gesture;
+  }
+
+  getRoutedGesture(): GestureControl {
+    return this.inputRouter.current;
+  }
+
+  /**
+   * Debug/QA entry point: feeds synthetic landmarks through the same feature,
+   * gesture and router pipeline as the camera. No frame is stored or uploaded.
+   */
+  injectHands(frames: HandFrame[], timestampMs = performance.now()): void {
+    if (!this.runtime) return;
+    this.handleHandFrames(frames, timestampMs);
+  }
+
   getSnapshot(): DebugSnapshot {
     const settings = this.store.get();
 
@@ -204,6 +307,8 @@ export class App {
         progress: 1,
       },
       particles: this.runtime?.getParticleSnapshot() ?? null,
+      camera: this.getCameraSnapshot(),
+      gesture: this.gestureSnapshot,
     };
   }
 
@@ -212,8 +317,121 @@ export class App {
     window.removeEventListener('pagehide', this.handlePageHide);
     this.runtime?.dispose();
     this.runtime = null;
+    this.handTracker?.dispose();
+    this.handTracker = null;
+    this.camera?.dispose();
+    this.camera = null;
+    this.inputRouter.dispose();
     this.ui.dispose();
     this.bus.clear();
+  }
+
+  private handleCameraChange(snapshot: CameraSnapshot): void {
+    this.ui.update(this.uiState());
+
+    if (snapshot.status === 'active') {
+      void this.startHandTracker();
+      return;
+    }
+
+    if (
+      snapshot.status === 'idle' ||
+      snapshot.status === 'stopped' ||
+      snapshot.status === 'denied' ||
+      snapshot.status === 'error'
+    ) {
+      this.stopHandTracker();
+    }
+  }
+
+  private async startHandTracker(): Promise<void> {
+    if (this.handTracker || !this.runtime) return;
+    if (this.store.resolvedMotion() !== 'full') return;
+
+    const tracker = new HandTracker({
+      video: this.ui.cameraSource,
+      fps: VISION_FPS[this.quality.tier],
+      onFrames: (frames, timestampMs) => {
+        this.handleHandFrames(frames, timestampMs);
+      },
+      onSnapshot: (snapshot) => {
+        this.handleTrackerSnapshot(snapshot);
+      },
+    });
+
+    this.handTracker = tracker;
+    await tracker.start();
+
+    if (this.handTracker !== tracker) {
+      tracker.dispose();
+    }
+  }
+
+  private stopHandTracker(): void {
+    const tracker = this.handTracker;
+    this.handTracker = null;
+
+    if (tracker) {
+      tracker.dispose();
+    }
+
+    this.featureExtractor.reset();
+    this.gestureMachine.reset();
+    this.gesture = NEUTRAL_GESTURE_CONTROL;
+    this.inputRouter.reset();
+    this.gestureSnapshot = { ...IDLE_GESTURE_SNAPSHOT };
+    this.trackerErrorShown = false;
+    this.ui.update(this.uiState());
+  }
+
+  private handleHandFrames(frames: HandFrame[], timestampMs: number): void {
+    if (!this.runtime) return;
+
+    const previousHands = this.gestureSnapshot.hands;
+    const features = this.featureExtractor.push(frames, timestampMs);
+    this.gesture = this.gestureMachine.update(features, timestampMs);
+    this.inputRouter.setGesture(this.gesture, performance.now());
+
+    // Keep the debug snapshot current without touching the DOM at 30 Hz.
+    this.gestureSnapshot = {
+      ...this.gestureSnapshot,
+      hands: frames.length,
+      confidence: this.gesture.confidence,
+      source: this.gesture.source,
+    };
+
+    if (previousHands > 0 !== frames.length > 0) {
+      this.ui.update(this.uiState());
+    }
+  }
+
+  private handleTrackerSnapshot(snapshot: GestureSnapshot): void {
+    const next: GestureSnapshot = {
+      ...snapshot,
+      confidence: this.gesture.confidence,
+      source: this.gesture.source,
+    };
+    const changed =
+      next.tracker !== this.gestureSnapshot.tracker ||
+      next.delegate !== this.gestureSnapshot.delegate ||
+      next.hands !== this.gestureSnapshot.hands ||
+      next.error !== this.gestureSnapshot.error;
+
+    this.gestureSnapshot = next;
+    if (!changed) return;
+
+    this.ui.update(this.uiState());
+
+    if (next.tracker === 'error') {
+      if (!this.trackerErrorShown) {
+        this.trackerErrorShown = true;
+        this.ui.toast(t(this.store.get().locale, 'camera.trackerError'), 'warning');
+      }
+      // The camera and every fallback input stay usable. The user can stop and
+      // restart the camera to retry the model, or keep using pointer/keyboard.
+    } else if (next.tracker === 'ready') {
+      this.trackerErrorShown = false;
+    }
   }
 
   private applySettings(settings: Settings): void {
@@ -229,8 +447,21 @@ export class App {
 
     this.quality = nextQuality;
     this.runtime?.setQuality(nextQuality);
-    this.runtime?.setReducedMotion(this.store.resolvedMotion() === 'reduce');
+    const reducedMotion = this.store.resolvedMotion() === 'reduce';
+    this.runtime?.setReducedMotion(reducedMotion);
     this.runtime?.setEnvironment(settings.environment);
+
+    if (nextQuality.tier !== previousTier) {
+      this.handTracker?.setFps(VISION_FPS[nextQuality.tier]);
+    }
+
+    if (reducedMotion) {
+      this.inputRouter.reset();
+      this.stopHandTracker();
+    } else if (this.camera?.snapshot.status === 'active') {
+      void this.startHandTracker();
+    }
+
     this.ui.update(this.uiState());
     this.ui.setPerfVisible(this.store.get().showPerf);
 
@@ -264,6 +495,8 @@ export class App {
       resolvedMotion: this.store.resolvedMotion(),
       particleState: this.particleState,
       environment: settings.environment,
+      camera: this.getCameraSnapshot(),
+      gesture: this.gestureSnapshot,
     };
   }
 
@@ -278,6 +511,7 @@ export class App {
   };
 
   private readonly handleContextLost = (): void => {
+    this.camera?.stop('context-lost');
     this.ui.toast(t(this.store.get().locale, 'toast.contextLost'), 'warning');
     this.bus.emit('context:lost', undefined);
   };

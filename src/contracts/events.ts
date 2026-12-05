@@ -1,4 +1,6 @@
 import type { Capabilities, QualitySnapshot } from './capabilities';
+import type { CameraSnapshot } from './camera';
+import type { GestureSnapshot } from './gestures';
 import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
 import type { ParticleEngineSnapshot } from './particles';
 import type { PerfSample } from './perf';
@@ -40,6 +42,8 @@ export interface DebugSnapshot {
   readonly capabilities: Capabilities;
   readonly environment: EnvironmentSnapshot;
   readonly particles: ParticleEngineSnapshot | null;
+  readonly camera: CameraSnapshot;
+  readonly gesture: GestureSnapshot;
 }
 
 export type { QualityTier };

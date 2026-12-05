@@ -1,253 +1,303 @@
-# NOËL — Christmas Interactive Universe
+<p align="center">
+  <img src="docs/assets/showcase-banner.svg" alt="NOËL — Christmas Interactive Universe. A universe of light, particles and motion." width="100%" />
+</p>
 
-> Một vũ trụ Giáng sinh được tạo nên từ ánh sáng, hạt và chuyển động của chính bạn.
-> A cinematic, gesture-reactive Christmas light instrument.
+<p align="center">
+  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
+  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v0.3.0" src="https://img.shields.io/badge/live-v0.3.0-d7b56d?style=flat-square" /></a>
+  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17"><img alt="P3 in review" src="https://img.shields.io/badge/P3-in_review-9fd4f2?style=flat-square" /></a>
+  <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
+  <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
+</p>
 
-[![CI](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml)
-[![Deploy](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml)
-[![P2](https://img.shields.io/badge/gate-P2%20environments-9fd4f2)](docs/P2-GATE.md)
+<h2 align="center">Một vũ trụ Giáng sinh, tạo nên từ chính bạn.</h2>
 
-**Live preview:** <https://hoangquanqn2011-spec.github.io/noel-christmas-universe/> —
-`v0.3.0` is live.
+<p align="center">
+  <strong>NOËL</strong> là một nhạc cụ ánh sáng điện ảnh: bảy hình dạng hạt, bốn thế giới
+  Giáng sinh và một sân khấu WebGL2 phản ứng với bàn tay, con trỏ và bàn phím.
+</p>
 
-> **Trạng thái / Status:** `v0.3.0` is the **P2 environment release**, tagged and
-> deployed. It adds four data-driven Christmases, a 1.2 s crossfade and a
-> persisted world rail on top of the P1 particle engine. The next gate is P3 —
-> two-hand gestures with explicit camera consent.
+<p align="center">
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><strong>Bước vào vũ trụ →</strong></a>
+  &nbsp;·&nbsp;
+  <a href="docs/ARCHITECTURE.md">Kiến trúc</a>
+  &nbsp;·&nbsp;
+  <a href="#bắt-đầu">Chạy trên máy</a>
+</p>
 
-![NOËL Golden Christmas](docs/assets/p2-golden.jpg)
+<img src="docs/assets/showcase-stage.jpg" alt="Sân khấu NOËL: cây thông ánh sáng trong thế giới Hoàng kim" width="100%" />
+
+<p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng P3, đã ẩn giao diện để thấy rõ tác phẩm.</sub></p>
+
+> **Trạng thái · Status**
+> `v0.3.0` (P2) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> P3 — camera đồng thuận và điều khiển hai tay — đang ở [PR #17](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17),
+> chưa lên bản live. Mọi con số hiệu năng nằm trong [`docs/`](docs/) và không phải
+> lời hứa cho thiết bị của bạn.
 
 ---
 
-## What P2 includes
+## Đây không phải một trang Giáng sinh
 
-- Four art-directed worlds — **Golden, Frozen, Classic and Cyber** — defined as
-  one Zod-validated data table of backdrop weights, particle grade values and
-  UI tokens.
-- A wall-clock **1.2 s crossfade** that interpolates sky, horizon, fog, aurora,
-  stars, dust, bokeh, shafts, grid, vignette, grain and the particle grade
-  without rebuilding the scene or allocating GPU resources.
-- A **world rail** and `E` shortcut, with the choice persisted in settings and
-  restored on reload. Every world has a localized name and description.
-- **Particle grading** that tints and glows each formation without erasing the
-  seven state identities; the environment mix is bounded at `0.34`.
-- **UI accent interpolation** through registered CSS colour tokens, so the
-  interface changes with the canvas instead of jumping.
-- A repeatable `npm run benchmark:environments` measurement: 12 transitions,
-  resource counts and raw JSON evidence.
+Không có dashboard. Không có feed. Không có vòng quay may mắn.
 
-The P1 foundation is still here: the GPGPU particle engine, seven states, morph
-director, five quality tiers, reduced motion, state rail, keyboard `1`–`7`,
-performance HUD and localized fallback. `AUTO` still caps at `ULTRA`;
-`CINEMATIC 2M` remains manual opt-in and experimental.
+Có một khoảng tối, một cỗ máy hạt chạy bằng GPU, và bốn cách để ánh sáng kể câu
+chuyện Giáng sinh. Bạn bước vào, đổi thế giới, đổi hình dạng, rồi dùng tay hoặc
+con trỏ để khuấy động nó. Mọi thứ còn lại được để cho ánh sáng.
 
-P2 deliberately does **not** include camera input, audio, bloom or
-post-processing. Those stay gated behind P3–P5 so each layer can be measured
-before the next one is added.
+NOËL được xây như một nhạc cụ — có nhịp, có khoảng lặng, có giới hạn — chứ không
+phải một hiệu ứng trình diễn. Đó là lý do mỗi thế giới có một bảng màu, một chất
+liệu và một nhịp chuyển riêng; mỗi hình dạng có một silhouette riêng; và mọi
+chuyển động đều có thể dừng lại.
 
-## Screenshots
+## Điều làm nên NOËL
 
-### Four worlds (P2)
+| Tính năng                  | Điều bạn cảm nhận                                                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Bảy hình dạng ánh sáng** | Cây thông, Pháo hoa, Thiên hà, Tuyết, Cực quang, Ngôi sao, Món quà. Bảy silhouette, bảy cách để cùng một hệ hạt trở nên khác biệt. |
+| **Bốn thế giới**           | Hoàng kim, Băng giá, Cổ điển, Cyber. Chuyển thế giới bằng crossfade 1.2 giây, không dựng lại scene, không cấp phát thêm GPU.       |
+| **GPGPU thật**             | Mô phỏng vị trí và vận tốc bằng ping-pong render target; một lệnh vẽ instanced cho toàn bộ hạt.                                    |
+| **Camera có đồng thuận**   | P3: MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                   |
+| **Tiếng Việt trước**       | Mặc định tiếng Việt, đủ key tiếng Anh, bàn phím đầy đủ, focus nhìn thấy, tôn trọng reduced motion.                                 |
+| **Đo lường công khai**     | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                     |
 
-| Golden                               | Frozen                               |
-| ------------------------------------ | ------------------------------------ |
-| ![Golden](docs/assets/p2-golden.jpg) | ![Frozen](docs/assets/p2-frozen.jpg) |
+## Bốn thế giới
 
-| Classic                                | Cyber                              |
-| -------------------------------------- | ---------------------------------- |
-| ![Classic](docs/assets/p2-classic.jpg) | ![Cyber](docs/assets/p2-cyber.jpg) |
+| <img src="docs/assets/p2-golden.jpg" alt="Giáng sinh Hoàng kim" width="480" />       | <img src="docs/assets/p2-frozen.jpg" alt="Giáng sinh Băng giá" width="480" />              |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| **Hoàng kim**<br>Ánh nến hổ phách, bụi vàng lơ lửng, những vòm sáng như thánh đường. | **Băng giá**<br>Băng lam, bạc và sương giá — một buổi tối tĩnh đến mức nghe được ánh sáng. |
 
-Mobile captures: [Golden](docs/assets/p2-mobile-golden.jpg) ·
-[Frozen](docs/assets/p2-mobile-frozen.jpg) ·
-[Classic](docs/assets/p2-mobile-classic.jpg) ·
-[Cyber](docs/assets/p2-mobile-cyber.jpg). The full art-direction review and the
-transition evidence live in [`docs/P2-GATE.md`](docs/P2-GATE.md).
+| <img src="docs/assets/p2-classic.jpg" alt="Giáng sinh Cổ điển" width="480" />           | <img src="docs/assets/p2-cyber.jpg" alt="Giáng sinh Cyber" width="480" />                    |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Cổ điển**<br>Thông xanh, đỏ son và vàng ấm — Giáng sinh như một ký ức còn nguyên vẹn. | **Cyber**<br>Đêm midnight, cyan và magenta, nhịp sáng chính xác như một thành phố tương lai. |
 
-### Particle states (P1)
+<p align="center"><sub>Ảnh mobile: <a href="docs/assets/p2-mobile-golden.jpg">Hoàng kim</a> · <a href="docs/assets/p2-mobile-frozen.jpg">Băng giá</a> · <a href="docs/assets/p2-mobile-classic.jpg">Cổ điển</a> · <a href="docs/assets/p2-mobile-cyber.jpg">Cyber</a>. Art direction và bằng chứng chuyển cảnh: <a href="docs/P2-GATE.md">P2 gate</a>.</sub></p>
 
-| Tree                             | Galaxy                               | Aurora                               |
-| -------------------------------- | ------------------------------------ | ------------------------------------ |
-| ![Tree](docs/assets/p1-tree.jpg) | ![Galaxy](docs/assets/p1-galaxy.jpg) | ![Aurora](docs/assets/p1-aurora.jpg) |
+## Bảy hình dạng
 
-| Snowfall                                 | Star                             | Gift                             |
-| ---------------------------------------- | -------------------------------- | -------------------------------- |
-| ![Snowfall](docs/assets/p1-snowfall.jpg) | ![Star](docs/assets/p1-star.jpg) | ![Gift](docs/assets/p1-gift.jpg) |
+| <img src="docs/assets/p1-tree.jpg" alt="Cây thông" width="230" /> | <img src="docs/assets/p1-explosion.jpg" alt="Pháo hoa" width="230" /> | <img src="docs/assets/p1-galaxy.jpg" alt="Thiên hà" width="230" /> | <img src="docs/assets/p1-snowfall.jpg" alt="Tuyết" width="230" /> |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| **Cây thông**                                                     | **Pháo hoa**                                                          | **Thiên hà**                                                       | **Tuyết**                                                         |
 
-Firework: [open the capture](docs/assets/p1-explosion.jpg). The P1 evidence is in
-[`docs/P1-GATE.md`](docs/P1-GATE.md).
+| <img src="docs/assets/p1-aurora.jpg" alt="Cực quang" width="230" /> | <img src="docs/assets/p1-star.jpg" alt="Ngôi sao" width="230" /> | <img src="docs/assets/p1-gift.jpg" alt="Món quà" width="230" /> |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Cực quang**                                                       | **Ngôi sao**                                                     | **Món quà**                                                     |
 
-## Quick start
+Mỗi hình dạng là một target generation khác nhau trong worker, không phải một
+texture đổi màu. Chuyển trạng thái là một morph có thời lượng, không phải cắt
+cảnh.
 
-Requirements: **Node.js >= 22.12**, npm 11+, a WebGL2-capable browser.
+## Điều khiển
+
+| Đầu vào              | Bạn có thể làm                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| **Con trỏ / chạm**   | Khuấy động trường hạt; kéo và thả để tạo quán tính. `pointermove` không bao giờ khóa cử chỉ. |
+| **Bàn phím**         | `1`–`7` đổi hình dạng, `E` đổi thế giới, `Esc` đóng phần đang mở, đầy đủ đường dẫn focus.    |
+| **Rail**             | Chọn trực tiếp bảy hình dạng và bốn thế giới; trạng thái được lưu lại cho lần sau.           |
+| **Camera + bàn tay** | P3: một tay điều khiển con trỏ, pinch tạo burst, xòe tay tạo push, hai tay scale và xoay.    |
+
+> **Camera chỉ bật sau khi bạn đồng ý.** Không có auto-start, không có micro, không
+> ghi hình và không upload. Frame chỉ tồn tại trong phần tử video ẩn và được xử lý
+> cục bộ bởi MediaPipe; nút dừng luôn hiện trên sân khấu. P3 chưa được đo trên
+> webcam thật, nên chưa có tuyên bố về độ chính xác hay độ trễ — xem
+> [`docs/P3-GATE.md`](docs/P3-GATE.md).
+
+## Bên trong cỗ máy
+
+```mermaid
+flowchart LR
+  I["Pointer · keyboard · touch"] --> R["InputRouter"]
+  C["Camera consent"] --> T["HandTracker<br/>MediaPipe, local"]
+  T --> F["FeatureExtractor<br/>OneEuroFilter"]
+  F --> G["GestureStateMachine"]
+  G --> R
+  R --> P["Runtime<br/>one GestureControl"]
+  P --> S["GPGPU particles<br/>shader backdrop"]
+```
+
+- **WebGL2 + Three.js** — ping-pong simulation targets, một instanced draw, không
+  có đường render thứ hai.
+- **TypeScript thuần** — UI DOM không framework, design system bằng CSS token.
+- **Vite + Zod** — build nhanh, settings được validate trước khi hydrate.
+- **MediaPipe Tasks** — landmarker tải lazy sau consent, GPU trước, CPU fallback.
+- **Vitest + Playwright + axe** — unit, browser journey và kiểm tra accessibility.
+
+Kiến trúc đầy đủ, kể cả lý do đằng sau từng quyết định:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
+[`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Hiệu năng, đo hay không nói
+
+| Tier           | Ngân sách hạt | Tự động | Ghi chú                           |
+| -------------- | ------------: | :-----: | --------------------------------- |
+| `LOW`          |        16.384 |   có    | fallback WebGL2                   |
+| `BALANCED`     |        65.536 |   có    | đồ họa tích hợp                   |
+| `HIGH`         |       262.144 |   có    | mặc định trên máy đủ khả năng     |
+| `ULTRA`        |     1.048.576 |   có    | trần của chế độ tự động           |
+| `CINEMATIC 2M` |     2.097.152 |  không  | thủ công, thử nghiệm, có cảnh báo |
+
+Đây là **ngân sách năng lực**, không phải cam kết FPS. `AUTO` không bao giờ chọn
+`CINEMATIC 2M`; tier chỉ được mở khi thiết bị báo WebGL2 và giới hạn texture cần
+thiết. Mọi phép đo ghi lại GPU, phiên bản trình duyệt, viewport và tier:
+
+- `npm run benchmark:particles` — frame time theo tier và trạng thái, kèm JSON.
+- `npm run benchmark:environments` — 12 lần chuyển thế giới, tài nguyên trước/sau.
+- `npm run benchmark:gestures` — pipeline JavaScript sau landmark, tách khỏi inference.
+- `npm run measure:camera` — đo webcam thật: coverage, inference percentile, FPS của tracker.
+
+Bằng chứng: [`docs/benchmarks/`](docs/benchmarks/) · gate:
+[`P1`](docs/P1-GATE.md) · [`P2`](docs/P2-GATE.md) · [`P3`](docs/P3-GATE.md).
+
+## Riêng tư theo thiết kế
+
+- Không analytics, không cookie, không telemetry, không fingerprint, không font
+  tải từ CDN. Font được bundle cùng ứng dụng.
+- Chỉ `localStorage` cho settings; không có tài khoản và không có server ứng dụng.
+- Camera chỉ mở sau hai thao tác rõ ràng, xử lý hoàn toàn cục bộ, có nút dừng và
+  tự dừng khi tab bị ẩn hoặc WebGL context mất.
+- MediaPipe runtime và model là asset same-origin, được tạo bằng
+  `npm run setup:assets`; không commit binary vào repository.
+
+Đọc toàn bộ data inventory tại [`docs/PRIVACY.md`](docs/PRIVACY.md).
+
+## Bắt đầu
+
+Yêu cầu: **Node.js >= 22.12**, npm 11+, trình duyệt có WebGL2.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173>. The app starts in Vietnamese. Use **EN** in the
-top-right corner or inside Settings to switch languages. After entering the
-stage, use the world rail or `E` to change Christmas, and the state rail or keys
-`1`–`7` to change formation.
+Mở <http://localhost:5173>. Ứng dụng bắt đầu bằng tiếng Việt; đổi sang tiếng Anh
+bằng **EN** ở góc trên hoặc trong Settings. Vào sân khấu rồi dùng rail, `1`–`7`
+và `E`.
 
-### Optional: prepare gesture assets
-
-P1 never loads MediaPipe. To prepare the local model and WASM for the P3 gesture
-phase:
+### Camera (P3, tùy chọn)
 
 ```bash
-npm run setup:assets
+npm run setup:assets   # tạo public/mediapipe từ node_modules + model local
+npm run measure:camera # đo webcam thật, chỉ ghi số liệu
 ```
 
-The script copies the WASM runtime from `node_modules/@mediapipe/tasks-vision`
-and looks for `hand_landmarker.task` in this order:
+`setup:assets` cần model `hand_landmarker.task`; script tìm theo thứ tự trong
+[`scripts/setup-assets.mjs`](scripts/setup-assets.mjs) hoặc nhận
+`--model <path>` / `NOEL_HAND_MODEL`.
+Asset đã tạo nằm trong `public/mediapipe/` và bị gitignore. Ứng dụng vẫn build
+bình thường khi chưa có asset.
 
-1. `--model <path>`
-2. `NOEL_HAND_MODEL`
-3. `../10A14-INFINITE-PARTICLE/public/models/hand_landmarker.task`
-4. `public/models/hand_landmarker.task`
+### Lệnh
 
-Generated files go to `public/mediapipe/` and are ignored by git. Add
-`--strict` to fail when the model is missing.
+| Lệnh                             | Việc                                                          |
+| -------------------------------- | ------------------------------------------------------------- |
+| `npm run dev`                    | Vite dev server, cổng 5173                                    |
+| `npm run build` / `preview`      | Build production / serve bản build                            |
+| `npm run verify`                 | typecheck, lint, format, unit test, integrity check, build    |
+| `npm run test:browser`           | Playwright journey + axe                                      |
+| `npm run benchmark:particles`    | Đo hạt theo tier/trạng thái                                   |
+| `npm run benchmark:environments` | Đo chuyển thế giới và tài nguyên                              |
+| `npm run benchmark:gestures`     | Đo pipeline gesture bằng landmark tổng hợp                    |
+| `npm run measure:camera`         | Đo webcam thật (cần người và camera)                          |
+| `npm run check`                  | Kiểm tra file, version, i18n, privacy và bằng chứng benchmark |
+| `npm run docs:screenshots`       | Chụp lại ảnh tài liệu                                         |
 
-## Scripts
+`npm run verify` không chạy browser test; CI chạy chúng trong job riêng với
+Playwright Chromium.
 
-| Command                          | Purpose                                                        |
-| -------------------------------- | -------------------------------------------------------------- |
-| `npm run dev`                    | Vite development server on port 5173                           |
-| `npm run build`                  | Production build into `dist/`                                  |
-| `npm run preview`                | Serve the production build on port 4173                        |
-| `npm run typecheck`              | Strict TypeScript checks for app and tooling                   |
-| `npm run lint`                   | ESLint with type-aware rules, zero warnings allowed            |
-| `npm run format:check`           | Prettier verification                                          |
-| `npm test`                       | Vitest unit and contract tests                                 |
-| `npm run test:browser`           | Playwright + axe browser tests (local Chrome by default)       |
-| `npm run benchmark:particles`    | Measure tiers/states and write `docs/benchmarks/`              |
-| `npm run benchmark:environments` | Measure world transitions and resource stability               |
-| `npm run check`                  | Project integrity, budgets, i18n parity and privacy invariants |
-| `npm run docs:screenshots`       | Capture the intro, seven states and four worlds                |
-| `npm run verify`                 | The full local gate used by CI                                 |
+## Lộ trình
 
-`npm run verify` does not run browser tests because they need a browser
-installation. CI runs them in a separate job with Playwright Chromium.
+| Phase | Chủ đề                            | Trạng thái   |
+| ----- | --------------------------------- | ------------ |
+| P0    | Nền tảng và pipeline giao hàng    | ✅ đã ship   |
+| P1    | Particle engine và bảy trạng thái | ✅ đã ship   |
+| P2    | Bốn thế giới dữ liệu              | ✅ đã ship   |
+| P3    | Camera đồng thuận và hai bàn tay  | 🔎 in review |
+| P4    | Web Audio thủ tục và tương tác    | kế hoạch     |
+| P5    | Hiệu năng, accessibility, polish  | kế hoạch     |
+| P6    | Release hardening và handover     | kế hoạch     |
 
-The benchmark builds the production bundle, serves it with `vite preview` on
-port 4175, and measures 6 s per tier/state cell after a 2.5 s settle. Use
-`--no-build` to reuse `dist/`, `--url` to point at an existing server, or
-`--tiers=high,ultra` and `--states=tree,galaxy` to narrow the run. It records
-the GPU string, browser version, viewport, tier, particle count and frame-time
-percentiles. It is evidence, not a device-support matrix.
+P4 chưa bắt đầu. P3 chỉ đóng khi có bằng chứng webcam thật và PR được merge —
+không có bước nhảy phase nào bị bỏ qua. Chi tiết:
+[`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-`npm run benchmark:environments` builds and serves on port 4176, warms every
-world, then records 12 consecutive switches. Each sample is wall-clock time from
-the selection to the first settled frame, plus renderer resource counts before
-and after. The raw result is `docs/benchmarks/p2-environments.json`.
+## Tài liệu
 
-## Quality contract
+| Tài liệu                                             | Nội dung                                     |
+| ---------------------------------------------------- | -------------------------------------------- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)       | Luồng render, simulation, input và lifecycle |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)             | ADR: những lựa chọn và cái giá của chúng     |
+| [`docs/P0`](docs/P0-GATE.md)…[`P3`](docs/P3-GATE.md) | Gate criteria và bằng chứng từng phase       |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md)                 | Data inventory và chính sách camera          |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md)                 | Bảy phase và điều kiện đóng gate             |
+| [`CHANGELOG.md`](CHANGELOG.md)                       | Mọi thay đổi người dùng nhìn thấy            |
+| [`AGENTS.md`](AGENTS.md)                             | Hợp đồng cho contributor người và AI         |
 
-| Tier           | Particle budget | Automatic | Notes                              |
-| -------------- | --------------: | :-------: | ---------------------------------- |
-| `LOW`          |          16,384 |    yes    | WebGL2 fallback tier               |
-| `BALANCED`     |          65,536 |    yes    | Integrated graphics                |
-| `HIGH`         |         262,144 |    yes    | Default on capable hardware        |
-| `ULTRA`        |       1,048,576 |    yes    | Ceiling for automatic selection    |
-| `CINEMATIC 2M` |       2,097,152 |    no     | Manual opt-in, experimental budget |
+## Đóng góp
 
-Rules:
+Đọc [`AGENTS.md`](AGENTS.md) trước khi mở nhánh. Tóm tắt: một thay đổi logic
+trên một PR, conventional commit, `npm run verify` và `npm run test:browser` phải
+xanh, `main` chỉ nhận qua pull request, và không merge/tag thay con người.
 
-- `AUTO` never selects `CINEMATIC 2M`.
-- A tier is only offered when the device reports WebGL2 and the texture limits
-  required by that tier.
-- Software rasterisers (SwiftShader, llvmpipe) are capped at `LOW`; that cap is
-  a safety rule, not a performance claim.
-- The particle budget is a **capability budget**, not a performance promise.
-  The P1 measurements describe one machine at 1440 × 900; they are not a device
-  support claim.
-- A tier change disposes and rebuilds all simulation targets; the browser tests
-  assert that the texture count does not grow.
+Nếu bạn tìm thấy lỗi hoặc muốn đề xuất một hướng art direction, mở issue kèm
+browser, GPU, viewport và cách tái hiện. Đừng gửi ảnh hoặc video có mặt người
+trong đó.
 
-See [`src/config/quality.ts`](src/config/quality.ts) for the executable contract
-and [`docs/P1-GATE.md`](docs/P1-GATE.md) for the measured numbers.
+## English
 
-## Architecture at a glance
+NOËL is a cinematic, gesture-reactive Christmas light instrument built with
+WebGL2, Three.js and TypeScript. Seven particle formations — tree, fireworks,
+galaxy, snowfall, aurora, star and gift — live inside four art-directed worlds:
+Golden, Frozen, Classic and Cyber.
 
-```text
-src/
-  main.ts                 bootstrap, settings hydration, debug API
-  app/App.ts              orchestration and public actions
-  contracts/              shared types and IDs
-  config/                 app constants, environments, quality, Zod settings
-  core/                   capability detection, settings store
-  features/environments/  preset compiler and wall-clock crossfade
-  features/particles/     GPGPU engine, shaders, states, targets, worker
-  i18n/                   Vietnamese and English dictionaries
-  render/Runtime.ts       WebGL2 renderer, frame loop, perf sampling
-  render/Backdrop.ts      environment-driven shader backdrop
-  shared/                 EventBus, FrameMonitor, math, RNG, resources
-  ui/                     DOM shell, state rail, settings dialog, styles
-tests/
-  unit/                   Vitest contracts and utilities
-  browser/                Playwright journeys and axe checks
+- **P2 is live:** `v0.3.0` at
+  [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+- **P3 is in review:** consent-gated MediaPipe tracking, one-hand pointer, pinch
+  and push bursts, two-hand scale/rotation, plus a pointer/keyboard/touch
+  fallback. No accuracy or latency claim is made until it is measured on a real
+  camera.
+- **Privacy:** local-only camera processing, no recording, no upload,
+  `localStorage` settings, no analytics or third-party runtime requests.
+- **Performance:** capability budgets, not promises. Measured evidence lives in
+  [`docs/benchmarks/`](docs/benchmarks/).
+
+```bash
+npm ci
+npm run dev
 ```
 
-Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Read [`AGENTS.md`](AGENTS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
+the current gate before contributing. Human approval is required for merge and
+release.
 
-## Accessibility and privacy
+## Versioning và rollback
 
-- Vietnamese is the default locale; every string exists in both `vi` and `en`.
-- Keyboard users can enter, switch worlds with `E`, switch states with `1`–`7`,
-  navigate, open settings and leave the intro with `Escape`; focus is trapped
-  only while the intro dialog is active.
-- Every world rail button exposes its full name, `aria-pressed` state and a
-  visible swatch; the four worlds remain distinguishable by colour and
-  atmosphere without relying on the label alone.
-- `prefers-reduced-motion` disables the animated backdrop, freezes particles at
-  their target formation and snaps environment changes instead of crossfading.
-- The performance HUD is opt-in and can be disabled at any time.
-- P2 adds no camera, microphone, network, analytics or cookie surface. The only
-  new stored value is the selected environment, alongside the existing settings.
-  Read the full data inventory in [`docs/PRIVACY.md`](docs/PRIVACY.md).
-
-## Roadmap
-
-| Phase | Theme                          | Status     |
-| ----- | ------------------------------ | ---------- |
-| P0    | Foundation and delivery        | ✅ shipped |
-| P1    | Particle engine and 7 states   | ✅ shipped |
-| P2    | Four data-driven environments  | ✅ shipped |
-| P3    | Two-hand gesture input         | next       |
-| P4    | Procedural audio and agency    | planned    |
-| P5    | Performance, polish, a11y      | planned    |
-| P6    | Release hardening and handover | planned    |
-
-Phase details and acceptance themes live in [`docs/ROADMAP.md`](docs/ROADMAP.md).
-
-## Contributing
-
-Read [`AGENTS.md`](AGENTS.md) before changing the project. It defines the phase
-gates, branch/PR rules, performance honesty policy and the checks every change
-must pass. Human contributors can use the same rules.
-
-## Versioning and rollback
-
-- `main` is protected and receives changes through pull requests.
-- Releases are annotated tags (`v0.1.0`, `v0.2.0`, `v0.3.0`, ...) with a GitHub
-  Release. P2 shipped as `v0.3.0`; P3 targets `v0.4.0`.
-- Every release is reproducible from its tag with `npm ci && npm run build`.
-- Rollback: redeploy the previous tag from the **Deploy GitHub Pages** workflow
-  (`workflow_dispatch` accepts a ref) or revert the merge commit on `main`.
-  Full instructions: [`docs/P2-GATE.md`](docs/P2-GATE.md#9-rollback).
+- `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
+- Release là annotated tag (`v0.1.0`, `v0.2.0`, `v0.3.0`, …) kèm GitHub Release;
+  P3 nhắm `v0.4.0`.
+- Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
+- Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
+  commit. Không xóa tag đã release; ghi lại sự cố.
 
 ## License
 
-No license has been chosen yet. The repository is public for review and
-collaboration, but that does not grant reuse rights beyond GitHub's terms. The
-decision is tracked as a pre-`v1.0` follow-up; P2 shipped without one.
+Chưa chọn license. Repository công khai để review và cộng tác, nhưng không cấp
+quyền tái sử dụng ngoài điều khoản của GitHub. Quyết định license là việc trước
+`v1.0`; P2 đã ship mà chưa có license.
 
 ## Credits
 
 Built with [Three.js](https://threejs.org/), [Vite](https://vite.dev/),
-[TypeScript](https://www.typescriptlang.org/), [MediaPipe Tasks](https://ai.google.dev/edge/mediapipe/solutions/guide)
-(prepared for P3), [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/)
-and [axe-core](https://github.com/dequelabs/axe-core). Typography: Playfair
-Display and Be Vietnam Pro via Fontsource.
+[TypeScript](https://www.typescriptlang.org/),
+[MediaPipe Tasks](https://ai.google.dev/edge/mediapipe/solutions/guide),
+[Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/) and
+[axe-core](https://github.com/dequelabs/axe-core). Typography: Playfair Display
+and Be Vietnam Pro via Fontsource. Ảnh và benchmark trong repo do dự án tự tạo.
+
+---
+
+<p align="center">
+  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/stargazers"><img alt="Star NOËL" src="https://img.shields.io/github/stars/hoangquanqn2011-spec/noel-christmas-universe?style=social" /></a>
+</p>
+
+<p align="center"><em>Nếu NOËL khiến bạn dừng lại một nhịp, một ngôi sao giúp người khác tìm thấy nó.</em></p>
