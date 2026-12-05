@@ -6,7 +6,7 @@
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
   <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v0.3.0" src="https://img.shields.io/badge/live-v0.3.0-d7b56d?style=flat-square" /></a>
-  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17"><img alt="P3 in review" src="https://img.shields.io/badge/P3-in_review-9fd4f2?style=flat-square" /></a>
+  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/23"><img alt="P3 in review" src="https://img.shields.io/badge/P3-in_review-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
 </p>
@@ -32,7 +32,8 @@
 
 > **Trạng thái · Status**
 > `v0.3.0` (P2) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
-> P3 — camera đồng thuận và điều khiển hai tay — đang ở [PR #17](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17),
+> P3 — camera đồng thuận, worker MediaPipe và điều khiển hai tay — đang ở
+> [PR #23](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/23),
 > chưa lên bản live. Mọi con số hiệu năng nằm trong [`docs/`](docs/) và không phải
 > lời hứa cho thiết bị của bạn.
 
