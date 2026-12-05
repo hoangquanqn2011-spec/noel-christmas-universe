@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-04T04:46:07.647Z",
+  "generatedAt": "2026-12-04T15:16:27.820Z",
   "command": "D:\\Program Files\\nodejs\\node.exe C:\\Users\\HOANG QUAN\\OneDrive\\Documents\\Dự án mặc định\\christmas-universe\\scripts\\benchmark-gestures.mjs",
   "environment": {
     "os": "Windows 11 Home (win32 x64)",
@@ -41,12 +41,12 @@
       "frames": 6000,
       "samples": 120,
       "callsPerSample": 50,
-      "p50Ms": 0.002,
-      "p95Ms": 0.004,
-      "p99Ms": 0.006,
-      "worstMs": 0.006,
-      "meanMs": 0.0013,
-      "budget33msShareP95": 0.01
+      "p50Ms": 0.008,
+      "p95Ms": 0.014,
+      "p99Ms": 0.02,
+      "worstMs": 0.024,
+      "meanMs": 0.0086,
+      "budget33msShareP95": 0.04
     },
     {
       "id": "two-hand",
@@ -55,12 +55,12 @@
       "frames": 6000,
       "samples": 120,
       "callsPerSample": 50,
-      "p50Ms": 0.002,
-      "p95Ms": 0.006,
-      "p99Ms": 0.01,
-      "worstMs": 0.018,
-      "meanMs": 0.0026,
-      "budget33msShareP95": 0.02
+      "p50Ms": 0.014,
+      "p95Ms": 0.022,
+      "p99Ms": 0.028,
+      "worstMs": 0.028,
+      "meanMs": 0.0148,
+      "budget33msShareP95": 0.07
     }
   ],
   "consoleErrors": []
