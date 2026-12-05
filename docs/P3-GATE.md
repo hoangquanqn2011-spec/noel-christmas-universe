@@ -2,8 +2,8 @@
 
 Status: **in review** — the consent-gated camera lifecycle (PR #16) and the
 gesture pipeline (PR #19) are merged. The worker inference, landmark filter and
-live-preview follow-up is in review on its own branch. The gate stays open until
-a repeat capture confirms pinch and two-hand behavior and the follow-up is
+live-preview follow-up is in review as PR #23. The gate stays open until a
+repeat capture confirms pinch and two-hand behavior and the follow-up is
 merged.
 Version: `0.3.0` + P3 (unreleased) · Date: 2026-12-05
 
@@ -31,7 +31,7 @@ bloom (P5) or per-environment gesture behaviour.
 | 13  | Typecheck, lint, format, unit, integrity and build pass                | `npm run verify`                                                                                                                   | ✅     |
 | 14  | Browser journeys and axe checks pass                                   | `npm run test:browser`                                                                                                             | ✅     |
 | 15  | Real-webcam behavior and latency characterized on stated hardware      | `benchmarks/p3-camera.json`: hand coverage and inference timing captured; two-hand detection and gesture success remain unverified | ⏳     |
-| 16  | PRs merged with green CI                                               | PR #16 and PR #19 merged; worker follow-up in review                                                                               | ⏳     |
+| 16  | PRs merged with green CI                                               | PR #16 and PR #19 merged; worker follow-up in PR #23                                                                               | ⏳     |
 | 17  | Version, tag and release notes                                         | after merge                                                                                                                        | ⏳     |
 | 18  | Active camera has an accessible local preview and direct stop          | camera browser journey and axe check                                                                                               | ✅     |
 | 19  | Frames use transferable ImageBitmap with bounded backpressure          | `HandTracker` worker bridge tests; one frame in flight                                                                             | ✅     |
@@ -314,7 +314,7 @@ particle engine, the environments or stored settings.
 | -------------- | ---------- | ---------- | --------------------------------------------------------------------------------- |
 | Implementation | Hoang Quan | 2026-12-05 | ✅ local                                                                          |
 | Verification   | Local      | 2026-12-05 | ✅ `npm run verify`, `npm run test:browser` (27/27), `npm run benchmark:gestures` |
-| Verification   | CI         | 2026-12-04 | ✅ PR #16 and #19 merged; follow-up PR pending                                    |
+| Verification   | CI         | 2026-12-04 | ✅ PR #16 and #19 merged; PR #23 pending                                          |
 | Merge          | Human      | —          | ⏳ required                                                                       |
 | Real camera    | Local      | 2026-12-04 | ⏳ one-hand inference captured; pinch and two-hand behavior still unverified      |
 
