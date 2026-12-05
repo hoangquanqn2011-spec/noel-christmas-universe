@@ -132,6 +132,7 @@ test('starts the camera on consent, shows the indicator and stops from it', asyn
 
   await stubVisionAssets(page);
   await enterUniverse(page);
+  await expect(page.locator('.environment-hint')).toBeVisible();
   await openCameraSettings(page);
 
   await page.locator('[data-action="camera-toggle"]').click();
@@ -151,6 +152,7 @@ test('starts the camera on consent, shows the indicator and stops from it', asyn
   await expect(dialog).toBeHidden();
   const preview = page.locator('[data-ui="camera-indicator"]');
   await expect(preview).toBeVisible();
+  await expect(page.locator('.environment-hint')).toBeHidden();
   await expect(preview.getByText('Xem trước camera')).toBeVisible();
   await expect(preview.locator('.camera-preview-status')).toContainText('Camera đang hoạt động');
   await expect(preview.getByRole('button', { name: 'Dừng' })).toBeVisible();
