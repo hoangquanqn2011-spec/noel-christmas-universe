@@ -454,14 +454,20 @@ export class UI {
           </dl>
         </aside>
 
-        <div class="camera-indicator" data-ui="camera-indicator" role="status" hidden>
-          <span class="camera-dot" aria-hidden="true"></span>
-          <span class="camera-copy">
-            <span data-i18n="camera.active"></span>
-            <span class="camera-tracking" data-camera-tracking hidden></span>
-          </span>
-          <button class="camera-stop" type="button" data-action="camera-stop" data-i18n="camera.stop"></button>
-        </div>
+        <aside class="camera-indicator" data-ui="camera-indicator" data-i18n-aria-label="camera.panelLabel" aria-label="" hidden>
+          <div class="camera-preview-frame">
+            <video class="camera-preview-video" data-ui="camera-source" data-i18n-aria-label="camera.previewLabel" playsinline muted aria-label=""></video>
+            <span class="camera-preview-live" aria-hidden="true"><span class="camera-dot"></span></span>
+          </div>
+          <div class="camera-preview-details">
+            <div class="camera-copy">
+              <span class="camera-preview-title" data-i18n="camera.previewTitle"></span>
+              <span class="camera-preview-status" data-i18n="camera.active" role="status" aria-live="polite"></span>
+              <span class="camera-tracking" data-camera-tracking role="status" aria-live="polite" hidden></span>
+            </div>
+            <button class="camera-stop" type="button" data-action="camera-stop" data-i18n="camera.stop"></button>
+          </div>
+        </aside>
 
         <div class="toast" data-ui="toast" role="status" aria-live="polite" hidden></div>
 
@@ -474,8 +480,6 @@ export class UI {
             <button class="primary-button" type="button" data-action="fallback-settings" data-i18n="fallback.settings"></button>
           </div>
         </section>
-
-        <video class="camera-source" data-ui="camera-source" playsinline muted aria-hidden="true"></video>
       </div>
     `;
 
@@ -1037,6 +1041,7 @@ export class UI {
     this.stageCameraToggle.setAttribute('aria-pressed', String(camera.status === 'active'));
 
     this.cameraIndicator.hidden = camera.status !== 'active';
+    this.shell.dataset.cameraActive = String(camera.status === 'active');
     this.cameraIndicator.dataset.tracking = this.state.gesture.hands > 0 ? 'true' : 'false';
     this.cameraIndicator.dataset.hands = String(this.state.gesture.hands);
 
@@ -1053,7 +1058,9 @@ export class UI {
                 ? 'camera.waiting'
                 : null;
     this.cameraTracking.hidden = trackingKey === null;
-    this.cameraTracking.textContent = trackingKey ? t(locale, trackingKey) : '';
+    this.cameraTracking.textContent = trackingKey
+      ? t(locale, trackingKey, { count: this.state.gesture.hands })
+      : '';
 
     this.cameraAllow.disabled = busy;
     this.cameraAllow.textContent = t(

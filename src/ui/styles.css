@@ -1743,18 +1743,8 @@ a {
 }
 
 /* --------------------------------------------------------------------------
-   Camera consent, indicator and source
+   Camera consent and live preview
    -------------------------------------------------------------------------- */
-
-.camera-source {
-  position: fixed;
-  left: 0;
-  bottom: 0;
-  width: 2px;
-  height: 2px;
-  opacity: 0;
-  pointer-events: none;
-}
 
 .secondary-button {
   display: inline-flex;
@@ -1877,26 +1867,25 @@ a {
 
 .camera-indicator {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  top: 88px;
+  right: clamp(16px, 3vw, 40px);
   z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.55rem 0.5rem 0.85rem;
+  display: grid;
+  gap: 0.65rem;
+  width: min(250px, calc(100vw - 32px));
+  padding: 0.55rem;
   border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
-  border-radius: 999px;
-  background: rgba(8, 10, 14, 0.82);
+  border-radius: 18px;
+  background: rgba(8, 10, 14, 0.88);
   box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.8);
   color: var(--text);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
   backdrop-filter: blur(16px);
   pointer-events: auto;
 }
 
 .app-shell[data-journey='true'] .camera-indicator {
-  bottom: 76px;
+  top: 88px;
+  right: 20px;
 }
 
 .camera-indicator[hidden] {
@@ -1904,30 +1893,86 @@ a {
 }
 
 .camera-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
   background: var(--gold);
   animation: camera-pulse 2.4s var(--ease-soft) infinite;
 }
 
+.camera-preview-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border: 1px solid rgba(246, 241, 231, 0.12);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(216, 179, 106, 0.12), transparent 58%), #080a10;
+}
+
+.camera-preview-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.camera-preview-live {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(246, 241, 231, 0.22);
+  border-radius: 50%;
+  background: rgba(5, 7, 11, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.camera-indicator[data-tracking='true'] .camera-preview-live {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 26%, transparent);
+}
+
+.camera-indicator[data-tracking='true'] .camera-preview-live .camera-dot {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+
+.camera-preview-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0 0.25rem 0.1rem;
+}
+
 .camera-copy {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 0.12rem;
+  gap: 0.18rem;
   line-height: 1.2;
+}
+
+.camera-preview-title {
+  color: var(--text-faint);
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.camera-preview-status {
+  color: var(--text);
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
 }
 
 .camera-tracking {
   color: var(--gold);
-  font-size: 0.55rem;
-}
-
-.app-shell[data-journey='true'] .camera-indicator {
-  right: 12px;
-  bottom: 68px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.58rem;
 }
 
 .camera-tracking[hidden] {
@@ -1940,14 +1985,14 @@ a {
 }
 
 .camera-stop {
-  padding: 0.3rem 0.7rem;
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0.35rem 0.7rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: transparent;
   color: var(--text);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.65rem;
   cursor: pointer;
 }
 
@@ -1969,4 +2014,33 @@ a {
 
 :root.is-reduced-motion .camera-dot {
   animation: none;
+}
+
+@media (max-width: 720px) {
+  .camera-indicator,
+  .app-shell[data-journey='true'] .camera-indicator {
+    top: 72px;
+    right: 12px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: auto;
+  }
+
+  .camera-preview-frame {
+    width: 112px;
+    flex: 0 0 112px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .camera-preview-details {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .app-shell[data-camera-active='true']:not([data-journey='true']) .stage-caption {
+    top: 205px;
+  }
 }
