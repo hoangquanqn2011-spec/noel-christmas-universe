@@ -21,6 +21,9 @@ All notable changes to NOËL are documented here. The format follows
 - Consent-gated camera lifecycle: `CameraManager` with seven explicit states,
   error mapping, a 640×480/30 fps profile and a single retry without
   constraints.
+- A compact live camera preview on the stage with localized hand-tracking
+  status and an always-visible stop control; the preview only appears after
+  camera consent and uses the existing local video stream.
 - `AssetValidator`: same-origin `HEAD` checks for the MediaPipe runtime and hand
   model, including HTML-fallback detection for GitHub Pages.
 - Camera consent dialog and a persistent on-stage indicator with a stop control,
@@ -34,18 +37,29 @@ All notable changes to NOËL are documented here. The format follows
 - The integrity check now scans all of `src/` and allows `getUserMedia()` and
   `fetch()` only inside their gated modules.
 - Two-hand MediaPipe tracking: `HandTracker` lazy-loads the bundled
-  `@mediapipe/tasks-vision` runtime, tries the GPU delegate and falls back to
-  CPU once, throttles inference to the quality tier and keeps timestamps
-  monotonic.
+  `@mediapipe/tasks-vision` runtime in a dedicated worker, transfers camera
+  frames as `ImageBitmap`, tries the GPU delegate and falls back to CPU/WASM,
+  throttles inference to the quality tier and keeps timestamps monotonic.
+- MediaPipe module-worker compatibility: load the ES-module WASM factory rather
+  than the classic-script loader, which left `ModuleFactory` undefined in
+  browser module workers and prevented both delegates from initializing.
+- Worker backpressure and buffer reuse: at most one frame is in flight,
+  transferred landmark buffers are recycled, and worker shutdown is explicit.
+- `HandIdentityTracker.updateInto()` reuses matching scratch arrays and
+  candidate objects between frames.
+- `FeatureExtractor.pushInto()` reuses the app's output array, per-hand feature
+  objects, velocity and landmark-filter outputs in the synchronous frame path.
 - `HandIdentityTracker`: stable `hand-1` / `hand-2` ids across landmarker
   reordering, with a 150 ms grace window and a maximum palm jump.
 - `FeatureExtractor`: metric hand span from world landmarks, pinch ratio,
-  normalized openness, palm-centre velocity and per-hand one-euro filters.
+  normalized openness, palm-centre velocity and 1€ filtering for all 21
+  normalized and 21 world landmarks per hand.
 - `OneEuroFilter`: timestamp-based scalar and Vec3 filtering that opens the
   cutoff for fast movement and resets after a 500 ms gap.
-- `GestureStateMachine`: mirrored pointer with a short filter cascade and a
-  clamped velocity lead, pinch and open-hand push bursts with hysteresis and
-  cooldowns, two-hand scale/rotation, strength fade and neutral decay.
+- `GestureStateMachine`: mirrored pointer with a 16 ms clamped velocity lead,
+  damped pointer coast for up to 150 ms after missing frames, pinch and
+  open-hand push bursts with hysteresis and cooldowns, two-hand scale/rotation,
+  strength fade and neutral decay.
 - `InputRouter`: pointer, keyboard and touch lock gestures for 800 ms;
   `pointermove` stays immediate; a hand takes over 350 ms after the pointer
   stops; gesture output fades back over 200 ms.

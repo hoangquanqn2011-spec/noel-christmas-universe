@@ -94,6 +94,7 @@ a state id and a particle count; it never sees settings or user data.
 | `src/core/settings-store.ts`                    | Persistence, subscriptions, resolved motion                            |
 | `src/features/camera/CameraManager.ts`          | Consent-gated stream lifecycle, error mapping and release              |
 | `src/features/gestures/FeatureExtractor.ts`     | Metric features, pinch/openness and per-hand filters                   |
+| `src/features/gestures/HandLandmarkFilter.ts`   | Reused 1€ outputs for all normalized and world landmarks               |
 | `src/features/gestures/GestureStateMachine.ts`  | Gesture mapping, hysteresis, two-hand shaping and neutral decay        |
 | `src/features/gestures/HandIdentity.ts`         | Stable local hand ids across reordering and brief occlusion            |
 | `src/features/gestures/OneEuroFilter.ts`        | Timestamp-based scalar and Vec3 smoothing                              |
@@ -106,7 +107,9 @@ a state id and a particle count; it never sees settings or user data.
 | `src/features/particles/TargetGenerator.ts`     | Worker request map, transferables, main-thread fallback                |
 | `src/features/particles/target-worker.ts`       | Module worker entry point                                              |
 | `src/features/vision/AssetValidator.ts`         | Same-origin HEAD checks and HTML-fallback rejection                    |
-| `src/features/vision/HandTracker.ts`            | Lazy MediaPipe landmarker, GPU→CPU fallback and frame loop             |
+| `src/features/vision/HandTracker.ts`            | Worker bridge, transferable frames, backpressure and buffer recycling  |
+| `src/features/vision/hand-tracker.worker.ts`    | Local MediaPipe inference, GPU→CPU fallback and frame packing          |
+| `src/features/vision/HandTrackerProtocol.ts`    | Worker messages and transferable landmark-buffer types                 |
 | `src/i18n/`                                     | `vi` and `en` dictionaries, interpolation, number formatting           |
 | `src/render/Runtime.ts`                         | Renderer, resize, DPR cap, frame loop, perf sampling, context loss     |
 | `src/render/Backdrop.ts`                        | P0 shader quad and uniforms                                            |
@@ -248,10 +251,13 @@ to it and no velocity is integrated.
 ### 5.6 Gesture input (P3)
 
 ```text
-CameraManager (consent) → off-screen video
-  → HandTracker (MediaPipe, tier FPS, GPU→CPU)
+CameraManager (consent) → muted preview video
+  → HandTracker (tier FPS, max 1 frame in flight)
+  → transferable ImageBitmap → MediaPipe worker (GPU delegate → CPU/WASM)
+  → transferable typed landmark buffers (recycled)
   → HandIdentityTracker
-  → FeatureExtractor (metric features + one-euro filters)
+  → FeatureExtractor (metric features + 1€ filters on all 21 normalized
+    and 21 world landmarks per hand)
   → GestureStateMachine (pinch, push, two-hand shaping, decay)
   → InputRouter (pointer/keyboard/touch arbitration)
   → Runtime → ParticleEngine uniforms
@@ -261,16 +267,24 @@ CameraManager (consent) → off-screen video
   off. It stops and disposes on camera stop, context loss, page hide and reduced
   motion.
 - Inference runs on `requestVideoFrameCallback` when available, throttled to
-  `VISION_FPS[tier]` (15 low, 24 balanced, 30 high/ultra/cinematic). Timestamps
-  passed to MediaPipe are strictly increasing.
+  `VISION_FPS[tier]` (15 low, 24 balanced, 30 high/ultra/cinematic). At most one
+  `ImageBitmap` is transferred at a time; transferred result buffers are
+  recycled. Timestamps passed to MediaPipe are strictly increasing.
+- MediaPipe Tasks Vision 1.2.3 exposes `GPU` and `CPU` delegates, not a WebGPU
+  delegate. The worker tries the library's GPU delegate and falls back to its
+  CPU/WASM path; this code does not claim WebGPU inference.
 - A hand is present when confidence ≥ 0.45. A palm jump beyond 0.22 normalized
   units starts a new id; a missing hand keeps its id for 150 ms.
 - Pinch enters at a ratio ≤ 0.28 and exits at ≥ 0.36; push enters at ≥ 0.75 and
   exits at ≤ 0.55. Both have cooldowns and fire at most one burst per gesture.
-- Palm position is one-euro filtered at `minCutoff 2.2 / beta 0.7`. The state
-  machine adds only a light 55/s damp, then a 25 ms velocity lead clamped to
-  0.03 normalized units. The cascade is deliberately short so tracking does not
-  feel late; the lead is not a latency claim.
+- Every normalized and world landmark is one-euro filtered; fingertips use
+  `minCutoff 3.2 / beta 0.7`, other points use `2.2 / 0.7`. The palm position
+  derives from these filtered points. The state machine adds only a light 55/s
+  damp, then a 16 ms velocity lead clamped to 0.03 normalized units. The
+  cascade is deliberately short so tracking does not feel late; the lead is not
+  a latency claim.
+- If detections briefly disappear, pointer velocity is extrapolated with
+  damping for up to 150 ms, then the existing neutral fade takes over.
 - Two-hand scale/rotation uses a reference pose with dead zones; the reference
   drops after 400 ms without a second hand.
 - When frames stop, the router holds the last control for 120 ms, then
