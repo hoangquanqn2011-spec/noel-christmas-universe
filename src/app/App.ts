@@ -7,6 +7,7 @@ import type {
   GestureControl,
   GestureSnapshot,
   HandFrame,
+  HandFeatures,
   Locale,
   MotionPreference,
   ParticleStateId,
@@ -48,6 +49,7 @@ export class App {
   private readonly assetValidator = new AssetValidator();
   private readonly inputRouter: InputRouter;
   private readonly featureExtractor = new FeatureExtractor();
+  private readonly handFeatures: HandFeatures[] = [];
   private readonly gestureMachine = new GestureStateMachine();
   private readonly journey = new JourneyStateMachine();
   private readonly journeyOverlay: JourneyOverlay;
@@ -414,11 +416,11 @@ export class App {
     if (!this.runtime) return;
 
     const previousHands = this.gestureSnapshot.hands;
-    const features = this.featureExtractor.push(frames, timestampMs);
-    this.gesture = this.gestureMachine.update(features, timestampMs);
+    this.featureExtractor.pushInto(frames, timestampMs, this.handFeatures);
+    this.gesture = this.gestureMachine.update(this.handFeatures, timestampMs);
     this.inputRouter.setGesture(this.gesture, performance.now());
     this.runJourneyAction(
-      () => this.journey.handleGesture(features, this.gesture, timestampMs),
+      () => this.journey.handleGesture(this.handFeatures, this.gesture, timestampMs),
       false,
     );
 

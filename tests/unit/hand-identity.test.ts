@@ -25,6 +25,16 @@ describe('HandIdentityTracker', () => {
     ]);
   });
 
+  it('reuses caller-owned id output in the tracking frame loop', () => {
+    const tracker = new HandIdentityTracker();
+    const ids: string[] = [];
+
+    tracker.updateInto([observation(0.2)], 0, ids);
+    tracker.updateInto([observation(0.21)], 33, ids);
+
+    expect(ids).toEqual(['hand-1']);
+  });
+
   it('uses handedness to disambiguate two nearby palms', () => {
     const tracker = new HandIdentityTracker();
     tracker.update([observation(0.4, 'left'), observation(0.46, 'right')], 0);

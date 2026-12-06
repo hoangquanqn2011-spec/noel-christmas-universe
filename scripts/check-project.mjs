@@ -61,6 +61,7 @@ const REQUIRED_FILES = [
   'docs/ROADMAP.md',
   'docs/benchmarks/p1-particles.json',
   'docs/benchmarks/p2-environments.json',
+  'docs/benchmarks/p3-camera.json',
   'docs/benchmarks/p3-gestures.json',
   'eslint.config.js',
   'index.html',
@@ -430,15 +431,69 @@ await check('gesture benchmark evidence', async () => {
   );
 });
 
-await check('vision and gesture contract', async () => {
-  const tracker = await read('src/features/vision/HandTracker.ts');
+await check('camera benchmark evidence', async () => {
+  const report = JSON.parse(await read('docs/benchmarks/p3-camera.json'));
+
+  assert(report.schema === 1, 'Unexpected camera benchmark schema version.');
+  assert(report.overall?.samples > 0, 'The camera benchmark recorded no samples.');
   assert(
-    tracker.includes("import('@mediapipe/tasks-vision')"),
-    'HandTracker must lazy-load the MediaPipe bundle after camera consent.',
+    report.settings?.phases?.length === 3,
+    'The camera benchmark must cover the one-hand, pinch and two-hand phases.',
   );
   assert(
-    tracker.includes("'GPU'") && tracker.includes("'CPU'"),
-    'HandTracker must keep the GPU delegate and the CPU fallback.',
+    report.camera?.width > 0 && report.camera?.height > 0,
+    'The camera benchmark must record the capture resolution.',
+  );
+  assert(
+    report.tracker?.delegate === 'GPU' || report.tracker?.delegate === 'CPU',
+    'The camera benchmark must record the MediaPipe delegate.',
+  );
+  assert(
+    Number.isFinite(report.overall?.handCoverage) &&
+      report.overall.handCoverage >= 0 &&
+      report.overall.handCoverage <= 1,
+    'Invalid hand coverage in the camera benchmark.',
+  );
+  assert(
+    Number.isFinite(report.overall?.inferenceP95Ms) && report.overall.inferenceP95Ms >= 0,
+    'Invalid inference p95 in the camera benchmark.',
+  );
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `Camera benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
+await check('vision and gesture contract', async () => {
+  const tracker = await read('src/features/vision/HandTracker.ts');
+  const worker = await read('src/features/vision/hand-tracker.worker.ts');
+  assert(
+    tracker.includes("new Worker(new URL('./hand-tracker.worker.ts', import.meta.url)"),
+    'HandTracker must create the MediaPipe worker lazily after camera consent.',
+  );
+  assert(
+    tracker.includes('createImageBitmap(video)') &&
+      tracker.includes("worker.postMessage({ type: 'frame', bitmap, timestampMs }, [bitmap])"),
+    'HandTracker must transfer each captured ImageBitmap to the worker.',
+  );
+  assert(
+    worker.includes("from '@mediapipe/tasks-vision'"),
+    'The dedicated worker must own the MediaPipe runtime import.',
+  );
+  assert(
+    worker.includes('FilesetResolver.forVisionTasks(wasmRoot, true)'),
+    'The module worker must load the ES-module MediaPipe WASM factory.',
+  );
+  assert(
+    worker.includes("'GPU'") && worker.includes("'CPU'"),
+    'The worker must keep the GPU delegate and CPU fallback.',
+  );
+
+  const assetSetup = await read('scripts/setup-assets.mjs');
+  assert(
+    assetSetup.includes('vision_wasm_module_internal.js') &&
+      assetSetup.includes('vision_wasm_module_internal.wasm'),
+    'Asset setup must require the ES-module WASM loader and binary used by the worker.',
   );
 
   const gestureContract = await read('src/contracts/gestures.ts');
@@ -458,8 +513,8 @@ await check('vision and gesture contract', async () => {
     if (/from\s+['"]@mediapipe\/tasks-vision['"]/.test(source)) staticImports.push(file);
   }
   assert(
-    staticImports.length === 0,
-    `MediaPipe must stay out of the main bundle; static import found in: ${staticImports.join(', ')}`,
+    staticImports.length === 1 && staticImports[0] === 'src/features/vision/hand-tracker.worker.ts',
+    `MediaPipe static import must be isolated to its lazy worker; found in: ${staticImports.join(', ') || 'none'}`,
   );
 });
 

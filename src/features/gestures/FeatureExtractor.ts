@@ -1,7 +1,8 @@
 import type { HandFeatures, HandFrame, Handedness, Point3D } from '@/contracts';
 import { VISION_LIMITS } from '@/config/vision';
 import { clamp } from '@/shared/math';
-import { OneEuroFilter, OneEuroVec3Filter } from './OneEuroFilter';
+import { HandLandmarkFilter } from './HandLandmarkFilter';
+import { OneEuroFilter, type MutablePoint3D } from './OneEuroFilter';
 
 const PALM_INDICES = [0, 5, 17] as const;
 const FINGERTIP_INDICES = [4, 8, 12, 16, 20] as const;
@@ -18,7 +19,11 @@ const HANDEDNESS_ORDER: Record<Handedness, number> = {
 
 const distance = (a: Point3D, b: Point3D): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
-const centroid = (points: readonly Point3D[], indices: readonly number[]): Point3D => {
+const centroidInto = (
+  points: readonly Point3D[],
+  indices: readonly number[],
+  result: MutablePoint3D,
+): void => {
   let x = 0;
   let y = 0;
   let z = 0;
@@ -33,50 +38,92 @@ const centroid = (points: readonly Point3D[], indices: readonly number[]): Point
     count += 1;
   }
 
-  return count === 0 ? { x: 0, y: 0, z: 0 } : { x: x / count, y: y / count, z: z / count };
+  result.x = count === 0 ? 0 : x / count;
+  result.y = count === 0 ? 0 : y / count;
+  result.z = count === 0 ? 0 : z / count;
 };
 
 interface HandState {
-  readonly palmFilter: OneEuroVec3Filter;
-  readonly worldPalmFilter: OneEuroVec3Filter;
+  readonly landmarkFilter: HandLandmarkFilter;
+  readonly palmCenter: MutablePoint3D;
+  readonly worldPalmCenter: MutablePoint3D;
+  readonly feature: MutableHandFeatures;
   readonly pinchFilter: OneEuroFilter;
   readonly opennessFilter: OneEuroFilter;
   lastSeenMs: number;
   lastTimestampMs: number;
-  lastPalm: Point3D | null;
-  velocity: Point3D;
+  hasLastPalm: boolean;
+  lastPalmX: number;
+  lastPalmY: number;
+  lastPalmZ: number;
+  readonly velocity: MutablePoint3D;
   pinching: boolean;
 }
 
+interface MutableHandFeatures {
+  id: string;
+  handedness: Handedness;
+  present: boolean;
+  confidence: number;
+  palmCenter: MutablePoint3D;
+  palmCenterWorld: MutablePoint3D;
+  handSpan: number;
+  pinch: number;
+  isPinching: boolean;
+  openness: number;
+  velocity: MutablePoint3D;
+}
+
+const compareFeatures = (a: HandFeatures, b: HandFeatures): number => {
+  const handedness = HANDEDNESS_ORDER[a.handedness] - HANDEDNESS_ORDER[b.handedness];
+  return handedness !== 0 ? handedness : a.id.localeCompare(b.id);
+};
+
 /**
- * Turns raw landmarks into metric, filtered features.
+ * Filters every normalized and world landmark, then derives metric features.
  *
  * Screen position comes from normalized landmarks; every metric threshold uses
  * `worldLandmarks` in metres, so walking closer to the camera does not change
- * pinch or openness. State is keyed by the tracker's stable hand id.
+ * pinch or openness. State is keyed by the tracker's stable hand id. Use
+ * `pushInto` in the frame loop to reuse the output array and feature objects.
  */
 export class FeatureExtractor {
   private readonly states = new Map<string, HandState>();
 
   push(frames: readonly HandFrame[], nowMs: number): HandFeatures[] {
     const features: HandFeatures[] = [];
+    this.pushInto(frames, nowMs, features);
+    return features.map((feature) => ({
+      ...feature,
+      palmCenter: { ...feature.palmCenter },
+      palmCenterWorld: { ...feature.palmCenterWorld },
+      velocity: { ...feature.velocity },
+    }));
+  }
+
+  pushInto(frames: readonly HandFrame[], nowMs: number, output: HandFeatures[]): void {
+    output.length = 0;
 
     for (const frame of frames) {
       if (frame.landmarks.length < 21 || frame.worldLandmarks.length < 21) continue;
 
       const state = this.stateFor(frame.id);
-      const palmRaw = centroid(frame.landmarks, PALM_INDICES);
-      const worldPalmRaw = centroid(frame.worldLandmarks, PALM_INDICES);
-      const wrist = frame.worldLandmarks[WRIST];
-      const middleMcp = frame.worldLandmarks[MIDDLE_MCP];
-      const thumbTip = frame.worldLandmarks[THUMB_TIP];
-      const indexTip = frame.worldLandmarks[INDEX_TIP];
+      state.landmarkFilter.filter(frame, nowMs);
+      const landmarks = state.landmarkFilter.landmarks;
+      const worldLandmarks = state.landmarkFilter.worldLandmarks;
+
+      centroidInto(landmarks, PALM_INDICES, state.palmCenter);
+      centroidInto(worldLandmarks, PALM_INDICES, state.worldPalmCenter);
+      const wrist = worldLandmarks[WRIST];
+      const middleMcp = worldLandmarks[MIDDLE_MCP];
+      const thumbTip = worldLandmarks[THUMB_TIP];
+      const indexTip = worldLandmarks[INDEX_TIP];
 
       if (!wrist || !middleMcp || !thumbTip || !indexTip) continue;
 
       const handSpan = Math.max(distance(wrist, middleMcp), 0.0001);
       const pinchRatio = distance(thumbTip, indexTip) / handSpan;
-      const opennessRaw = this.opennessRatio(frame.worldLandmarks, worldPalmRaw, handSpan);
+      const opennessRaw = this.opennessRatio(worldLandmarks, state.worldPalmCenter, handSpan);
       const openness = clamp(
         (opennessRaw - VISION_LIMITS.opennessMin) /
           (VISION_LIMITS.opennessMax - VISION_LIMITS.opennessMin),
@@ -84,8 +131,6 @@ export class FeatureExtractor {
         1,
       );
 
-      const palm = state.palmFilter.filter(palmRaw, nowMs);
-      const worldPalm = state.worldPalmFilter.filter(worldPalmRaw, nowMs);
       const pinch = clamp(
         state.pinchFilter.filter(pinchRatio, nowMs),
         0,
@@ -100,47 +145,41 @@ export class FeatureExtractor {
       }
 
       const deltaSeconds = (nowMs - state.lastTimestampMs) / 1000;
-      if (state.lastPalm && deltaSeconds > 0 && deltaSeconds < 0.5) {
-        const rawVelocity = {
-          x: clamp((palm.x - state.lastPalm.x) / deltaSeconds, -4, 4),
-          y: clamp((palm.y - state.lastPalm.y) / deltaSeconds, -4, 4),
-          z: clamp((palm.z - state.lastPalm.z) / deltaSeconds, -4, 4),
-        };
+      if (state.hasLastPalm && deltaSeconds > 0 && deltaSeconds < 0.5) {
+        const rawVelocityX = clamp((state.palmCenter.x - state.lastPalmX) / deltaSeconds, -4, 4);
+        const rawVelocityY = clamp((state.palmCenter.y - state.lastPalmY) / deltaSeconds, -4, 4);
+        const rawVelocityZ = clamp((state.palmCenter.z - state.lastPalmZ) / deltaSeconds, -4, 4);
         const blend = 1 - Math.exp(-14 * deltaSeconds);
-        state.velocity = {
-          x: state.velocity.x + (rawVelocity.x - state.velocity.x) * blend,
-          y: state.velocity.y + (rawVelocity.y - state.velocity.y) * blend,
-          z: state.velocity.z + (rawVelocity.z - state.velocity.z) * blend,
-        };
+        state.velocity.x += (rawVelocityX - state.velocity.x) * blend;
+        state.velocity.y += (rawVelocityY - state.velocity.y) * blend;
+        state.velocity.z += (rawVelocityZ - state.velocity.z) * blend;
       } else {
-        state.velocity = { x: 0, y: 0, z: 0 };
+        state.velocity.x = 0;
+        state.velocity.y = 0;
+        state.velocity.z = 0;
       }
 
       state.lastSeenMs = nowMs;
       state.lastTimestampMs = nowMs;
-      state.lastPalm = palm;
+      state.hasLastPalm = true;
+      state.lastPalmX = state.palmCenter.x;
+      state.lastPalmY = state.palmCenter.y;
+      state.lastPalmZ = state.palmCenter.z;
 
-      features.push({
-        id: frame.id,
-        handedness: frame.handedness,
-        present: true,
-        confidence: frame.confidence,
-        palmCenter: palm,
-        palmCenterWorld: worldPalm,
-        handSpan,
-        pinch,
-        isPinching: state.pinching,
-        openness: filteredOpenness,
-        velocity: state.velocity,
-      });
+      const feature = state.feature;
+      feature.id = frame.id;
+      feature.handedness = frame.handedness;
+      feature.present = true;
+      feature.confidence = frame.confidence;
+      feature.handSpan = handSpan;
+      feature.pinch = pinch;
+      feature.isPinching = state.pinching;
+      feature.openness = filteredOpenness;
+      output.push(feature);
     }
 
     this.prune(nowMs);
-
-    return features.sort((a, b) => {
-      const handedness = HANDEDNESS_ORDER[a.handedness] - HANDEDNESS_ORDER[b.handedness];
-      return handedness !== 0 ? handedness : a.id.localeCompare(b.id);
-    });
+    output.sort(compareFeatures);
   }
 
   reset(): void {
@@ -151,17 +190,27 @@ export class FeatureExtractor {
     const existing = this.states.get(id);
     if (existing) return existing;
 
+    const palmCenter = { x: 0, y: 0, z: 0 };
+    const worldPalmCenter = { x: 0, y: 0, z: 0 };
+    const velocity = { x: 0, y: 0, z: 0 };
+    const feature: MutableHandFeatures = {
+      id,
+      handedness: 'unknown',
+      present: false,
+      confidence: 0,
+      palmCenter,
+      palmCenterWorld: worldPalmCenter,
+      handSpan: 0,
+      pinch: 0,
+      isPinching: false,
+      openness: 0,
+      velocity,
+    };
     const state: HandState = {
-      palmFilter: new OneEuroVec3Filter({
-        minCutoff: VISION_LIMITS.positionMinCutoff,
-        beta: VISION_LIMITS.positionBeta,
-        derivativeCutoff: 1.5,
-      }),
-      worldPalmFilter: new OneEuroVec3Filter({
-        minCutoff: VISION_LIMITS.positionMinCutoff,
-        beta: VISION_LIMITS.positionBeta,
-        derivativeCutoff: 1.5,
-      }),
+      landmarkFilter: new HandLandmarkFilter(),
+      palmCenter,
+      worldPalmCenter,
+      feature,
       pinchFilter: new OneEuroFilter({
         minCutoff: VISION_LIMITS.pinchMinCutoff,
         beta: VISION_LIMITS.pinchBeta,
@@ -172,8 +221,11 @@ export class FeatureExtractor {
       }),
       lastSeenMs: 0,
       lastTimestampMs: 0,
-      lastPalm: null,
-      velocity: { x: 0, y: 0, z: 0 },
+      hasLastPalm: false,
+      lastPalmX: 0,
+      lastPalmY: 0,
+      lastPalmZ: 0,
+      velocity,
       pinching: false,
     };
 

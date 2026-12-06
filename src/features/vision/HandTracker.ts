@@ -2,25 +2,22 @@ import type {
   GestureSnapshot,
   HandFrame,
   Handedness,
-  Point3D,
   TrackerDelegate,
   TrackerStatus,
 } from '@/contracts';
 import { VISION_LIMITS, visionAssetPaths, absoluteVisionUrl } from '@/config/vision';
-import { percentile } from '@/shared/math';
 import { HandIdentityTracker, type HandObservation } from '@/features/gestures/HandIdentity';
+import type {
+  HandTrackerWorkerRequest,
+  HandTrackerWorkerResponse,
+  TrackerBuffers,
+} from './HandTrackerProtocol';
 
-export interface HandTrackerLandmarker {
-  detectForVideo(
-    video: HTMLVideoElement,
-    timestampMs: number,
-  ): {
-    landmarks: Array<Array<{ x: number; y: number; z: number }>>;
-    worldLandmarks: Array<Array<{ x: number; y: number; z: number }>>;
-    handedness?: Array<Array<{ categoryName: string; score: number }>>;
-    handednesses?: Array<Array<{ categoryName: string; score: number }>>;
-  };
-  close(): void;
+export interface HandTrackerWorkerPort {
+  onmessage: ((event: MessageEvent<HandTrackerWorkerResponse>) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+  postMessage(message: HandTrackerWorkerRequest, transfer?: Transferable[]): void;
+  terminate(): void;
 }
 
 export interface HandTrackerOptions {
@@ -28,105 +25,94 @@ export interface HandTrackerOptions {
   readonly onFrames: (frames: HandFrame[], timestampMs: number) => void;
   readonly onSnapshot?: (snapshot: GestureSnapshot) => void;
   readonly fps?: number;
+  readonly workerFactory?: () => HandTrackerWorkerPort;
+  readonly createBitmap?: (video: HTMLVideoElement) => Promise<ImageBitmap>;
   readonly now?: () => number;
-  readonly performanceNow?: () => number;
-  readonly loadLandmarker?: (delegate: TrackerDelegate) => Promise<HandTrackerLandmarker>;
   readonly requestFrame?: (callback: (nowMs: number) => void) => number;
   readonly cancelFrame?: (handle: number) => void;
 }
 
-const PALM_INDICES = [0, 5, 17] as const;
 const INFERENCE_WINDOW = 90;
 const FPS_WINDOW = 24;
 const VISION_FPS_FALLBACK = 24;
+const LANDMARK_COUNT = 21;
+const LANDMARK_VALUES = LANDMARK_COUNT * 3;
+const MAX_HANDS = VISION_LIMITS.maxHands;
 
-const toPoint = (landmark: { x: number; y: number; z: number }): Point3D => ({
-  x: landmark.x,
-  y: landmark.y,
-  z: landmark.z,
+interface MutablePoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface MutableObservation {
+  handedness: Handedness;
+  confidence: number;
+  palm: MutablePoint;
+}
+
+interface MutableHandFrame {
+  id: string;
+  handedness: Handedness;
+  confidence: number;
+  landmarks: MutablePoint[];
+  worldLandmarks: MutablePoint[];
+  timestampMs: number;
+}
+
+const createPoint = (): MutablePoint => ({ x: 0, y: 0, z: 0 });
+
+const createPooledHandFrame = (): MutableHandFrame => ({
+  id: 'hand-1',
+  handedness: 'unknown',
+  confidence: 0,
+  landmarks: Array.from({ length: LANDMARK_COUNT }, createPoint),
+  worldLandmarks: Array.from({ length: LANDMARK_COUNT }, createPoint),
+  timestampMs: 0,
 });
 
-const palmOf = (landmarks: readonly { x: number; y: number; z: number }[]): Point3D => {
-  let x = 0;
-  let y = 0;
-  let z = 0;
-  let count = 0;
+const toHandedness = (value: number): Handedness =>
+  value === 1 ? 'left' : value === 2 ? 'right' : 'unknown';
 
-  for (const index of PALM_INDICES) {
-    const point = landmarks[index];
-    if (!point) continue;
-    x += point.x;
-    y += point.y;
-    z += point.z;
-    count += 1;
-  }
-
-  return count === 0 ? { x: 0, y: 0, z: 0 } : { x: x / count, y: y / count, z: z / count };
-};
-
-const handednessOf = (
-  categories: readonly { categoryName: string; score: number }[] | undefined,
-): { handedness: Handedness; confidence: number } => {
-  const category = categories?.[0];
-  // A missing category means the classifier did not label the hand, not that
-  // the hand is absent: the landmarks were already returned. Keep it above the
-  // presence gate so an unlabelled hand still moves the light.
-  if (!category) return { handedness: 'unknown', confidence: 0.5 };
-
-  const name = category.categoryName.toLowerCase();
-  return {
-    handedness: name === 'left' || name === 'right' ? name : 'unknown',
-    confidence: category.score,
-  };
-};
-
-const loadDefaultLandmarker = async (delegate: TrackerDelegate): Promise<HandTrackerLandmarker> => {
-  const vision = await import('@mediapipe/tasks-vision');
-  const paths = visionAssetPaths();
-  const fileset = await vision.FilesetResolver.forVisionTasks(absoluteVisionUrl(paths.wasmRoot));
-
-  return vision.HandLandmarker.createFromOptions(fileset, {
-    baseOptions: {
-      modelAssetPath: absoluteVisionUrl(paths.model),
-      delegate,
-    },
-    runningMode: 'VIDEO',
-    numHands: VISION_LIMITS.maxHands,
-    minHandDetectionConfidence: 0.5,
-    minHandPresenceConfidence: 0.5,
-    minTrackingConfidence: 0.5,
+const createWorker = (): HandTrackerWorkerPort =>
+  new Worker(new URL('./hand-tracker.worker.ts', import.meta.url), {
+    type: 'module',
   });
-};
 
 /**
- * MediaPipe HandLandmarker wrapper.
- *
- * The model is loaded lazily from same-origin assets only after the camera is
- * active. GPU is tried first, CPU is the fallback. Inference is throttled to
- * the quality tier and timestamps are strictly increasing, as required by
- * `detectForVideo`. `stop()` closes the landmarker and cancels the frame loop.
+ * Runs MediaPipe in a dedicated worker. Only one ImageBitmap is in flight at
+ * a time; transferred result buffers are returned to the worker for reuse.
+ * Frames and point objects are borrowed and reused after each onFrames call.
  */
 export class HandTracker {
   private readonly video: HTMLVideoElement;
   private readonly onFrames: HandTrackerOptions['onFrames'];
   private readonly onSnapshot: ((snapshot: GestureSnapshot) => void) | undefined;
+  private readonly workerFactory: () => HandTrackerWorkerPort;
+  private readonly createBitmap: (video: HTMLVideoElement) => Promise<ImageBitmap>;
   private readonly now: () => number;
-  private readonly performanceNow: () => number;
-  private readonly loadLandmarker: (delegate: TrackerDelegate) => Promise<HandTrackerLandmarker>;
   private readonly requestFrame: (callback: (nowMs: number) => void) => number;
   private readonly cancelFrame: (handle: number) => void;
   private readonly identity = new HandIdentityTracker({
     maxJump: VISION_LIMITS.identityMaxJump,
     graceMs: VISION_LIMITS.graceMs,
   });
+  private readonly framePool = Array.from({ length: MAX_HANDS }, createPooledHandFrame);
+  private readonly observationPool: MutableObservation[] = Array.from(
+    { length: MAX_HANDS },
+    () => ({ handedness: 'unknown', confidence: 0, palm: createPoint() }),
+  );
+  private readonly observations: HandObservation[] = [];
+  private readonly frames: HandFrame[] = [];
+  private readonly identityIds: string[] = [];
 
   private status: TrackerStatus = 'idle';
   private delegate: TrackerDelegate | null = null;
   private error: string | null = null;
   private fps: number;
-  private landmarker: HandTrackerLandmarker | null = null;
+  private worker: HandTrackerWorkerPort | null = null;
   private frameHandle: number | null = null;
-  private frameKind: 'video' | 'raf' | 'injected' = 'injected';
+  private frameKind: 'video' | 'raf' = 'raf';
   private stopped = true;
   private enabled = true;
   private disposed = false;
@@ -135,17 +121,25 @@ export class HandTracker {
   private lastTickAt = Number.NEGATIVE_INFINITY;
   private lastInferenceMs = 0;
   private hands = 0;
-  private readonly inferenceSamples: number[] = [];
-  private readonly tickTimes: number[] = [];
+  private bitmapPending = false;
+  private frameInFlight = false;
+  private pendingStartResolve: (() => void) | null = null;
+  private readonly inferenceSamples = new Float32Array(INFERENCE_WINDOW);
+  private readonly inferenceScratch = new Float32Array(INFERENCE_WINDOW);
+  private inferenceSampleCount = 0;
+  private inferenceSampleCursor = 0;
+  private readonly tickTimes = new Float64Array(FPS_WINDOW);
+  private tickTimeCount = 0;
+  private tickTimeCursor = 0;
 
   constructor(options: HandTrackerOptions) {
     this.video = options.video;
     this.onFrames = options.onFrames;
     this.onSnapshot = options.onSnapshot;
     this.fps = options.fps ?? VISION_FPS_FALLBACK;
+    this.workerFactory = options.workerFactory ?? createWorker;
+    this.createBitmap = options.createBitmap ?? ((video) => createImageBitmap(video));
     this.now = options.now ?? (() => performance.now());
-    this.performanceNow = options.performanceNow ?? (() => performance.now());
-    this.loadLandmarker = options.loadLandmarker ?? loadDefaultLandmarker;
     this.requestFrame = options.requestFrame ?? ((callback) => this.defaultRequestFrame(callback));
     this.cancelFrame = options.cancelFrame ?? ((handle) => this.defaultCancelFrame(handle));
   }
@@ -154,49 +148,52 @@ export class HandTracker {
     return this.currentSnapshot();
   }
 
-  async start(): Promise<void> {
-    if (this.disposed || this.status === 'loading' || this.status === 'ready') return;
+  start(): Promise<void> {
+    if (this.disposed || this.status === 'loading' || this.status === 'ready') {
+      return Promise.resolve();
+    }
 
-    const token = (this.startToken += 1);
     this.stopped = false;
     this.enabled = true;
     this.error = null;
     this.hands = 0;
     this.delegate = null;
+    this.lastTimestamp = 0;
+    this.lastTickAt = Number.NEGATIVE_INFINITY;
+    this.inferenceSampleCount = 0;
+    this.inferenceSampleCursor = 0;
+    this.tickTimeCount = 0;
+    this.tickTimeCursor = 0;
     this.setStatus('loading');
 
-    let landmarker: HandTrackerLandmarker;
-    let delegate: TrackerDelegate = 'GPU';
-
+    let worker: HandTrackerWorkerPort;
     try {
-      landmarker = await this.loadLandmarker('GPU');
-    } catch {
-      if (this.stopped || token !== this.startToken) return;
+      worker = this.workerFactory();
+    } catch (error) {
+      this.fail(error);
+      return Promise.resolve();
+    }
 
-      delegate = 'CPU';
+    this.worker = worker;
+    const token = (this.startToken += 1);
+    worker.onmessage = (event) => this.handleWorkerMessage(worker, token, event.data);
+    worker.onerror = (event) =>
+      this.fail(new Error(event.message || 'Hand tracker worker failed.'));
+
+    return new Promise((resolve) => {
+      this.pendingStartResolve = resolve;
+      const paths = visionAssetPaths();
       try {
-        landmarker = await this.loadLandmarker('CPU');
+        worker.postMessage({
+          type: 'init',
+          wasmRoot: absoluteVisionUrl(paths.wasmRoot),
+          modelPath: absoluteVisionUrl(paths.model),
+          maxHands: MAX_HANDS,
+        });
       } catch (error) {
-        if (token !== this.startToken) return;
-        this.error = error instanceof Error ? error.message : String(error);
-        this.setStatus('error');
-        return;
+        this.fail(error);
       }
-    }
-
-    // A stop or a quick restart while the model was loading makes this result
-    // stale. Close it without touching the new session.
-    if (this.disposed || this.stopped || token !== this.startToken) {
-      landmarker.close();
-      return;
-    }
-
-    this.landmarker = landmarker;
-    this.delegate = delegate;
-    this.status = 'ready';
-    this.lastTickAt = Number.NEGATIVE_INFINITY;
-    this.emitSnapshot();
-    this.schedule();
+    });
   }
 
   stop(): void {
@@ -206,27 +203,25 @@ export class HandTracker {
     this.startToken += 1;
     this.enabled = false;
     this.cancelScheduled();
-
-    if (this.landmarker) {
-      try {
-        this.landmarker.close();
-      } catch {
-        // The landmarker may already be closed after a GPU reset.
-      }
-      this.landmarker = null;
-    }
-
+    this.terminateWorker();
+    this.resolvePendingStart();
     this.identity.reset();
-    this.inferenceSamples.length = 0;
-    this.tickTimes.length = 0;
+    this.inferenceSampleCount = 0;
+    this.inferenceSampleCursor = 0;
+    this.tickTimeCount = 0;
+    this.tickTimeCursor = 0;
     this.lastTimestamp = 0;
+    this.lastTickAt = Number.NEGATIVE_INFINITY;
+    this.lastInferenceMs = 0;
     this.hands = 0;
     this.delegate = null;
     this.error = null;
+    this.bitmapPending = false;
+    this.frameInFlight = false;
     this.setStatus('idle');
   }
 
-  /** Pauses inference without closing the model, for reduced motion. */
+  /** Pauses inference without closing the worker model, for reduced motion. */
   setEnabled(enabled: boolean): void {
     if (this.disposed || this.enabled === enabled) return;
 
@@ -252,7 +247,17 @@ export class HandTracker {
   }
 
   private schedule(): void {
-    if (this.stopped || !this.enabled || !this.landmarker || this.frameHandle !== null) return;
+    if (
+      this.stopped ||
+      !this.enabled ||
+      !this.worker ||
+      this.frameHandle !== null ||
+      this.bitmapPending ||
+      this.frameInFlight
+    ) {
+      return;
+    }
+
     this.frameHandle = this.requestFrame((nowMs) => {
       this.frameHandle = null;
       this.tick(nowMs);
@@ -260,7 +265,8 @@ export class HandTracker {
   }
 
   private tick(nowMs: number): void {
-    if (this.stopped || !this.enabled || !this.landmarker) return;
+    const worker = this.worker;
+    if (this.stopped || !this.enabled || !worker) return;
 
     const timestamp = Number.isFinite(nowMs) ? nowMs : this.now();
     const interval = 1000 / this.fps;
@@ -277,83 +283,169 @@ export class HandTracker {
 
     this.lastTickAt = timestamp;
     const inferenceTimestamp = Math.max(Math.round(timestamp), this.lastTimestamp + 1);
+    this.bitmapPending = true;
+    void this.captureFrame(worker, inferenceTimestamp, this.startToken);
+  }
 
-    let result: ReturnType<HandTrackerLandmarker['detectForVideo']>;
-    const startedAt = this.performanceNow();
-
+  private async captureFrame(
+    worker: HandTrackerWorkerPort,
+    timestampMs: number,
+    token: number,
+  ): Promise<void> {
+    let bitmap: ImageBitmap;
     try {
-      result = this.landmarker.detectForVideo(this.video, inferenceTimestamp);
+      bitmap = await this.createBitmap(this.video);
     } catch (error) {
-      this.error = error instanceof Error ? error.message : String(error);
-      this.stopped = true;
-      this.enabled = false;
-      try {
-        this.landmarker.close();
-      } catch {
-        // The landmarker may already be closed after a GPU reset.
+      if (worker === this.worker && token === this.startToken) {
+        this.bitmapPending = false;
+        this.fail(error);
       }
-      this.landmarker = null;
-      this.hands = 0;
-      this.setStatus('error');
       return;
     }
 
-    const inferenceMs = Math.max(0, this.performanceNow() - startedAt);
-    this.lastInferenceMs = inferenceMs;
-    this.inferenceSamples.push(inferenceMs);
-    if (this.inferenceSamples.length > INFERENCE_WINDOW) this.inferenceSamples.shift();
-
-    this.tickTimes.push(timestamp);
-    if (this.tickTimes.length > FPS_WINDOW) this.tickTimes.shift();
-
-    this.lastTimestamp = inferenceTimestamp;
-    const frames = this.toFrames(result, inferenceTimestamp);
-    this.hands = frames.length;
-    this.onFrames(frames, inferenceTimestamp);
-    this.emitSnapshot();
-    this.schedule();
-  }
-
-  private toFrames(
-    result: ReturnType<HandTrackerLandmarker['detectForVideo']>,
-    timestampMs: number,
-  ): HandFrame[] {
-    const count = Math.min(result.landmarks.length, result.worldLandmarks.length);
-    const observations: HandObservation[] = [];
-    const pending: Array<{
-      handedness: Handedness;
-      confidence: number;
-      landmarks: Point3D[];
-      worldLandmarks: Point3D[];
-    }> = [];
-
-    for (let index = 0; index < count; index += 1) {
-      const landmarks = result.landmarks[index];
-      const worldLandmarks = result.worldLandmarks[index];
-      if (!landmarks || !worldLandmarks) continue;
-      if (landmarks.length < 21 || worldLandmarks.length < 21) continue;
-
-      const { handedness, confidence } = handednessOf(
-        result.handedness?.[index] ?? result.handednesses?.[index],
-      );
-      const normalized = landmarks.map(toPoint);
-      const world = worldLandmarks.map(toPoint);
-      const palm = palmOf(normalized);
-
-      observations.push({ handedness, confidence, palm });
-      pending.push({ handedness, confidence, landmarks: normalized, worldLandmarks: world });
+    if (worker === this.worker && token === this.startToken) this.bitmapPending = false;
+    if (this.stopped || !this.enabled || worker !== this.worker || token !== this.startToken) {
+      bitmap.close();
+      return;
     }
 
-    const ids = this.identity.update(observations, timestampMs);
+    this.frameInFlight = true;
+    try {
+      worker.postMessage({ type: 'frame', bitmap, timestampMs }, [bitmap]);
+    } catch (error) {
+      bitmap.close();
+      this.frameInFlight = false;
+      this.fail(error);
+    }
+  }
 
-    return pending.map((hand, index) => ({
-      id: ids[index] ?? `hand-${index + 1}`,
-      handedness: hand.handedness,
-      confidence: hand.confidence,
-      landmarks: hand.landmarks,
-      worldLandmarks: hand.worldLandmarks,
-      timestampMs,
-    }));
+  private handleWorkerMessage(
+    worker: HandTrackerWorkerPort,
+    token: number,
+    message: HandTrackerWorkerResponse,
+  ): void {
+    if (worker !== this.worker || token !== this.startToken || this.stopped) {
+      if (message.type === 'result') this.recycleBuffers(worker, message.buffers);
+      return;
+    }
+
+    if (message.type === 'ready') {
+      this.delegate = message.delegate;
+      this.status = 'ready';
+      this.lastTickAt = Number.NEGATIVE_INFINITY;
+      this.emitSnapshot();
+      this.resolvePendingStart();
+      this.schedule();
+      return;
+    }
+
+    if (message.type === 'error') {
+      this.fail(new Error(message.message));
+      return;
+    }
+    if (message.type === 'closed') {
+      this.fail(new Error('Hand tracker worker closed unexpectedly.'));
+      return;
+    }
+
+    this.frameInFlight = false;
+    this.lastTimestamp = Math.max(this.lastTimestamp, message.timestampMs);
+    this.lastInferenceMs = message.inferenceMs;
+    this.inferenceSamples[this.inferenceSampleCursor] = message.inferenceMs;
+    this.inferenceSampleCursor = (this.inferenceSampleCursor + 1) % INFERENCE_WINDOW;
+    this.inferenceSampleCount = Math.min(this.inferenceSampleCount + 1, INFERENCE_WINDOW);
+    this.tickTimes[this.tickTimeCursor] = message.timestampMs;
+    this.tickTimeCursor = (this.tickTimeCursor + 1) % FPS_WINDOW;
+    this.tickTimeCount = Math.min(this.tickTimeCount + 1, FPS_WINDOW);
+
+    try {
+      if (this.enabled) {
+        const frames = this.toFrames(message.buffers, message.count, message.timestampMs);
+        this.hands = frames.length;
+        this.onFrames(frames, message.timestampMs);
+        this.emitSnapshot();
+      }
+    } finally {
+      this.recycleBuffers(worker, message.buffers);
+      this.schedule();
+    }
+  }
+
+  private toFrames(buffers: TrackerBuffers, resultCount: number, timestampMs: number): HandFrame[] {
+    const count = Math.min(resultCount, MAX_HANDS);
+    this.frames.length = count;
+    this.observations.length = 0;
+
+    for (let index = 0; index < count; index += 1) {
+      const frame = this.framePool[index];
+      const observation = this.observationPool[index];
+      if (!frame || !observation) continue;
+
+      const offset = index * LANDMARK_VALUES;
+      for (let pointIndex = 0; pointIndex < LANDMARK_COUNT; pointIndex += 1) {
+        const point = frame.landmarks[pointIndex];
+        const worldPoint = frame.worldLandmarks[pointIndex];
+        if (!point || !worldPoint) continue;
+
+        const pointOffset = offset + pointIndex * 3;
+        point.x = buffers.landmarks[pointOffset] ?? 0;
+        point.y = buffers.landmarks[pointOffset + 1] ?? 0;
+        point.z = buffers.landmarks[pointOffset + 2] ?? 0;
+        worldPoint.x = buffers.worldLandmarks[pointOffset] ?? 0;
+        worldPoint.y = buffers.worldLandmarks[pointOffset + 1] ?? 0;
+        worldPoint.z = buffers.worldLandmarks[pointOffset + 2] ?? 0;
+      }
+
+      observation.handedness = toHandedness(buffers.handedness[index] ?? 0);
+      observation.confidence = buffers.confidence[index] ?? 0.5;
+      const wrist = frame.landmarks[0];
+      const indexMcp = frame.landmarks[5];
+      const pinkyMcp = frame.landmarks[17];
+      if (wrist && indexMcp && pinkyMcp) {
+        observation.palm.x = (wrist.x + indexMcp.x + pinkyMcp.x) / 3;
+        observation.palm.y = (wrist.y + indexMcp.y + pinkyMcp.y) / 3;
+        observation.palm.z = (wrist.z + indexMcp.z + pinkyMcp.z) / 3;
+      }
+      this.observations.push(observation);
+      this.frames[index] = frame;
+    }
+
+    this.identity.updateInto(this.observations, timestampMs, this.identityIds);
+    for (let index = 0; index < this.observations.length; index += 1) {
+      const frame = this.framePool[index];
+      const observation = this.observations[index];
+      if (!frame || !observation) continue;
+      frame.id = this.identityIds[index] ?? `hand-${index + 1}`;
+      frame.handedness = observation.handedness;
+      frame.confidence = observation.confidence;
+      frame.timestampMs = timestampMs;
+    }
+
+    return this.frames;
+  }
+
+  private recycleBuffers(worker: HandTrackerWorkerPort, buffers: TrackerBuffers): void {
+    if (worker !== this.worker || this.stopped) return;
+    worker.postMessage({ type: 'recycle', buffers }, [
+      buffers.landmarks.buffer,
+      buffers.worldLandmarks.buffer,
+      buffers.handedness.buffer,
+      buffers.confidence.buffer,
+    ]);
+  }
+
+  private fail(error: unknown): void {
+    this.error = error instanceof Error ? error.message : String(error);
+    this.stopped = true;
+    this.enabled = false;
+    this.cancelScheduled();
+    this.terminateWorker();
+    this.hands = 0;
+    this.delegate = null;
+    this.frameInFlight = false;
+    this.bitmapPending = false;
+    this.setStatus('error');
+    this.resolvePendingStart();
   }
 
   private currentSnapshot(): GestureSnapshot {
@@ -363,7 +455,7 @@ export class HandTracker {
       hands: this.hands,
       confidence: 0,
       inferenceMs: this.lastInferenceMs,
-      p95InferenceMs: percentile(this.inferenceSamples, 0.95),
+      p95InferenceMs: this.p95InferenceMs(),
       fps: this.measuredFps(),
       source: 'gesture',
       error: this.error,
@@ -371,11 +463,31 @@ export class HandTracker {
   }
 
   private measuredFps(): number {
-    if (this.tickTimes.length < 2) return 0;
-    const first = this.tickTimes[0];
-    const last = this.tickTimes[this.tickTimes.length - 1];
+    if (this.tickTimeCount < 2) return 0;
+    const firstIndex = (this.tickTimeCursor - this.tickTimeCount + FPS_WINDOW) % FPS_WINDOW;
+    const lastIndex = (this.tickTimeCursor - 1 + FPS_WINDOW) % FPS_WINDOW;
+    const first = this.tickTimes[firstIndex];
+    const last = this.tickTimes[lastIndex];
     if (first === undefined || last === undefined || last <= first) return 0;
-    return ((this.tickTimes.length - 1) * 1000) / (last - first);
+    return ((this.tickTimeCount - 1) * 1000) / (last - first);
+  }
+
+  private p95InferenceMs(): number {
+    if (this.inferenceSampleCount === 0) return 0;
+
+    const firstIndex =
+      (this.inferenceSampleCursor - this.inferenceSampleCount + INFERENCE_WINDOW) %
+      INFERENCE_WINDOW;
+    for (let index = 0; index < INFERENCE_WINDOW; index += 1) {
+      this.inferenceScratch[index] =
+        index < this.inferenceSampleCount
+          ? (this.inferenceSamples[(firstIndex + index) % INFERENCE_WINDOW] ?? 0)
+          : Number.POSITIVE_INFINITY;
+    }
+
+    this.inferenceScratch.sort();
+    const percentileIndex = Math.max(0, Math.ceil(this.inferenceSampleCount * 0.95) - 1);
+    return this.inferenceScratch[percentileIndex] ?? 0;
   }
 
   private emitSnapshot(): void {
@@ -385,6 +497,36 @@ export class HandTracker {
   private setStatus(status: TrackerStatus): void {
     this.status = status;
     this.emitSnapshot();
+  }
+
+  private resolvePendingStart(): void {
+    this.pendingStartResolve?.();
+    this.pendingStartResolve = null;
+  }
+
+  private terminateWorker(): void {
+    const worker = this.worker;
+    this.worker = null;
+    if (!worker) return;
+
+    const timeout = setTimeout(() => worker.terminate(), 500);
+    worker.onmessage = (event) => {
+      if (event.data.type !== 'closed') return;
+      clearTimeout(timeout);
+      worker.terminate();
+    };
+    worker.onerror = () => {
+      clearTimeout(timeout);
+      worker.terminate();
+    };
+
+    try {
+      worker.postMessage({ type: 'close' });
+    } catch (error) {
+      clearTimeout(timeout);
+      worker.terminate();
+      console.error('Unable to request hand tracker worker shutdown.', error);
+    }
   }
 
   private cancelScheduled(): void {

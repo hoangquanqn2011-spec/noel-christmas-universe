@@ -66,6 +66,40 @@ describe('GestureStateMachine', () => {
     expect(control.pointer.y).toBeCloseTo(0.5, 5);
   });
 
+  it('predicts a short 16 ms velocity lead', () => {
+    const machine = new GestureStateMachine();
+    const control = machine.update(
+      [
+        hand({
+          palmCenter: { x: 0.5, y: 0.5, z: 0 },
+          velocity: { x: 0.5, y: 0, z: 0 },
+        }),
+      ],
+      0,
+    );
+
+    expect(control.pointer.x).toBeCloseTo(0.5 - 0.5 * 0.016, 5);
+  });
+
+  it('coasts the pointer briefly through a missing frame, then holds position', () => {
+    const machine = new GestureStateMachine();
+    const moving = machine.update(
+      [
+        hand({
+          palmCenter: { x: 0.5, y: 0.5, z: 0 },
+          velocity: { x: 0.5, y: 0, z: 0 },
+        }),
+      ],
+      0,
+    );
+
+    const coast = machine.update([], 33);
+    const held = machine.update([], VISION_LIMITS.coastMs + 1);
+    expect(coast.present).toBe(false);
+    expect(coast.pointer.x).toBeLessThan(moving.pointer.x);
+    expect(held.pointer.x).toBeCloseTo(coast.pointer.x, 5);
+  });
+
   it('fires one pinch burst per pinch and respects the cooldown', () => {
     const machine = new GestureStateMachine();
     const pinching = hand({ isPinching: true });
@@ -97,6 +131,16 @@ describe('GestureStateMachine', () => {
 
     const control = advance(machine, pushing, 6, 33);
     expect(control.strength).toBeGreaterThan(0.7);
+  });
+
+  it('holds an open-palm push between enter and exit thresholds', () => {
+    const machine = new GestureStateMachine();
+    const enter = machine.update([hand({ openness: 0.9, velocity: { x: 0.6, y: 0, z: 0 } })], 0);
+    const held = machine.update([hand({ openness: 0.65, velocity: { x: 0.6, y: 0, z: 0 } })], 33);
+
+    expect(enter.burst).toBeGreaterThanOrEqual(0.5);
+    expect(held.burst).toBeLessThan(enter.burst);
+    expect(held.strength).toBeGreaterThan(enter.strength);
   });
 
   it('scales the stage when two hands move apart', () => {
