@@ -8,11 +8,13 @@ import type {
   ParticleStateId,
   PerfSample,
   QualitySnapshot,
+  WorldSnapshot,
 } from '@/contracts';
 import { NEUTRAL_GESTURE_CONTROL } from '@/contracts';
 import { getQualityTier } from '@/config/quality';
 import { EnvironmentMixer } from '@/features/environments/EnvironmentMixer';
 import { ParticleEngine } from '@/features/particles/ParticleEngine';
+import { WinterWorld } from '@/features/world/WinterWorld';
 import { FrameMonitor } from '@/shared/FrameMonitor';
 import { clamp } from '@/shared/math';
 import type { Disposable } from '@/shared/ResourceRegistry';
@@ -36,11 +38,13 @@ const PERF_INTERVAL_SECONDS = 0.5;
 
 export class Runtime implements Disposable {
   private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene = new THREE.Scene();
+  private readonly skyScene = new THREE.Scene();
+  private readonly stageScene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
   private readonly environment: EnvironmentMixer;
   private readonly backdrop: Backdrop;
   private readonly particles: ParticleEngine;
+  private readonly world: WinterWorld;
   private readonly monitor = new FrameMonitor();
   private readonly pointer = new THREE.Vector2();
   private pointerStrength = 0;
@@ -65,7 +69,7 @@ export class Runtime implements Disposable {
       canvas: options.canvas,
       alpha: false,
       antialias: false,
-      depth: false,
+      depth: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
       stencil: false,
@@ -90,8 +94,14 @@ export class Runtime implements Disposable {
     });
     this.particles.setEnvironmentGrade(this.environment.frame.particles);
 
-    this.scene.add(this.backdrop.object3d);
-    this.scene.add(this.particles.object3d);
+    this.world = new WinterWorld({
+      quality: this.quality,
+      reducedMotion: this.reducedMotion,
+    });
+    this.world.setEnvironment(this.environment.frame);
+
+    this.skyScene.add(this.backdrop.object3d);
+    this.stageScene.add(this.particles.object3d);
     this.backdrop.setReducedMotion(this.reducedMotion);
 
     this.resizeObserver = new ResizeObserver(() => {
@@ -124,6 +134,7 @@ export class Runtime implements Disposable {
   setQuality(quality: QualitySnapshot): void {
     this.quality = quality;
     this.particles.setQuality(quality);
+    this.world.setQuality(quality);
     this.resize();
   }
 
@@ -144,12 +155,17 @@ export class Runtime implements Disposable {
     return this.particles.snapshot();
   }
 
+  getWorldSnapshot(): WorldSnapshot {
+    return this.world.snapshot();
+  }
+
   setReducedMotion(reduced: boolean): void {
     if (this.reducedMotion === reduced) return;
 
     this.reducedMotion = reduced;
     this.backdrop.setReducedMotion(reduced);
     this.particles.setReducedMotion(reduced);
+    this.world.setReducedMotion(reduced);
 
     if (reduced) {
       this.pointer.set(0, 0);
@@ -188,6 +204,7 @@ export class Runtime implements Disposable {
     this.renderer.setSize(width, height, false);
     this.backdrop.setResolution(width * pixelRatio, height * pixelRatio);
     this.particles.setViewport(aspect, height);
+    this.world.setViewport(aspect, pixelRatio);
   }
 
   private readonly handleContextLost = (event: Event): void => {
@@ -243,7 +260,19 @@ export class Runtime implements Disposable {
     );
     this.backdrop.setTime(this.elapsed);
     this.backdrop.setPointer(this.pointer.x, this.pointer.y);
-    this.renderer.render(this.scene, this.camera);
+    this.world.update(delta, this.elapsed, control);
+
+    // Three ordered passes: the shader sky, the perspective clearing with a
+    // real depth buffer, then the additive particle instrument on top. The
+    // depth buffer is cleared between the world and the stage so the particles
+    // never test against the ground or the pines.
+    this.renderer.autoClear = false;
+    this.renderer.clear();
+    this.renderer.render(this.skyScene, this.camera);
+    this.renderer.render(this.world.scene, this.world.camera);
+    this.renderer.clearDepth();
+    this.renderer.render(this.stageScene, this.camera);
+    this.renderer.autoClear = true;
 
     this.perfElapsed += delta;
     if (this.perfElapsed >= PERF_INTERVAL_SECONDS) {
@@ -257,6 +286,7 @@ export class Runtime implements Disposable {
   private applyEnvironment(): void {
     this.backdrop.applyEnvironment(this.environment.frame);
     this.particles.setEnvironmentGrade(this.environment.frame.particles);
+    this.world.setEnvironment(this.environment.frame);
   }
 
   private emitPerf(): void {
@@ -284,10 +314,11 @@ export class Runtime implements Disposable {
     this.options.canvas.removeEventListener('webglcontextlost', this.handleContextLost);
     this.options.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
 
-    this.scene.remove(this.particles.object3d);
+    this.stageScene.remove(this.particles.object3d);
     this.particles.dispose();
-    this.scene.remove(this.backdrop.object3d);
+    this.skyScene.remove(this.backdrop.object3d);
     this.backdrop.dispose();
+    this.world.dispose();
     this.renderer.dispose();
   }
 }

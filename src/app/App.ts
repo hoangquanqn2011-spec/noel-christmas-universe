@@ -307,6 +307,7 @@ export class App {
         progress: 1,
       },
       particles: this.runtime?.getParticleSnapshot() ?? null,
+      world: this.runtime?.getWorldSnapshot() ?? null,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };

@@ -1,0 +1,312 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-06T03:44:55.488Z",
+  "command": "D:\\Program Files\\nodejs\\node.exe C:\\Users\\HOANG QUAN\\OneDrive\\Documents\\Dự án mặc định\\christmas-universe\\scripts\\measure-world.mjs --no-build --url=http://127.0.0.1:4173/",
+  "environment": {
+    "os": "Windows 11 Home (win32 x64)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "logicalCores": 20,
+    "memoryGb": 15.7,
+    "node": "v26.13.1",
+    "browser": "chrome 158.0.8127.108",
+    "headed": false,
+    "viewport": "1440x900",
+    "deviceScaleFactor": 1,
+    "locale": "vi",
+    "quality": {
+      "mode": "auto",
+      "tier": "high",
+      "maxParticles": 262144
+    },
+    "capabilities": {
+      "webgl2": true,
+      "floatRenderTargets": true,
+      "halfFloatRenderTargets": true,
+      "maxTextureSize": 16384,
+      "maxSamples": 8,
+      "gpuVendor": "Google Inc. (NVIDIA)",
+      "gpuRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hardwareConcurrency": 20,
+      "deviceMemoryGb": 16,
+      "devicePixelRatio": 1,
+      "secureContext": true,
+      "mediaDevices": true,
+      "offscreenCanvas": true,
+      "timerQuery": true,
+      "prefersReducedMotion": false
+    },
+    "glRenderer": "Google Inc. (NVIDIA) / ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "settings": {
+    "environments": ["golden", "frozen", "classic", "cyber"],
+    "sampleMs": 2000
+  },
+  "results": [
+    {
+      "environment": {
+        "id": "golden",
+        "fromId": null,
+        "progress": 1
+      },
+      "frames": 120,
+      "fps": 60,
+      "p50FrameMs": 16.7,
+      "p95FrameMs": 16.9,
+      "worstFrameMs": 17.6,
+      "motion": "system",
+      "world": {
+        "ready": true,
+        "tier": "high",
+        "triangles": 13994,
+        "pines": 36,
+        "snow": 1600,
+        "sparkle": 520,
+        "aurora": 3,
+        "gifts": 4,
+        "drawables": 21,
+        "camera": {
+          "x": -0.42319444444444404,
+          "y": 2.8109342258029546,
+          "z": 10.8
+        }
+      },
+      "perf": {
+        "fps": 60.00299964641711,
+        "frameMs": 16.665833473205566,
+        "p95FrameMs": 16.899999618530273,
+        "drawCalls": 25,
+        "points": 264264,
+        "triangles": 14000,
+        "tier": "high",
+        "particleState": "tree"
+      },
+      "textures": 6,
+      "programs": 15,
+      "geometries": 24
+    },
+    {
+      "environment": {
+        "id": "frozen",
+        "fromId": null,
+        "progress": 1
+      },
+      "frames": 121,
+      "fps": 60,
+      "p50FrameMs": 16.7,
+      "p95FrameMs": 16.9,
+      "worstFrameMs": 17,
+      "motion": "system",
+      "world": {
+        "ready": true,
+        "tier": "high",
+        "triangles": 13994,
+        "pines": 36,
+        "snow": 1600,
+        "sparkle": 520,
+        "aurora": 3,
+        "gifts": 4,
+        "drawables": 21,
+        "camera": {
+          "x": -0.42319444444444404,
+          "y": 2.8109342258029546,
+          "z": 10.8
+        }
+      },
+      "perf": {
+        "fps": 60.00900104111933,
+        "frameMs": 16.664166752497355,
+        "p95FrameMs": 16.899999618530273,
+        "drawCalls": 25,
+        "points": 264264,
+        "triangles": 14000,
+        "tier": "high",
+        "particleState": "tree"
+      },
+      "textures": 6,
+      "programs": 15,
+      "geometries": 24
+    },
+    {
+      "environment": {
+        "id": "classic",
+        "fromId": null,
+        "progress": 1
+      },
+      "frames": 120,
+      "fps": 60,
+      "p50FrameMs": 16.7,
+      "p95FrameMs": 17,
+      "worstFrameMs": 17.2,
+      "motion": "system",
+      "world": {
+        "ready": true,
+        "tier": "high",
+        "triangles": 13994,
+        "pines": 36,
+        "snow": 1600,
+        "sparkle": 520,
+        "aurora": 3,
+        "gifts": 4,
+        "drawables": 21,
+        "camera": {
+          "x": -0.42319444444444404,
+          "y": 2.8109342258029546,
+          "z": 10.8
+        }
+      },
+      "perf": {
+        "fps": 60.00600027956134,
+        "frameMs": 16.665000089009602,
+        "p95FrameMs": 17,
+        "drawCalls": 25,
+        "points": 264264,
+        "triangles": 14000,
+        "tier": "high",
+        "particleState": "tree"
+      },
+      "textures": 6,
+      "programs": 15,
+      "geometries": 24
+    },
+    {
+      "environment": {
+        "id": "cyber",
+        "fromId": null,
+        "progress": 1
+      },
+      "frames": 120,
+      "fps": 59.99,
+      "p50FrameMs": 16.7,
+      "p95FrameMs": 16.9,
+      "worstFrameMs": 17.1,
+      "motion": "system",
+      "world": {
+        "ready": true,
+        "tier": "high",
+        "triangles": 13994,
+        "pines": 36,
+        "snow": 1600,
+        "sparkle": 520,
+        "aurora": 3,
+        "gifts": 4,
+        "drawables": 21,
+        "camera": {
+          "x": -0.42319444444444404,
+          "y": 2.8109342258029546,
+          "z": 10.8
+        }
+      },
+      "perf": {
+        "fps": 60.00299936028621,
+        "frameMs": 16.665833552678425,
+        "p95FrameMs": 16.899999618530273,
+        "drawCalls": 25,
+        "points": 264264,
+        "triangles": 14000,
+        "tier": "high",
+        "particleState": "tree"
+      },
+      "textures": 6,
+      "programs": 15,
+      "geometries": 24
+    }
+  ],
+  "quality": [
+    {
+      "tier": "low",
+      "environment": {
+        "id": "cyber",
+        "fromId": null,
+        "progress": 1
+      },
+      "motion": "system",
+      "world": {
+        "ready": true,
+        "tier": "low",
+        "triangles": 5478,
+        "pines": 20,
+        "snow": 600,
+        "sparkle": 200,
+        "aurora": 2,
+        "gifts": 3,
+        "drawables": 17,
+        "camera": {
+          "x": -0.4231944444444441,
+          "y": 2.810934225802954,
+          "z": 10.8
+        }
+      },
+      "perf": {
+        "fps": 59.50904960299601,
+        "frameMs": 16.8041668732961,
+        "p95FrameMs": 17,
+        "drawCalls": 21,
+        "points": 17184,
+        "triangles": 5484,
+        "tier": "low",
+        "particleState": "tree"
+      },
+      "textures": 6,
+      "programs": 15,
+      "geometries": 20
+    },
+    {
+      "tier": "high",
+      "environment": {
+        "id": "cyber",
+        "fromId": null,
+        "progress": 1
+      },
+      "motion": "system",
+      "world": {
+        "ready": true,
+        "tier": "high",
+        "triangles": 13994,
+        "pines": 36,
+        "snow": 1600,
+        "sparkle": 520,
+        "aurora": 3,
+        "gifts": 4,
+        "drawables": 21,
+        "camera": {
+          "x": -0.42319444444444415,
+          "y": 2.8109342258029537,
+          "z": 10.8
+        }
+      },
+      "perf": {
+        "fps": 58.54229617754777,
+        "frameMs": 17.0816668510437,
+        "p95FrameMs": 17,
+        "drawCalls": 25,
+        "points": 264264,
+        "triangles": 14000,
+        "tier": "high",
+        "particleState": "tree"
+      },
+      "textures": 6,
+      "programs": 15,
+      "geometries": 24
+    }
+  ],
+  "parallax": {
+    "leftX": -0.309,
+    "rightX": 0.18,
+    "reducedX": 0,
+    "reducedMotion": "reduce",
+    "note": "Camera x is the rendered position, not a latency measurement."
+  },
+  "resources": {
+    "before": {
+      "textures": 6,
+      "programs": 15,
+      "geometries": 24
+    },
+    "after": {
+      "textures": 6,
+      "programs": 15,
+      "geometries": 24
+    }
+  },
+  "consoleErrors": []
+}

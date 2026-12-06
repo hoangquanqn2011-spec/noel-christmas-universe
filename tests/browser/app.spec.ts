@@ -422,3 +422,133 @@ test('switches all four worlds without allocating GPU resources', async ({ page 
   expect(after.particles?.programs).toBe(initialPrograms);
   expect(after.particles?.geometries).toBe(initialGeometries);
 });
+
+test('renders the procedural clearing in every environment', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterUniverse(page);
+  await expect
+    .poll(async () => (await readSnapshot(page)).world?.ready, { timeout: 8_000 })
+    .toBe(true);
+
+  const initial = await readSnapshot(page);
+  const world = initial.world;
+  if (!world) throw new Error('World snapshot is unavailable.');
+
+  expect(world.tier).toBe(initial.quality.tier);
+  expect(world.pines).toBeGreaterThan(0);
+  expect(world.snow).toBeGreaterThan(0);
+  expect(world.sparkle).toBeGreaterThan(0);
+  expect(world.aurora).toBeGreaterThan(0);
+  expect(world.gifts).toBeGreaterThan(0);
+  expect(world.triangles).toBeGreaterThan(1_000);
+  expect(world.drawables).toBeGreaterThan(0);
+
+  for (const environment of ['frozen', 'classic', 'cyber', 'golden'] as const) {
+    await page.locator(`.environment-button[data-world="${environment}"]`).click();
+    await expect
+      .poll(async () => (await readSnapshot(page)).environment.id, { timeout: 8_000 })
+      .toBe(environment);
+
+    const next = await readSnapshot(page);
+    // Switching worlds retints the clearing; it must not rebuild it.
+    expect(next.world?.tier).toBe(world.tier);
+    expect(next.world?.triangles).toBe(world.triangles);
+    expect(next.world?.pines).toBe(world.pines);
+  }
+});
+
+test('rebuilds the clearing with the quality tier without leaking particles', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+  test.skip(!before.particles?.supported, 'Float render targets are unavailable.');
+
+  await enterUniverse(page);
+  await expect
+    .poll(async () => (await readSnapshot(page)).particles?.ready, { timeout: 8_000 })
+    .toBe(true);
+  await expect
+    .poll(async () => (await readSnapshot(page)).world?.ready, { timeout: 8_000 })
+    .toBe(true);
+
+  const initial = await readSnapshot(page);
+  const initialTextures = initial.particles?.textures ?? 0;
+  const initialWorld = initial.world;
+  if (!initialWorld) throw new Error('World snapshot is unavailable.');
+
+  await page.locator('[data-action="settings"]').click();
+  const dialog = page.locator('[data-ui="settings"]');
+  const select = dialog.locator('[data-control="quality"]');
+  const enabledTiers = await select
+    .locator('option:not([disabled])')
+    .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+  const targetTier = enabledTiers.includes('low')
+    ? 'low'
+    : (enabledTiers.find((tier) => tier !== 'auto' && tier !== 'cinematic') ?? 'auto');
+
+  await select.selectOption(targetTier);
+  const expectedTier = targetTier === 'auto' ? initial.quality.tier : targetTier;
+  await expect.poll(async () => (await readSnapshot(page)).quality.tier).toBe(expectedTier);
+  await expect
+    .poll(async () => (await readSnapshot(page)).world?.tier, { timeout: 8_000 })
+    .toBe(expectedTier);
+
+  const downgraded = await readSnapshot(page);
+  expect(downgraded.world?.triangles ?? 0).toBeGreaterThan(0);
+  if (expectedTier !== initial.quality.tier) {
+    const order = ['low', 'balanced', 'high', 'ultra', 'cinematic'];
+    const initialRank = order.indexOf(initial.quality.tier);
+    const targetRank = order.indexOf(expectedTier);
+    if (targetRank < initialRank) {
+      expect(downgraded.world?.triangles ?? 0).toBeLessThanOrEqual(initialWorld.triangles);
+    } else {
+      expect(downgraded.world?.triangles ?? 0).toBeGreaterThanOrEqual(initialWorld.triangles);
+    }
+  }
+
+  await select.selectOption(initial.quality.tier);
+  await expect
+    .poll(async () => (await readSnapshot(page)).world?.tier, { timeout: 8_000 })
+    .toBe(initial.quality.tier);
+  await expect
+    .poll(async () => (await readSnapshot(page)).particles?.textures, { timeout: 8_000 })
+    .toBe(initialTextures);
+  await expect
+    .poll(async () => (await readSnapshot(page)).world?.triangles, { timeout: 8_000 })
+    .toBe(initialWorld.triangles);
+
+  await dialog.locator('[data-action="close-settings"]').click();
+  await expect(dialog).toBeHidden();
+});
+
+test('parallaxes the clearing with the pointer and freezes under reduced motion', async ({
+  page,
+}) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterUniverse(page);
+  await expect
+    .poll(async () => (await readSnapshot(page)).world?.ready, { timeout: 8_000 })
+    .toBe(true);
+
+  await page.mouse.move(320, 400);
+  await expect
+    .poll(async () => (await readSnapshot(page)).world?.camera.x ?? 0, { timeout: 4_000 })
+    .toBeLessThan(-0.05);
+
+  await page.mouse.move(960, 400);
+  await expect
+    .poll(async () => (await readSnapshot(page)).world?.camera.x ?? 0, { timeout: 4_000 })
+    .toBeGreaterThan(0.05);
+
+  await page.evaluate(() => window.__NOEL__?.setMotion('reduce'));
+  await page.mouse.move(160, 400);
+  await page.waitForTimeout(400);
+
+  const reduced = await readSnapshot(page);
+  expect(reduced.motion).toBe('reduce');
+  expect(reduced.world?.camera.x).toBe(0);
+  expect(reduced.world?.camera.z).toBeGreaterThan(0);
+});

@@ -26,6 +26,7 @@ const url = readFlag('--url', 'http://127.0.0.1:4173');
 const output = path.resolve(root, readFlag('--out', 'docs/assets'));
 const useChromium = args.includes('--chromium');
 const worldsOnly = args.includes('--worlds-only');
+const worldOnly = args.includes('--world-only');
 const states = ['tree', 'explosion', 'galaxy', 'snowfall', 'aurora', 'star', 'gift'];
 const environments = ['golden', 'frozen', 'classic', 'cyber'];
 
@@ -81,7 +82,7 @@ try {
   );
 
   if (supported) {
-    if (!worldsOnly) {
+    if (!worldsOnly && !worldOnly) {
       await page.screenshot({
         path: path.join(output, 'p1-intro.jpg'),
         type: 'jpeg',
@@ -92,7 +93,7 @@ try {
     await page.locator('[data-action="enter"]').click();
     await page.locator('[data-ui="intro"]').waitFor({ state: 'hidden' });
     await page.waitForTimeout(900);
-    if (!worldsOnly) {
+    if (!worldsOnly && !worldOnly) {
       await page.screenshot({
         path: path.join(output, 'p1-stage.jpg'),
         type: 'jpeg',
@@ -103,7 +104,7 @@ try {
     await page.waitForFunction(() => window.__NOEL__.snapshot().particles?.ready === true, null, {
       timeout: 30_000,
     });
-    if (!worldsOnly) {
+    if (!worldsOnly && !worldOnly) {
       for (const state of states) {
         await settleState(state);
         await page.screenshot({
@@ -117,8 +118,15 @@ try {
     await settleState('tree');
     for (const environment of environments) {
       await settleEnvironment(environment);
+      if (!worldOnly) {
+        await page.screenshot({
+          path: path.join(output, `p2-${environment}.jpg`),
+          type: 'jpeg',
+          quality: 86,
+        });
+      }
       await page.screenshot({
-        path: path.join(output, `p2-${environment}.jpg`),
+        path: path.join(output, `world-${environment}.jpg`),
         type: 'jpeg',
         quality: 86,
       });
@@ -128,8 +136,15 @@ try {
     await page.waitForTimeout(900);
     for (const environment of environments) {
       await settleEnvironment(environment);
+      if (!worldOnly) {
+        await page.screenshot({
+          path: path.join(output, `p2-mobile-${environment}.jpg`),
+          type: 'jpeg',
+          quality: 84,
+        });
+      }
       await page.screenshot({
-        path: path.join(output, `p2-mobile-${environment}.jpg`),
+        path: path.join(output, `world-mobile-${environment}.jpg`),
         type: 'jpeg',
         quality: 84,
       });
