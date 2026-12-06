@@ -1,7 +1,9 @@
-# Architecture — P2 environment instrument
+# Architecture — P2 environment instrument + world foundation
 
-Status: **P2 / v0.3.0**. This document describes what exists today and which
-decisions are intentionally deferred. It is updated at every phase gate.
+Status: **P2 / v0.3.0**, plus the unreleased procedural 3D clearing on
+`feat/world-foundation`. This document describes what exists in the working tree
+and which decisions are intentionally deferred. It is updated at every phase
+gate.
 
 ## 1. Goals
 
@@ -48,6 +50,10 @@ local settings.
                                         │
                               TargetGenerator.ts
                               └─ module worker → targets.ts
+
+         WinterWorld.ts
+     procedural 3D clearing
+  (ground, pines, moon, snow)
 ```
 
 `App` is the only place that coordinates state. The UI never touches the
@@ -71,8 +77,8 @@ a state id and a particle count; it never sees settings or user data.
 6. `ParticleEngine` creates its simulation targets, asks the worker for the
    initial state and hides the particle object until the first target is ready.
 7. `Runtime` constructs `EnvironmentMixer` with the stored environment, applies
-   the compiled preset to the backdrop and the particle grade, and advances the
-   mixer every frame.
+   the compiled preset to the backdrop, the particle grade and `WinterWorld`,
+   and advances the mixer every frame.
 8. On enter, focus moves to the stage heading, the state rail becomes visible
    and the performance HUD follows the stored preference.
 
@@ -85,6 +91,7 @@ a state id and a particle count; it never sees settings or user data.
 | `src/app/debug.ts`                              | `window.__NOEL__` snapshot/actions for tests                        |
 | `src/contracts/`                                | Shared IDs, capabilities, settings, perf, particle and event types  |
 | `src/contracts/gestures.ts`                     | Hand frames, features, tracker status and one `GestureControl`      |
+| `src/contracts/world.ts`                        | Read-only world snapshot exposed through `__NOEL__`                 |
 | `src/config/app.ts`                             | App name, version, storage key, debug query flag                    |
 | `src/config/environments.ts`                    | Zod-validated environment presets, colours and cycling              |
 | `src/config/quality.ts`                         | Tier specs, labels, AUTO cap, recommendation, support checks        |
@@ -107,6 +114,9 @@ a state id and a particle count; it never sees settings or user data.
 | `src/features/particles/target-worker.ts`       | Module worker entry point                                           |
 | `src/features/vision/AssetValidator.ts`         | Same-origin HEAD checks and HTML-fallback rejection                 |
 | `src/features/vision/HandTracker.ts`            | Lazy MediaPipe landmarker, GPU→CPU fallback and frame loop          |
+| `src/features/world/WinterWorld.ts`             | Procedural clearing, camera, lights, tinting and disposal           |
+| `src/features/world/world-detail.ts`            | Tier budgets, deterministic terrain and snow vertex colours         |
+| `src/features/world/world-shaders.ts`           | Aurora, snowfall, sparkle, moon, glow and shadow GLSL               |
 | `src/i18n/`                                     | `vi` and `en` dictionaries, interpolation, number formatting        |
 | `src/render/Runtime.ts`                         | Renderer, resize, DPR cap, frame loop, perf sampling, context loss  |
 | `src/render/Backdrop.ts`                        | P0 shader quad and uniforms                                         |
@@ -114,7 +124,7 @@ a state id and a particle count; it never sees settings or user data.
 | `src/ui/UI.ts`                                  | DOM shell, state rail, dialogs, settings, focus and toast behavior  |
 | `src/ui/styles.css`                             | Design system, stage scrim, responsive layout, reduced-motion rules |
 
-## 5. Rendering pipeline (P2)
+## 5. Rendering pipeline (P2 + world foundation)
 
 ```text
 requestAnimationFrame
@@ -124,14 +134,19 @@ requestAnimationFrame
   ├─ pointer map [0,1] → [-1,1], strength/burst/scale/rotation clamp
   ├─ EnvironmentMixer.update() → interpolated preset frame
   ├─ Backdrop.applyEnvironment(frame) + ParticleEngine.setEnvironmentGrade(frame)
+  ├─ WinterWorld.setEnvironment(frame) → fog, lights, moon, aurora colours
   ├─ Backdrop uniforms: uTime, uPointer, uResolution, uMotion
   ├─ ParticleEngine.update(delta, elapsed, pointer, strength, burst, scale, rotation)
   │    ├─ optional blend pass (only while morphing)
   │    ├─ velocity pass  → velocityWrite (ping-pong)
   │    └─ position pass  → positionWrite (ping-pong)
-  ├─ renderer.render(scene, orthographic camera)
-  │    ├─ backdrop quad
-  │    └─ Points (one instanced draw, gl_InstanceID → texelFetch)
+  ├─ WinterWorld.update(delta, elapsed, GestureControl) → camera, snow, aurora
+  ├─ renderer.autoClear = false
+  ├─ renderer.clear()
+  ├─ renderer.render(skyScene, orthographic camera)      backdrop quad
+  ├─ renderer.render(world.scene, perspective camera)    depth-tested clearing
+  ├─ renderer.clearDepth()
+  ├─ renderer.render(stageScene, orthographic camera)    Points (instanced)
   └─ every 0.5 s → PerfSample → UI HUD
 ```
 
@@ -280,12 +295,38 @@ The JavaScript pipeline benchmark is `npm run benchmark:gestures`; it excludes
 MediaPipe inference. See [`P3-GATE.md`](P3-GATE.md) for the measured numbers and
 the parts that are still unmeasured.
 
-### 5.7 Deferred rendering work
+### 5.7 Procedural winter clearing (unreleased)
 
-| Phase | Addition                                                          |
-| ----- | ----------------------------------------------------------------- |
-| P3    | Gesture-driven forces and camera-facing orientation               |
-| P5    | Bloom chain, tone mapping, adaptive resolution, GPU timer queries |
+- `WinterWorld` owns a separate `THREE.Scene` and `PerspectiveCamera`. It is not
+  part of the stage scene: the world needs a depth buffer, the particle stage
+  must not.
+- The ground is a 90 × 90 plane displaced by the deterministic `terrainHeight()`
+  function. The central radius of 2.6 stays flat for the particle tree and the
+  gifts; drifts start beyond it. Vertex colours are computed from height and
+  radius, so the material needs no texture.
+- The pine ring is one merged three-cone geometry drawn as an `InstancedMesh`.
+  Per-instance matrices and colours are written once at build time.
+- Snowfall, diamond dust, aurora, the moon and the ground pool are additive
+  shaders. Point sprites are distance-sized and capped so a flake near the
+  clipping plane cannot become a full-screen quad.
+- The camera is authored at `z = 10.8`; portrait viewports pull it back. Pointer
+  and gesture control move it up to ±0.55/±0.22 world units, scale changes the
+  distance and rotation adds a small orbit. Reduced motion pins all of it.
+- The environment frame only writes uniforms and light colours. A tier change is
+  the only path that rebuilds geometry, and it disposes the previous root first.
+- The renderer keeps `depth: true` for the whole app. The sky pass does not write
+  depth, the world pass does, and `clearDepth()` separates the additive stage.
+- Budgets and evidence live in [`WORLD.md`](WORLD.md) and
+  [`benchmarks/world.json`](benchmarks/world.json). There is no bloom, tone
+  mapping, shadow map, physics or GLTF pipeline in this slice.
+
+### 5.8 Deferred rendering work
+
+| Phase             | Addition                                                           |
+| ----------------- | ------------------------------------------------------------------ |
+| Unreleased        | One procedural clearing with tier budgets and a perspective camera |
+| P5                | Bloom chain, tone mapping, adaptive resolution, GPU timer queries  |
+| After the P3 gate | More world silhouettes, GLTF/PBR assets, physics, shadows          |
 
 ## 6. Quality model
 
@@ -314,6 +355,9 @@ interface QualityTierSpec {
 - A tier change disposes all seven render targets and rebuilds them at the new
   simulation size. The target for the active state is regenerated by the
   worker.
+- The same tier selects the world budget (ground segments, pines, snow, sparkle,
+  aurora and gifts). The world rebuilds and disposes its previous root; there is
+  no world budget outside the tier table.
 - The UI disables unsupported options and shows a warning for `CINEMATIC 2M`.
 
 The simulation dimensions for `CINEMATIC 2M` are `2048 × 1024`, which is a
@@ -347,7 +391,8 @@ interface AppEventMap {
 - `window.__NOEL__.snapshot()` returns a serializable view used by Playwright
   and the benchmark. It exposes `environment` (id, previous id and crossfade
   progress), `particles` (state, morph progress, target type, simulation size,
-  resource counts) and `particleState` on every perf sample.
+  resource counts), `world` (tier, triangles, drawables, built counts and camera
+  position) and `particleState` on every perf sample.
 - `window.__NOEL__.setParticleState(id)` drives the same path as the rail and
   the `1`–`7` keys. `window.__NOEL__.setEnvironment(id)` drives the same path as
   the world rail and the `E` key.
@@ -393,17 +438,21 @@ interface AppEventMap {
   persistence, i18n parity, EventBus, FrameMonitor, math and seeded RNG, target
   determinism, finiteness, stable seeds and wrap volumes for all seven states,
   environment schema validity, palette contrast, particle-grade bounds, cycling
-  and mixer interruption/reduced-motion behavior, camera lifecycle and asset
-  validation, one-euro smoothing/reset, hand identity, metric features, gesture
-  hysteresis and decay, input arbitration, and tracker delegate/loop behavior.
+  and mixer interruption/reduced-motion behavior, world tier monotonicity,
+  deterministic terrain and snow colours, world build/rebuild/disposal, camera
+  lifecycle and asset validation, one-euro smoothing/reset, hand identity,
+  metric features, gesture hysteresis and decay, input arbitration, and tracker
+  delegate/loop behavior.
 - **Browser (Playwright):** intro copy and locale, entry into the stage, WebGL2
   status, language persistence across reload, settings changes, state switching
   from the rail and keyboard, environment switching from the rail and `E`,
   reload persistence, mobile reachability, quality rebuilds with a texture-count
-  invariant, four-world GPU-resource stability, reduced motion, keyboard focus
-  trap, camera consent/deny/stop/hide, synthetic gesture injection, pinch and
-  two-hand shaping, tracker-failure fallback, and axe checks for the intro,
-  settings dialog, camera consent, stage and world rail.
+  invariant, four-world GPU-resource stability, procedural world readiness and
+  triangle budgets, world tier rebuilds, pointer parallax and reduced-motion
+  freeze, reduced motion, keyboard focus trap, camera consent/deny/stop/hide,
+  synthetic gesture injection, pinch and two-hand shaping, tracker-failure
+  fallback, and axe checks for the intro, settings dialog, camera consent, stage
+  and world rail.
 - **Benchmark (`npm run benchmark:particles`):** production build, preview
   server, Chrome at 1440 × 900, per-tier and per-state rAF percentiles plus the
   app's own samples, leak cycles and resource counts. Writes
@@ -416,6 +465,11 @@ interface AppEventMap {
   at 1440 × 900, synthetic one-hand and two-hand injection at 30 fps, 50 calls
   per sample. Writes `docs/benchmarks/p3-gestures.json`; explicitly excludes
   MediaPipe inference, camera capture and identity matching.
+- **World benchmark (`npm run measure:world`):** production build, Chrome at
+  1440 × 900 with the real GPU, 2 s rAF samples per environment, a `LOW → HIGH`
+  tier rebuild, resource counts before/after, and pointer/reduced-motion camera
+  checks. Writes `docs/benchmarks/world.json`; the numbers are one machine, not a
+  device guarantee.
 - **Integrity (`npm run check`):** required files, version consistency, tier
   budgets, i18n parity, privacy surface, lazy MediaPipe import, gesture
   benchmark evidence and workflow contract.

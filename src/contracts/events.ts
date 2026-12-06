@@ -5,6 +5,7 @@ import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityT
 import type { ParticleEngineSnapshot } from './particles';
 import type { PerfSample } from './perf';
 import type { ToastMessage } from './settings';
+import type { WorldSnapshot } from './world';
 
 export interface EnvironmentSnapshot {
   readonly id: EnvironmentId;
@@ -42,6 +43,7 @@ export interface DebugSnapshot {
   readonly capabilities: Capabilities;
   readonly environment: EnvironmentSnapshot;
   readonly particles: ParticleEngineSnapshot | null;
+  readonly world: WorldSnapshot | null;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
 }

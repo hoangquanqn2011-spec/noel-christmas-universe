@@ -39,3 +39,4 @@ export { IDLE_GESTURE_SNAPSHOT, NEUTRAL_GESTURE_CONTROL } from './gestures';
 export type { ParticleEngineSnapshot, ParticleTargetType } from './particles';
 export type { FrameStats, PerfSample } from './perf';
 export type { Settings, ToastMessage } from './settings';
+export type { WorldCameraSnapshot, WorldSnapshot } from './world';

@@ -54,9 +54,34 @@ All notable changes to NOËL are documented here. The format follows
 - `npm run measure:camera`: a guided local real-camera capture for one open
   hand, pinch pulses and two hands. It records tracker numbers only, never an
   image or video, and writes `docs/benchmarks/p3-camera.json` for the gate.
+- Procedural 3D winter clearing behind the particle instrument: a displaced snow
+  ground, an instanced pine ring, a cratered moon, aurora ribbons, snowfall,
+  diamond dust, a gift pile and a warm tree pool. Everything is generated from
+  code; there are no textures, GLTF assets or network requests.
+- Tier-budgeted world detail (`world-detail.ts`) and a read-only
+  `__NOEL__.snapshot().world` with tier, triangles, drawables, built counts and
+  camera position.
+- Three-pass render order: shader sky, depth-tested perspective world, then the
+  additive particle stage after `clearDepth()`.
+- Pointer and gesture parallax for the world camera, a pinch-driven snowfall
+  gust and a reduced-motion freeze that pins the camera and stops the aurora.
+- `tests/unit/world.test.ts` (monotonic budgets, deterministic terrain, colour
+  bounds, build/rebuild/dispose) plus three browser journeys for world readiness,
+  tier rebuilds and pointer/reduced-motion behavior.
+- `npm run measure:world` and `docs/benchmarks/world.json`: 2 s rAF samples per
+  environment, a `LOW → HIGH` rebuild, resource counts and camera parallax on the
+  stated machine. `docs/WORLD.md` records the evidence and the limits.
+- `npm run docs:world` captures desktop and mobile world screenshots from the
+  production build.
 
 ### Changed
 
+- The renderer now keeps a depth buffer and renders the particle stage after the
+  world with a cleared depth buffer, instead of drawing everything in one
+  orthographic pass.
+- The world follows the existing environment frame and quality tier; switching
+  environments retints it without rebuilding geometry, and a tier change
+  disposes the previous world root before building the new budget.
 - The README is now a bilingual showcase: an original SVG banner, a clean
   1440×900 stage capture, the four worlds, the seven formations, the input
   model, a Mermaid pipeline diagram, the performance contract, privacy and the
@@ -73,6 +98,9 @@ All notable changes to NOËL are documented here. The format follows
 
 - P3: real-webcam calibration and end-to-end latency evidence.
 - P4: procedural Web Audio, after the P3 gate closes.
+- Post-P3: a second world silhouette, post-processing, a GLTF/procedural asset
+  pipeline and world-specific sound. This branch ships one clearing, not four
+  3D worlds.
 
 ## [0.3.0] — 2026-12-02
 

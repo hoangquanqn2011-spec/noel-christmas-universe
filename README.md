@@ -6,7 +6,7 @@
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
   <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v0.3.0" src="https://img.shields.io/badge/live-v0.3.0-d7b56d?style=flat-square" /></a>
-  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17"><img alt="P3 in review" src="https://img.shields.io/badge/P3-in_review-9fd4f2?style=flat-square" /></a>
+  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/23"><img alt="P3 in review" src="https://img.shields.io/badge/P3-in_review-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
 </p>
@@ -32,9 +32,11 @@
 
 > **Trạng thái · Status**
 > `v0.3.0` (P2) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
-> P3 — camera đồng thuận và điều khiển hai tay — đang ở [PR #17](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17),
-> chưa lên bản live. Mọi con số hiệu năng nằm trong [`docs/`](docs/) và không phải
-> lời hứa cho thiết bị của bạn.
+> P3 — camera đồng thuận và điều khiển hai tay — đang ở [PR #23](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/23),
+> chưa lên bản live. Nhánh `feat/world-foundation` thêm **một** sân khấu tuyết 3D
+> quanh hệ hạt; đây là bản dựng chưa phát hành, không phải bốn thế giới 3D hoàn
+> chỉnh. Mọi con số hiệu năng nằm trong [`docs/`](docs/) và không phải lời hứa cho
+> thiết bị của bạn.
 
 ---
 
@@ -57,6 +59,7 @@ chuyển động đều có thể dừng lại.
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | **Bảy hình dạng ánh sáng** | Cây thông, Pháo hoa, Thiên hà, Tuyết, Cực quang, Ngôi sao, Món quà. Bảy silhouette, bảy cách để cùng một hệ hạt trở nên khác biệt. |
 | **Bốn thế giới**           | Hoàng kim, Băng giá, Cổ điển, Cyber. Chuyển thế giới bằng crossfade 1.2 giây, không dựng lại scene, không cấp phát thêm GPU.       |
+| **Sân khấu có chiều sâu**  | Bản chưa phát hành: một khoảng rừng tuyết procedural, mặt đất gợn sóng, thông, trăng, cực quang và tuyết rơi có parallax thật.     |
 | **GPGPU thật**             | Mô phỏng vị trí và vận tốc bằng ping-pong render target; một lệnh vẽ instanced cho toàn bộ hạt.                                    |
 | **Camera có đồng thuận**   | P3: MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                   |
 | **Tiếng Việt trước**       | Mặc định tiếng Việt, đủ key tiếng Anh, bàn phím đầy đủ, focus nhìn thấy, tôn trọng reduced motion.                                 |
@@ -73,6 +76,21 @@ chuyển động đều có thể dừng lại.
 | **Cổ điển**<br>Thông xanh, đỏ son và vàng ấm — Giáng sinh như một ký ức còn nguyên vẹn. | **Cyber**<br>Đêm midnight, cyan và magenta, nhịp sáng chính xác như một thành phố tương lai. |
 
 <p align="center"><sub>Ảnh mobile: <a href="docs/assets/p2-mobile-golden.jpg">Hoàng kim</a> · <a href="docs/assets/p2-mobile-frozen.jpg">Băng giá</a> · <a href="docs/assets/p2-mobile-classic.jpg">Cổ điển</a> · <a href="docs/assets/p2-mobile-cyber.jpg">Cyber</a>. Art direction và bằng chứng chuyển cảnh: <a href="docs/P2-GATE.md">P2 gate</a>.</sub></p>
+
+## Sân khấu 3D đầu tiên (chưa phát hành)
+
+| <img src="docs/assets/world-golden.jpg" alt="Khoảng rừng tuyết 3D trong thế giới Hoàng kim" width="640" /> | <img src="docs/assets/world-cyber.jpg" alt="Khoảng rừng tuyết 3D trong thế giới Cyber" width="640" /> |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Hoàng kim**                                                                                              | **Cyber**                                                                                             |
+
+Đây là nhánh `feat/world-foundation`, chưa nằm trong bản live: một khoảng rừng
+tuyết procedural bao quanh cây hạt, với camera phối cảnh, sương mù, trăng, thông
+và tuyết rơi có chiều sâu. Bốn thế giới ở trên vẫn là bốn bảng màu chứ chưa phải
+bốn môi trường 3D riêng. Không có texture, GLTF, physics hay post-processing
+trong lát cắt này. Chi tiết, ngân sách theo tier và số đo:
+
+- [Kiến trúc sân khấu](docs/WORLD.md)
+- [Số đo thô](docs/benchmarks/world.json)
 
 ## Bảy hình dạng
 

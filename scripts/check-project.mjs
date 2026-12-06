@@ -59,9 +59,11 @@ const REQUIRED_FILES = [
   'docs/P3-GATE.md',
   'docs/PRIVACY.md',
   'docs/ROADMAP.md',
+  'docs/WORLD.md',
   'docs/benchmarks/p1-particles.json',
   'docs/benchmarks/p2-environments.json',
   'docs/benchmarks/p3-gestures.json',
+  'docs/benchmarks/world.json',
   'eslint.config.js',
   'index.html',
   'package-lock.json',
@@ -72,12 +74,14 @@ const REQUIRED_FILES = [
   'scripts/benchmark-environments.mjs',
   'scripts/benchmark-gestures.mjs',
   'scripts/measure-camera.mjs',
+  'scripts/measure-world.mjs',
   'src/app/App.ts',
   'src/config/app.ts',
   'src/config/environments.ts',
   'src/config/quality.ts',
   'src/config/vision.ts',
   'src/contracts/particles.ts',
+  'src/contracts/world.ts',
   'src/features/environments/EnvironmentMixer.ts',
   'src/features/gestures/FeatureExtractor.ts',
   'src/features/gestures/GestureStateMachine.ts',
@@ -91,6 +95,9 @@ const REQUIRED_FILES = [
   'src/features/particles/target-worker.ts',
   'src/features/particles/targets.ts',
   'src/features/vision/HandTracker.ts',
+  'src/features/world/WinterWorld.ts',
+  'src/features/world/world-detail.ts',
+  'src/features/world/world-shaders.ts',
   'src/i18n/en.ts',
   'src/i18n/vi.ts',
   'src/main.ts',
@@ -104,6 +111,7 @@ const REQUIRED_FILES = [
   'tests/unit/environments.test.ts',
   'tests/unit/particles.test.ts',
   'tests/unit/quality.test.ts',
+  'tests/unit/world.test.ts',
   'tests/unit/gesture-state-machine.test.ts',
   'tests/unit/hand-tracker.test.ts',
   'tsconfig.json',
@@ -119,10 +127,12 @@ const REQUIRED_SCRIPTS = [
   'benchmark:environments',
   'benchmark:gestures',
   'measure:camera',
+  'measure:world',
   'build',
   'check',
   'dev',
   'docs:screenshots',
+  'docs:world',
   'format:check',
   'lint',
   'preview',
@@ -393,6 +403,54 @@ await check('environment benchmark evidence', async () => {
   assert(
     Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
     `Environment benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
+await check('world benchmark evidence', async () => {
+  const report = JSON.parse(await read('docs/benchmarks/world.json'));
+
+  assert(report.schema === 1, 'Unexpected world benchmark schema version.');
+  assert(report.results?.length >= 4, 'The world benchmark must cover all four environments.');
+
+  const environments = new Set(
+    report.results.map((result) => result.environment?.id ?? result.environment),
+  );
+  for (const id of ['golden', 'frozen', 'classic', 'cyber']) {
+    assert(environments.has(id), `The world benchmark never measured ${id}.`);
+  }
+
+  for (const result of report.results) {
+    assert(result.world?.ready === true, `The world was not ready in ${result.environment}.`);
+    assert(result.frames >= 30, `Not enough frames were sampled in ${result.environment}.`);
+    assert(result.world.triangles > 0, `The world built no triangles in ${result.environment}.`);
+    assert(result.world.drawables > 0, `The world built no drawables in ${result.environment}.`);
+    assert(Number.isFinite(result.p95FrameMs), `Invalid p95 in ${result.environment}.`);
+  }
+
+  const low = report.quality?.find((entry) => entry.tier === 'low');
+  const high = report.quality?.find((entry) => entry.tier === 'high');
+  assert(low && high, 'The world benchmark must record a LOW and a HIGH build.');
+  assert(low.world?.tier === 'low' && high.world?.tier === 'high', 'Tier snapshots do not match.');
+  assert(
+    low.world.triangles < high.world.triangles,
+    `World detail did not grow from LOW (${low.world.triangles}) to HIGH (${high.world.triangles}).`,
+  );
+
+  const { before, after } = report.resources ?? {};
+  assert(before && after, 'The world benchmark must record resources before and after.');
+  for (const key of ['textures', 'programs', 'geometries']) {
+    assert(
+      before[key] === after[key],
+      `Renderer ${key} grew across the world tier cycle: ${before[key]} → ${after[key]}.`,
+    );
+  }
+
+  assert(report.parallax?.leftX < 0, 'Pointer parallax did not move the camera left.');
+  assert(report.parallax?.rightX > 0, 'Pointer parallax did not move the camera right.');
+  assert(report.parallax?.reducedX === 0, 'Reduced motion did not pin the camera.');
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `World benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
   );
 });
 
