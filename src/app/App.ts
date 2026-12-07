@@ -1,15 +1,16 @@
 import type {
   AppEventMap,
+  AtelierAnchor,
+  AtelierTargetId,
   CameraSnapshot,
   Capabilities,
   DebugSnapshot,
-  EnvironmentId,
   GestureControl,
   GestureSnapshot,
+  GiftId,
   HandFrame,
   Locale,
   MotionPreference,
-  ParticleStateId,
   PerfSample,
   QualityMode,
   QualitySnapshot,
@@ -17,11 +18,10 @@ import type {
   Settings,
 } from '@/contracts';
 import {
-  ENVIRONMENT_IDS,
+  ATELIER_TARGET_IDS,
   IDLE_CAMERA_SNAPSHOT,
   IDLE_GESTURE_SNAPSHOT,
   NEUTRAL_GESTURE_CONTROL,
-  PARTICLE_STATE_IDS,
 } from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
 import { VISION_FPS } from '@/config/vision';
@@ -33,8 +33,6 @@ import { GestureStateMachine } from '@/features/gestures/GestureStateMachine';
 import { InputRouter } from '@/features/input/InputRouter';
 import { AssetValidator } from '@/features/vision/AssetValidator';
 import { HandTracker } from '@/features/vision/HandTracker';
-import { JourneyStateMachine, type JourneyCommand } from '@/journey/JourneyStateMachine';
-import { JourneyOverlay } from '@/journey/JourneyOverlay';
 import { t } from '@/i18n';
 import { Runtime } from '@/render/Runtime';
 import { EventBus } from '@/shared/EventBus';
@@ -49,8 +47,6 @@ export class App {
   private readonly inputRouter: InputRouter;
   private readonly featureExtractor = new FeatureExtractor();
   private readonly gestureMachine = new GestureStateMachine();
-  private readonly journey = new JourneyStateMachine();
-  private readonly journeyOverlay: JourneyOverlay;
   private camera: CameraManager | null = null;
   private handTracker: HandTracker | null = null;
   private gesture: GestureControl = NEUTRAL_GESTURE_CONTROL;
@@ -60,13 +56,12 @@ export class App {
   private runtime: Runtime | null = null;
   private quality: QualitySnapshot;
   private perf: PerfSample | null = null;
+  private selected: AtelierTargetId | null = null;
+  private hovered: GiftId | null = null;
   private ready = false;
   private lastLocale: Locale;
   private lastMotion: MotionPreference;
   private lastQualityTier: QualityTier;
-  private lastEnvironment: EnvironmentId;
-  private lastJourneyFrameAt: number | null = null;
-  private particleState: ParticleStateId = 'tree';
 
   constructor(root: HTMLElement) {
     this.capabilities = detectCapabilities();
@@ -81,7 +76,6 @@ export class App {
     this.lastLocale = this.store.get().locale;
     this.lastMotion = this.store.get().motion;
     this.lastQualityTier = this.quality.tier;
-    this.lastEnvironment = this.store.get().environment;
 
     this.mediaQuery =
       typeof window.matchMedia === 'function'
@@ -97,9 +91,6 @@ export class App {
       onEnter: () => this.dismissIntro(),
       onLocaleChange: (locale) => this.setLocale(locale),
       onMotionChange: (motion) => this.setMotion(motion),
-      onParticleStateChange: (state) => this.setParticleState(state),
-      onEnvironmentChange: (environment) => this.setEnvironment(environment),
-      onJourneyModeToggle: () => this.toggleJourneyMode(),
       onQualityChange: (quality) => this.setQuality(quality),
       onPerfToggle: (showPerf) => this.setShowPerf(showPerf),
       onSettingsOpen: () => {
@@ -113,25 +104,8 @@ export class App {
       },
       onCameraCancel: () => this.cancelCamera(),
       onCameraStop: () => this.stopCamera(),
-    });
-
-    this.journeyOverlay = new JourneyOverlay(root, {
-      onWorldSelect: (world) =>
-        this.runJourneyAction(() => this.journey.selectWorld(world, performance.now())),
-      onWarp: () => this.runJourneyAction(() => this.journey.openPortal(performance.now())),
-      onReveal: () => this.runJourneyAction(() => this.journey.revealMessage()),
-      onFocusMessage: () => {
-        this.journey.focusMessage();
-        this.syncJourneyUI();
-      },
-      onNextWorld: () =>
-        this.runJourneyAction(() => this.journey.advanceToNextWorld(performance.now())),
-      onFinale: () =>
-        this.runJourneyAction(() =>
-          this.journey.enterFinale(performance.now(), this.store.resolvedMotion() === 'reduce'),
-        ),
-      onBackToTree: () => this.runJourneyAction(() => this.journey.returnToTree()),
-      onSandbox: () => this.runJourneyAction(() => this.journey.enterSandbox()),
+      onGiftSelect: (target) => this.selectGift(target),
+      onMessageClose: () => this.closeMessage(),
     });
 
     this.camera = new CameraManager({
@@ -158,18 +132,15 @@ export class App {
             quality: this.quality,
             capabilities: this.capabilities,
             reducedMotion: this.store.resolvedMotion() === 'reduce',
-            initialState: this.particleState,
-            initialEnvironment: this.store.get().environment,
             onPerf: this.handlePerf,
             onContextLost: this.handleContextLost,
             onContextRestored: this.handleContextRestored,
+            onHover: this.handleHover,
+            onSelect: this.handleSceneSelect,
+            onAnchors: this.handleAnchors,
             gesture: (nowMs) => this.sampleGesture(nowMs),
           });
           this.runtime.start();
-
-          if (!this.runtime.getParticleSnapshot().supported) {
-            this.ui.toast(t(this.store.get().locale, 'toast.particlesUnsupported'), 'warning');
-          }
         } catch (error) {
           console.error('Unable to start the WebGL2 runtime.', error);
           this.runtime = null;
@@ -232,20 +203,26 @@ export class App {
     this.applySettings(settings);
   }
 
-  setParticleState(state: ParticleStateId): void {
-    if (!PARTICLE_STATE_IDS.includes(state)) return;
+  selectGift(target: AtelierTargetId): void {
+    if (!ATELIER_TARGET_IDS.includes(target)) return;
 
-    this.particleState = state;
-    this.runtime?.setParticleState(state);
+    if (this.selected === target) {
+      this.closeMessage();
+      return;
+    }
+
+    this.selected = target;
+    this.runtime?.select(target, false);
     this.ui.update(this.uiState());
-    this.bus.emit('particle:state-changed', state);
+    this.bus.emit('gift:selected', target);
   }
 
-  setEnvironment(environment: EnvironmentId): void {
-    if (!ENVIRONMENT_IDS.includes(environment)) return;
-
-    const settings = this.store.setEnvironment(environment);
-    this.applySettings(settings);
+  closeMessage(): void {
+    if (this.selected === null) return;
+    this.selected = null;
+    this.runtime?.select(null, false);
+    this.ui.update(this.uiState());
+    this.bus.emit('gift:selected', null);
   }
 
   openSettings(): void {
@@ -326,12 +303,8 @@ export class App {
       perf: this.perf,
       introVisible: this.ui.isIntroVisible,
       capabilities: this.capabilities,
-      environment: this.runtime?.getEnvironmentSnapshot() ?? {
-        id: this.store.get().environment,
-        fromId: null,
-        progress: 1,
-      },
-      particles: this.runtime?.getParticleSnapshot() ?? null,
+      selected: this.selected,
+      hovered: this.hovered,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };
@@ -347,7 +320,6 @@ export class App {
     this.camera?.dispose();
     this.camera = null;
     this.inputRouter.dispose();
-    this.journeyOverlay.dispose();
     this.ui.dispose();
     this.bus.clear();
   }
@@ -417,10 +389,6 @@ export class App {
     const features = this.featureExtractor.push(frames, timestampMs);
     this.gesture = this.gestureMachine.update(features, timestampMs);
     this.inputRouter.setGesture(this.gesture, performance.now());
-    this.runJourneyAction(
-      () => this.journey.handleGesture(features, this.gesture, timestampMs),
-      false,
-    );
 
     // Keep the debug snapshot current without touching the DOM at 30 Hz.
     this.gestureSnapshot = {
@@ -457,8 +425,6 @@ export class App {
         this.trackerErrorShown = true;
         this.ui.toast(t(this.store.get().locale, 'camera.trackerError'), 'warning');
       }
-      // The camera and every fallback input stay usable. The user can stop and
-      // restart the camera to retry the model, or keep using pointer/keyboard.
     } else if (next.tracker === 'ready') {
       this.trackerErrorShown = false;
     }
@@ -468,7 +434,6 @@ export class App {
     const previousLocale = this.lastLocale;
     const previousMotion = this.lastMotion;
     const previousTier = this.lastQualityTier;
-    const previousEnvironment = this.lastEnvironment;
     const nextQuality = resolveQuality(settings.quality, this.capabilities);
 
     if (settings.quality !== 'auto' && nextQuality.tier !== settings.quality) {
@@ -479,8 +444,6 @@ export class App {
     this.runtime?.setQuality(nextQuality);
     const reducedMotion = this.store.resolvedMotion() === 'reduce';
     this.runtime?.setReducedMotion(reducedMotion);
-    this.journeyOverlay.render(this.journey.snapshot, settings.locale);
-    this.runtime?.setEnvironment(settings.environment);
 
     if (nextQuality.tier !== previousTier) {
       this.handTracker?.setFps(VISION_FPS[nextQuality.tier]);
@@ -488,7 +451,6 @@ export class App {
 
     if (reducedMotion) {
       this.inputRouter.reset();
-      this.stopHandTracker();
     } else if (this.camera?.snapshot.status === 'active') {
       void this.startHandTracker();
     }
@@ -505,14 +467,10 @@ export class App {
     if (nextQuality.tier !== previousTier) {
       this.bus.emit('quality:changed', nextQuality);
     }
-    if (settings.environment !== previousEnvironment) {
-      this.bus.emit('environment:changed', settings.environment);
-    }
 
     this.lastLocale = settings.locale;
     this.lastMotion = settings.motion;
     this.lastQualityTier = nextQuality.tier;
-    this.lastEnvironment = settings.environment;
   }
 
   private uiState(): UIState {
@@ -524,10 +482,8 @@ export class App {
       quality: this.quality,
       capabilities: this.capabilities,
       resolvedMotion: this.store.resolvedMotion(),
-      particleState: this.particleState,
-      environment: settings.environment,
-      journeyMode: this.journey.snapshot.stage !== 'SANDBOX',
-      journeyProgress: this.journey.snapshot.completedWorlds.length,
+      selected: this.selected,
+      hovered: this.hovered,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };
@@ -541,6 +497,23 @@ export class App {
       this.runtime?.getPixelRatio() ?? getQualityTier(this.quality.tier).dprCap,
     );
     this.bus.emit('perf:sample', sample);
+  };
+
+  private readonly handleHover = (gift: GiftId | null): void => {
+    if (this.hovered === gift) return;
+    this.hovered = gift;
+    this.ui.update(this.uiState());
+  };
+
+  private readonly handleSceneSelect = (target: AtelierTargetId | null): void => {
+    if (this.selected === target) return;
+    this.selected = target;
+    this.ui.update(this.uiState());
+    this.bus.emit('gift:selected', target);
+  };
+
+  private readonly handleAnchors = (anchors: readonly AtelierAnchor[]): void => {
+    this.ui.setAnchors(anchors);
   };
 
   private readonly handleContextLost = (): void => {
@@ -563,78 +536,7 @@ export class App {
     this.dispose();
   };
 
-  private toggleJourneyMode(): void {
-    const commands =
-      this.journey.snapshot.stage === 'SANDBOX'
-        ? this.journey.start()
-        : this.journey.enterSandbox();
-    this.runJourneyAction(() => commands);
-  }
-
-  private runJourneyAction(action: () => JourneyCommand[] | void, lockInput = true): void {
-    if (lockInput) this.inputRouter.lock('pointer');
-
-    const previousStage = this.journey.snapshot.stage;
-    const commands = action() ?? [];
-    this.applyJourneyCommands(commands);
-
-    if (commands.length > 0 || previousStage !== this.journey.snapshot.stage) {
-      this.syncJourneyUI();
-    }
-  }
-
-  private applyJourneyCommands(commands: readonly JourneyCommand[]): void {
-    for (const command of commands) {
-      switch (command.type) {
-        case 'environment':
-          this.setEnvironment(command.world);
-          break;
-        case 'formation':
-          this.setParticleState(command.state);
-          break;
-        case 'finale-palette':
-          this.runtime?.setFinalePalette(command.enabled);
-          break;
-        case 'dual-hand-conductor':
-          this.gestureMachine.setDualHandConductorUnlocked(command.enabled);
-          break;
-      }
-    }
-  }
-
   private sampleGesture(nowMs: number): GestureControl {
-    const control = this.inputRouter.sample(nowMs);
-    const previous = this.journey.snapshot;
-    const previousFrameAt = this.lastJourneyFrameAt;
-    this.lastJourneyFrameAt = nowMs;
-    const delta =
-      previousFrameAt === null
-        ? 1 / 60
-        : Math.max(0, Math.min(0.05, (nowMs - previousFrameAt) / 1000));
-    const commands = this.journey.tick(nowMs, this.store.resolvedMotion() === 'reduce');
-    this.journey.updateMessageClarity(control, delta);
-    const snapshot = this.journey.snapshot;
-    this.applyJourneyCommands(commands);
-    this.runtime?.setJourneyScene(snapshot, control);
-
-    if (
-      commands.length > 0 ||
-      previous.stage !== snapshot.stage ||
-      previous.finaleComplete !== snapshot.finaleComplete
-    ) {
-      this.syncJourneyUI();
-    } else {
-      this.journeyOverlay.setProgress(snapshot.warpProgress);
-      this.journeyOverlay.setClarity(snapshot.messageClarity);
-    }
-
-    return control;
-  }
-
-  private syncJourneyUI(): void {
-    const snapshot = this.journey.snapshot;
-    this.journeyOverlay.render(snapshot, this.store.get().locale);
-    this.runtime?.setJourneyScene(snapshot, this.inputRouter.current);
-    this.ui.update(this.uiState());
+    return this.inputRouter.sample(nowMs);
   }
 }

@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "NOËL — Christmas Interactive Universe. A cinematic, gesture-reactive Christmas light instrument.",
+  "description": "NOËL — a cinematic Christmas clearing with a procedural tree, seven gifts and bilingual messages.",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -21,6 +21,7 @@
     "benchmark:particles": "node scripts/benchmark-particles.mjs",
     "benchmark:environments": "node scripts/benchmark-environments.mjs",
     "benchmark:gestures": "node scripts/benchmark-gestures.mjs",
+    "benchmark:atelier": "node scripts/benchmark-atelier.mjs",
     "measure:camera": "node scripts/measure-camera.mjs",
     "check": "node scripts/check-project.mjs",
     "setup:assets": "node scripts/setup-assets.mjs",

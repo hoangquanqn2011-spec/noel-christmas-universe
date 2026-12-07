@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * Captures the documentation screenshots.
+ * Captures the documentation screenshots for the shipped Atelier scene.
  *
  * Start a server first:
  *   npm run dev -- --port 4173
  *   npm run docs:screenshots
  *
- * The P1/P2 captures require a browser with float render targets. When the
- * particle engine is unsupported, the script skips them and leaves the earlier
- * evidence in `docs/assets` untouched.
+ * The captures require WebGL2. If the scene is unavailable, the script exits
+ * without overwriting the existing evidence.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -25,9 +24,6 @@ const readFlag = (flag, fallback) => {
 const url = readFlag('--url', 'http://127.0.0.1:4173');
 const output = path.resolve(root, readFlag('--out', 'docs/assets'));
 const useChromium = args.includes('--chromium');
-const worldsOnly = args.includes('--worlds-only');
-const states = ['tree', 'explosion', 'galaxy', 'snowfall', 'aurora', 'star', 'gift'];
-const environments = ['golden', 'frozen', 'classic', 'cyber'];
 
 await mkdir(output, { recursive: true });
 
@@ -38,109 +34,54 @@ const page = await browser.newPage({
   colorScheme: 'dark',
 });
 
-const settleState = async (state) => {
-  await page.evaluate((next) => window.__NOEL__.setParticleState(next), state);
-  await page.waitForFunction(
-    (next) => {
-      const particles = window.__NOEL__.snapshot().particles;
-      return (
-        particles?.ready === true &&
-        particles.state === next &&
-        particles.fromState === null &&
-        particles.morph === 0 &&
-        particles.targetPending === false
-      );
-    },
-    state,
-    { timeout: 30_000 },
-  );
-  await page.waitForTimeout(2000);
-};
-
-const settleEnvironment = async (environment) => {
-  await page.evaluate((next) => window.__NOEL__.setEnvironment(next), environment);
-  await page.waitForFunction(
-    (next) => {
-      const current = window.__NOEL__.snapshot().environment;
-      return current.id === next && current.fromId === null && current.progress === 1;
-    },
-    environment,
-    { timeout: 30_000 },
-  );
-  // The CSS accent transition is authored at 1.2 s; let it settle before capture.
-  await page.waitForTimeout(1600);
+const shot = async (name, quality = 88) => {
+  await page.screenshot({
+    path: path.join(output, name),
+    type: 'jpeg',
+    quality,
+  });
+  console.info(`✓ ${name}`);
 };
 
 try {
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.waitForSelector('html[data-ready="true"]');
-  await page.waitForTimeout(1400);
+  await page.waitForTimeout(1600);
 
-  const supported = await page.evaluate(
-    () => window.__NOEL__.snapshot().particles?.supported === true,
+  const available = await page.evaluate(
+    () => window.__NOEL__.snapshot().webglAvailable === true,
   );
 
-  if (supported) {
-    if (!worldsOnly) {
-      await page.screenshot({
-        path: path.join(output, 'p1-intro.jpg'),
-        type: 'jpeg',
-        quality: 86,
-      });
-    }
+  if (!available) {
+    console.warn('WebGL2 is unavailable in this browser; no screenshots were written.');
+    process.exitCode = 0;
+  } else {
+    await shot('p4-intro.jpg', 86);
 
     await page.locator('[data-action="enter"]').click();
-    await page.locator('[data-ui="intro"]').waitFor({ state: 'hidden' });
-    await page.waitForTimeout(900);
-    if (!worldsOnly) {
-      await page.screenshot({
-        path: path.join(output, 'p1-stage.jpg'),
-        type: 'jpeg',
-        quality: 86,
-      });
-    }
+    await page.waitForFunction(() => window.__NOEL__.snapshot().introVisible === false);
+    await page.waitForTimeout(1400);
+    await shot('p4-stage.jpg');
+    await shot('showcase-stage.jpg', 90);
 
-    await page.waitForFunction(() => window.__NOEL__.snapshot().particles?.ready === true, null, {
-      timeout: 30_000,
-    });
-    if (!worldsOnly) {
-      for (const state of states) {
-        await settleState(state);
-        await page.screenshot({
-          path: path.join(output, `p1-${state}.jpg`),
-          type: 'jpeg',
-          quality: 86,
-        });
-      }
-    }
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: path.join(output, 'social-preview.png'), type: 'png' });
+    console.info('✓ social-preview.png');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(1000);
 
-    await settleState('tree');
-    for (const environment of environments) {
-      await settleEnvironment(environment);
-      await page.screenshot({
-        path: path.join(output, `p2-${environment}.jpg`),
-        type: 'jpeg',
-        quality: 86,
-      });
-    }
+    await page.evaluate(() => window.__NOEL__.selectGift('ember'));
+    await page.waitForFunction(() => window.__NOEL__.snapshot().selected === 'ember');
+    await page.waitForTimeout(1000);
+    await shot('p4-gift.jpg', 86);
 
+    await page.evaluate(() => window.__NOEL__.closeMessage());
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(900);
-    for (const environment of environments) {
-      await settleEnvironment(environment);
-      await page.screenshot({
-        path: path.join(output, `p2-mobile-${environment}.jpg`),
-        type: 'jpeg',
-        quality: 84,
-      });
-    }
+    await page.waitForTimeout(1200);
+    await shot('p4-mobile.jpg', 84);
 
-    console.info(`✓ Screenshots written to ${path.relative(root, output)}`);
-  } else {
-    console.warn(
-      'Particles are unsupported in this browser; P1 captures were skipped and ' +
-        'the P0 evidence was left untouched.',
-    );
+    console.info(`\nScreenshots written to ${path.relative(root, output)}.`);
   }
 } finally {
   await browser.close();

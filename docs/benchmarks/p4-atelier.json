@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-07T05:01:36.396Z",
+  "command": "D:\\Program Files\\nodejs\\node.exe C:\\Users\\HOANG QUAN\\OneDrive\\Documents\\Dự án mặc định\\christmas-universe\\scripts\\benchmark-atelier.mjs",
+  "environment": {
+    "os": "Windows 11 Home (win32 x64)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "logicalCores": 20,
+    "memoryGb": 15.7,
+    "node": "v26.13.1",
+    "browser": "chrome 158.0.8127.108",
+    "headed": false,
+    "viewport": "1440x900",
+    "deviceScaleFactor": 1,
+    "locale": "vi",
+    "capabilities": {
+      "webgl2": true,
+      "floatRenderTargets": true,
+      "halfFloatRenderTargets": true,
+      "maxTextureSize": 16384,
+      "maxSamples": 8,
+      "gpuVendor": "Google Inc. (NVIDIA)",
+      "gpuRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hardwareConcurrency": 20,
+      "deviceMemoryGb": 16,
+      "devicePixelRatio": 1,
+      "secureContext": true,
+      "mediaDevices": true,
+      "offscreenCanvas": true,
+      "timerQuery": true,
+      "prefersReducedMotion": false
+    },
+    "recommendedTier": "high",
+    "glRenderer": "Google Inc. (NVIDIA) / ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "settings": {
+    "framesPerTier": 240,
+    "tiers": ["auto", "high", "ultra", "cinematic"]
+  },
+  "results": [
+    {
+      "requested": "auto",
+      "resolvedTier": "high",
+      "frames": 240,
+      "fps": 60.1,
+      "averageMs": 16.65,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "p99Ms": 17.1,
+      "maxMs": 17.6,
+      "drawCalls": 97,
+      "triangles": 730838,
+      "points": 1940,
+      "focusDistance": 14.848
+    },
+    {
+      "requested": "high",
+      "resolvedTier": "high",
+      "frames": 240,
+      "fps": 60,
+      "averageMs": 16.66,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "p99Ms": 17,
+      "maxMs": 17.5,
+      "drawCalls": 97,
+      "triangles": 730838,
+      "points": 1940,
+      "focusDistance": 14.889
+    },
+    {
+      "requested": "ultra",
+      "resolvedTier": "ultra",
+      "frames": 240,
+      "fps": 60,
+      "averageMs": 16.65,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "p99Ms": 17,
+      "maxMs": 17.3,
+      "drawCalls": 97,
+      "triangles": 1037054,
+      "points": 3020,
+      "focusDistance": 14.786
+    },
+    {
+      "requested": "cinematic",
+      "resolvedTier": "cinematic",
+      "frames": 240,
+      "fps": 60,
+      "averageMs": 16.66,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "p99Ms": 17,
+      "maxMs": 17.7,
+      "drawCalls": 97,
+      "triangles": 1343926,
+      "points": 4180,
+      "focusDistance": 14.724
+    }
+  ],
+  "focusPull": {
+    "fromFocus": 14.753,
+    "toFocus": 13.993,
+    "elapsedMs": 483
+  },
+  "consoleErrors": []
+}

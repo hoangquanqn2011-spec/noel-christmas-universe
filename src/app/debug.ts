@@ -1,13 +1,12 @@
 import type {
+  AtelierTargetId,
   CameraSnapshot,
   DebugSnapshot,
-  EnvironmentId,
   GestureControl,
   GestureSnapshot,
   HandFrame,
   Locale,
   MotionPreference,
-  ParticleStateId,
   QualityMode,
 } from '@/contracts';
 import type { App } from './App';
@@ -25,8 +24,8 @@ export interface NoelDebugApi {
   setLocale(locale: Locale): void;
   setMotion(motion: MotionPreference): void;
   setQuality(quality: QualityMode): void;
-  setParticleState(state: ParticleStateId): void;
-  setEnvironment(environment: EnvironmentId): void;
+  selectGift(target: AtelierTargetId): void;
+  closeMessage(): void;
 }
 
 declare global {
@@ -49,7 +48,7 @@ export const installDebugApi = (app: App): void => {
     setLocale: (locale) => app.setLocale(locale),
     setMotion: (motion) => app.setMotion(motion),
     setQuality: (quality) => app.setQuality(quality),
-    setParticleState: (state) => app.setParticleState(state),
-    setEnvironment: (environment) => app.setEnvironment(environment),
+    selectGift: (target) => app.selectGift(target),
+    closeMessage: () => app.closeMessage(),
   };
 };
