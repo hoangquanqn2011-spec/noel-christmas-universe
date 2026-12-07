@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600" role="img" aria-labelledby="title description">
   <title id="title">NOËL — Christmas Interactive Universe</title>
-  <description id="description">A dark art-directed banner with a golden particle tree and the words NOËL, a universe of light, particles and motion.</description>
+  <description id="description">A dark art-directed banner with a golden tree and the words NOËL, one clearing, seven gifts, a universe of light.</description>
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#04060d"/>
@@ -887,7 +887,7 @@
   <g font-family="'Segoe UI', Arial, sans-serif" fill="#eef2f8">
     <text x="112" y="106" font-size="13" letter-spacing="5.5" fill="#d7b56d">CHRISTMAS INTERACTIVE UNIVERSE</text>
     <text x="104" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="188" letter-spacing="6" fill="#f8f4ea" filter="url(#textGlow)">NOËL</text>
-    <text x="118" y="356" font-size="24" fill="#cfd7e4">A universe of light, particles and motion.</text>
+    <text x="118" y="356" font-size="24" fill="#cfd7e4">One clearing. Seven gifts. A universe of light.</text>
     <text x="118" y="392" font-size="24" fill="#8e9aab">Một vũ trụ Giáng sinh được tạo nên từ chính bạn.</text>
 
     <line x1="118" y1="436" x2="472" y2="436" stroke="url(#rule)" stroke-width="1"/>

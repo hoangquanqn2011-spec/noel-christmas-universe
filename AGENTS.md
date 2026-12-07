@@ -26,15 +26,15 @@ Hard boundaries:
 The project ships in seven gated phases. A phase is done only when its acceptance
 document is updated with evidence and the version tag exists.
 
-| Phase | Owns                                            |
-| ----- | ----------------------------------------------- |
-| P0    | Foundation, runtime shell, delivery pipeline    |
-| P1    | Particle engine and the seven states            |
-| P2    | Four data-driven environments and art direction |
-| P3    | Two-hand MediaPipe gestures plus input fallback |
-| P4    | Procedural Web Audio and interaction design     |
-| P5    | Performance, accessibility and polish           |
-| P6    | Release hardening, documentation and handover   |
+| Phase | Owns                                               |
+| ----- | -------------------------------------------------- |
+| P0    | Foundation, runtime shell, delivery pipeline       |
+| P1    | Particle engine and the seven states               |
+| P2    | Four data-driven environments and art direction    |
+| P3    | Two-hand MediaPipe gestures plus input fallback    |
+| P4    | Atelier scene, depth of field and premium messages |
+| P5    | Performance, accessibility and polish              |
+| P6    | Release hardening, documentation and handover      |
 
 Do not start the next phase while the current gate is red.
 
@@ -64,13 +64,13 @@ A change is not ready when any of these fail, even if the feature "works".
 ## 5. Performance honesty
 
 - Measure before claiming. Record hardware, browser version, viewport, tier and
-  the exact command in the current phase document (`docs/P1-GATE.md` for P1).
+  the exact command in the current phase document (`docs/P4-GATE.md` for P4).
 - Never write "60 FPS", "buttery smooth" or "2M particles" as a guarantee.
 - `CINEMATIC 2M` remains experimental until a benchmark proves it on the target
   machine. A warning must stay visible whenever it is selected.
 - Prefer frame-time percentiles (p95) over averages. Report both if possible.
 - Performance work must include a before/after measurement and a repeatable
-  command (`npm run benchmark:particles` for the particle engine).
+  command (`npm run benchmark:atelier` for the shipped scene).
 
 ## 6. Rendering rules
 
@@ -137,12 +137,13 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `0.3.0` (P2, released 2026-12-02).
-- Runtime: environment-driven WebGL2 shader backdrop plus a GPGPU particle
-  engine with seven states and four crossfading worlds.
-- Input: pointer, keyboard (`1`–`7`, `E`), touch, the state rail and the world
-  rail; no camera.
+- Version: `4.0.0` (P4, released 2026-12-07).
+- Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
+  field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
+- Input: pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and projected accessible
+  target buttons; the optional P3 camera pipeline feeds gesture strength but is
+  never required.
 - Audio: none.
-- Environments: Golden, Frozen, Classic and Cyber, defined as validated presets
-  and persisted in settings.
-- Next gate: P3 — two-hand MediaPipe gestures plus input fallback.
+- Environments: Golden, Frozen, Classic and Cyber presets are retained in the
+  repository and settings for a revert, but the Atelier does not render them.
+- Next gate: P5 — performance, accessibility and polish.

@@ -1,40 +1,41 @@
 <p align="center">
-  <img src="docs/assets/showcase-banner.svg" alt="NOËL — Christmas Interactive Universe. A universe of light, particles and motion." width="100%" />
+  <img src="docs/assets/showcase-banner.svg" alt="NOËL — one clearing, seven gifts, a universe of light." width="100%" />
 </p>
 
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v0.3.0" src="https://img.shields.io/badge/live-v0.3.0-d7b56d?style=flat-square" /></a>
-  <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17"><img alt="P3 in review" src="https://img.shields.io/badge/P3-in_review-9fd4f2?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.0.0" src="https://img.shields.io/badge/live-v4.0.0-d7b56d?style=flat-square" /></a>
+  <a href="docs/P4-GATE.md"><img alt="P4 shipped" src="https://img.shields.io/badge/P4-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
 </p>
 
-<h2 align="center">Một vũ trụ Giáng sinh, tạo nên từ chính bạn.</h2>
+<h2 align="center">Một khoảng rừng, bảy món quà, một ngôi sao.</h2>
 
 <p align="center">
-  <strong>NOËL</strong> là một nhạc cụ ánh sáng điện ảnh: bảy hình dạng hạt, bốn thế giới
-  Giáng sinh và một sân khấu WebGL2 phản ứng với bàn tay, con trỏ và bàn phím.
+  <strong>NOËL</strong> là một khung cảnh Giáng sinh điện ảnh dựng hoàn toàn bằng
+  thủ tục trong WebGL2: một cây thông ba chiều, bảy món quà, một ngôi sao và bảy
+  lời nhắn song ngữ.
 </p>
 
 <p align="center">
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><strong>Bước vào vũ trụ →</strong></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><strong>Bước vào ánh sáng →</strong></a>
   &nbsp;·&nbsp;
   <a href="docs/ARCHITECTURE.md">Kiến trúc</a>
   &nbsp;·&nbsp;
   <a href="#bắt-đầu">Chạy trên máy</a>
 </p>
 
-<img src="docs/assets/showcase-stage.jpg" alt="Sân khấu NOËL: cây thông ánh sáng trong thế giới Hoàng kim" width="100%" />
+<img src="docs/assets/showcase-stage.jpg" alt="Sân khấu NOËL: cây thông thủ tục, bảy món quà và ngôi sao trong khoảng rừng tuyết" width="100%" />
 
-<p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng P3, đã ẩn giao diện để thấy rõ tác phẩm.</sub></p>
+<p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v0.3.0` (P2) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
-> P3 — camera đồng thuận và điều khiển hai tay — đang ở [PR #17](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/pull/17),
-> chưa lên bản live. Mọi con số hiệu năng nằm trong [`docs/`](docs/) và không phải
-> lời hứa cho thiết bị của bạn.
+> `v4.0.0` (P4) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
+> bảy món quà và một ngôi sao. Mọi con số hiệu năng nằm trong
+> [`docs/P4-GATE.md`](docs/P4-GATE.md) và không phải lời hứa cho thiết bị của bạn.
 
 ---
 
@@ -42,62 +43,56 @@
 
 Không có dashboard. Không có feed. Không có vòng quay may mắn.
 
-Có một khoảng tối, một cỗ máy hạt chạy bằng GPU, và bốn cách để ánh sáng kể câu
-chuyện Giáng sinh. Bạn bước vào, đổi thế giới, đổi hình dạng, rồi dùng tay hoặc
-con trỏ để khuấy động nó. Mọi thứ còn lại được để cho ánh sáng.
+Có một khoảng rừng tuyết, một cây thông được dựng từng cành, và bảy món quà xếp
+quanh gốc. Bạn bước vào, rê chuột hoặc chạm, và camera lấy nét vào đúng món quà
+bạn chọn trong khi phần còn lại của khung hình mềm đi.
 
-NOËL được xây như một nhạc cụ — có nhịp, có khoảng lặng, có giới hạn — chứ không
-phải một hiệu ứng trình diễn. Đó là lý do mỗi thế giới có một bảng màu, một chất
-liệu và một nhịp chuyển riêng; mỗi hình dạng có một silhouette riêng; và mọi
-chuyển động đều có thể dừng lại.
+NOËL được xây như một cảnh phim — có nhịp, có khoảng lặng, có giới hạn — chứ không
+phải một hiệu ứng trình diễn. Cây, quà, tuyết, bầu trời và ánh sáng đều được sinh
+ra bằng code lúc chạy; không có texture, model hay request mạng nào.
 
 ## Điều làm nên NOËL
 
-| Tính năng                  | Điều bạn cảm nhận                                                                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Bảy hình dạng ánh sáng** | Cây thông, Pháo hoa, Thiên hà, Tuyết, Cực quang, Ngôi sao, Món quà. Bảy silhouette, bảy cách để cùng một hệ hạt trở nên khác biệt. |
-| **Bốn thế giới**           | Hoàng kim, Băng giá, Cổ điển, Cyber. Chuyển thế giới bằng crossfade 1.2 giây, không dựng lại scene, không cấp phát thêm GPU.       |
-| **Hành trình ánh sáng**    | Chọn một thế giới từ cây thông, mở món quà, khám phá thông điệp song ngữ và kết thúc trong Grand Finale.                           |
-| **GPGPU thật**             | Mô phỏng vị trí và vận tốc bằng ping-pong render target; một lệnh vẽ instanced cho toàn bộ hạt.                                    |
-| **Camera có đồng thuận**   | P3: MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                   |
-| **Tiếng Việt trước**       | Mặc định tiếng Việt, đủ key tiếng Anh, bàn phím đầy đủ, focus nhìn thấy, tôn trọng reduced motion.                                 |
-| **Đo lường công khai**     | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                     |
+| Tính năng                     | Điều bạn cảm nhận                                                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Không asset ngoài. |
+| **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                   |
+| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần. Đo được 483 ms để ổn định.           |
+| **Ánh sáng có tầng**          | Bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim. Vật phát sáng nằm trên layer riêng để không phá độ sâu.   |
+| **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                               |
+| **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.       |
+| **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.          |
+| **Đo lường công khai**        | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.        |
 
-## Bốn thế giới
+## Khoảng rừng
 
-| <img src="docs/assets/p2-golden.jpg" alt="Giáng sinh Hoàng kim" width="480" />       | <img src="docs/assets/p2-frozen.jpg" alt="Giáng sinh Băng giá" width="480" />              |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| **Hoàng kim**<br>Ánh nến hổ phách, bụi vàng lơ lửng, những vòm sáng như thánh đường. | **Băng giá**<br>Băng lam, bạc và sương giá — một buổi tối tĩnh đến mức nghe được ánh sáng. |
+| <img src="docs/assets/p4-stage.jpg" alt="Toàn cảnh khoảng rừng" width="480" /> | <img src="docs/assets/p4-gift.jpg" alt="Một món quà đang mở" width="480" />           |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| **Toàn cảnh**<br>Cây thông, bảy món quà, tuyết rơi và bầu trời đêm có trăng.   | **Cận cảnh**<br>Chọn một món quà: nó nhấc lên, ruy băng ấm lên và tiêu cự trượt theo. |
 
-| <img src="docs/assets/p2-classic.jpg" alt="Giáng sinh Cổ điển" width="480" />           | <img src="docs/assets/p2-cyber.jpg" alt="Giáng sinh Cyber" width="480" />                    |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Cổ điển**<br>Thông xanh, đỏ son và vàng ấm — Giáng sinh như một ký ức còn nguyên vẹn. | **Cyber**<br>Đêm midnight, cyan và magenta, nhịp sáng chính xác như một thành phố tương lai. |
+Mỗi món quà có một bảng màu, một kích thước và một góc đặt riêng. Bố cục được
+thu hẹp theo viewport để cả bảy món vẫn nằm trong khung hình trên điện thoại.
 
-<p align="center"><sub>Ảnh mobile: <a href="docs/assets/p2-mobile-golden.jpg">Hoàng kim</a> · <a href="docs/assets/p2-mobile-frozen.jpg">Băng giá</a> · <a href="docs/assets/p2-mobile-classic.jpg">Cổ điển</a> · <a href="docs/assets/p2-mobile-cyber.jpg">Cyber</a>. Art direction và bằng chứng chuyển cảnh: <a href="docs/P2-GATE.md">P2 gate</a>.</sub></p>
+## Bảy món quà và một ngôi sao
 
-## Bảy hình dạng
-
-| <img src="docs/assets/p1-tree.jpg" alt="Cây thông" width="230" /> | <img src="docs/assets/p1-explosion.jpg" alt="Pháo hoa" width="230" /> | <img src="docs/assets/p1-galaxy.jpg" alt="Thiên hà" width="230" /> | <img src="docs/assets/p1-snowfall.jpg" alt="Tuyết" width="230" /> |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| **Cây thông**                                                     | **Pháo hoa**                                                          | **Thiên hà**                                                       | **Tuyết**                                                         |
-
-| <img src="docs/assets/p1-aurora.jpg" alt="Cực quang" width="230" /> | <img src="docs/assets/p1-star.jpg" alt="Ngôi sao" width="230" /> | <img src="docs/assets/p1-gift.jpg" alt="Món quà" width="230" /> |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
-| **Cực quang**                                                       | **Ngôi sao**                                                     | **Món quà**                                                     |
-
-Mỗi hình dạng là một target generation khác nhau trong worker, không phải một
-texture đổi màu. Chuyển trạng thái là một morph có thời lượng, không phải cắt
-cảnh.
+| Món quà        | Chất liệu                | Lời nhắn mở đầu                             |
+| -------------- | ------------------------ | ------------------------------------------- |
+| **Than hồng**  | Đỏ rượu vang, nhung mờ   | Điều ấm áp nhất không nằm trong hộp quà.    |
+| **Rừng thông** | Xanh rêu, kim tuyến vàng | Có những nơi chỉ dẫn đường khi trời tối.    |
+| **Sứ ngà**     | Ngà, lụa đỏ              | Một lời cảm ơn chưa nói vẫn còn nguyên vẹn. |
+| **Đêm thẳm**   | Xanh midnight, vàng đồng | Đêm dài không phải để sợ.                   |
+| **Kim tuyến**  | Vàng kim, đỏ tía         | Có những món quà chỉ để nhìn thấy nhau.     |
+| **Mận chín**   | Tím mận, vàng mật        | Điều đã qua vẫn có thể thơm.                |
+| **Sương giá**  | Bạc xanh, đỏ rượu        | Lạnh nhất là lúc tuyết sắp tan.             |
+| **Ngôi sao**   | Vàng ấm, phát sáng       | Điều ước không cần đúng chỗ.                |
 
 ## Điều khiển
 
-| Đầu vào                | Bạn có thể làm                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Con trỏ / chạm**     | Khuấy động trường hạt; kéo và thả để tạo quán tính. `pointermove` không bao giờ khóa cử chỉ.          |
-| **Bàn phím**           | `1`–`7` đổi hình dạng, `E` đổi thế giới, `Esc` đóng phần đang mở, đầy đủ đường dẫn focus.             |
-| **Rail**               | Chọn trực tiếp bảy hình dạng và bốn thế giới; trạng thái được lưu lại cho lần sau.                    |
-| **Hành trình / Tự do** | Chuyển giữa câu chuyện có hướng dẫn và Sandbox; các điểm neo cũng chọn được bằng chuột hoặc bàn phím. |
-| **Camera + bàn tay**   | P3: một tay điều khiển con trỏ, pinch tạo burst, xòe tay tạo push, hai tay scale và xoay.             |
+| Đầu vào              | Bạn có thể làm                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| **Con trỏ / chạm**   | Rê để thấy nhãn từng món quà; click hoặc chạm để mở lời nhắn và lấy nét.                  |
+| **Bàn phím**         | `1`–`7` mở quà, `0` mở ngôi sao, `Esc` đóng lời nhắn, đầy đủ đường dẫn focus.             |
+| **Camera + bàn tay** | P3: một tay điều khiển con trỏ, pinch tạo burst, xòe tay tạo push, hai tay scale và xoay. |
 
 > **Camera chỉ bật sau khi bạn đồng ý.** Không có auto-start, không có micro, không
 > ghi hình và không upload. Frame chỉ tồn tại trong phần tử video ẩn và được xử lý
@@ -115,11 +110,14 @@ flowchart LR
   F --> G["GestureStateMachine"]
   G --> R
   R --> P["Runtime<br/>one GestureControl"]
-  P --> S["GPGPU particles<br/>shader backdrop"]
+  P --> S["AtelierScene<br/>procedural tree · gifts · snow"]
+  S --> B["RenderPass → Bokeh → Bloom<br/>→ grade → Output"]
 ```
 
-- **WebGL2 + Three.js** — ping-pong simulation targets, một instanced draw, không
-  có đường render thứ hai.
+- **WebGL2 + Three.js** — một scene, một camera, một composer; DOF, bloom và
+  grade chạy trên cùng một đường render.
+- **Hình học thủ tục** — cây, quà, tuyết, bầu trời và texture đều sinh lúc chạy;
+  không asset ngoài, không request mạng.
 - **TypeScript thuần** — UI DOM không framework, design system bằng CSS token.
 - **Vite + Zod** — build nhanh, settings được validate trước khi hydrate.
 - **MediaPipe Tasks** — landmarker tải lazy sau consent, GPU trước, CPU fallback.
@@ -131,25 +129,27 @@ Kiến trúc đầy đủ, kể cả lý do đằng sau từng quyết định:
 
 ## Hiệu năng, đo hay không nói
 
-| Tier           | Ngân sách hạt | Tự động | Ghi chú                           |
-| -------------- | ------------: | :-----: | --------------------------------- |
-| `LOW`          |        16.384 |   có    | fallback WebGL2                   |
-| `BALANCED`     |        65.536 |   có    | đồ họa tích hợp                   |
-| `HIGH`         |       262.144 |   có    | mặc định trên máy đủ khả năng     |
-| `ULTRA`        |     1.048.576 |   có    | trần của chế độ tự động           |
-| `CINEMATIC 2M` |     2.097.152 |  không  | thủ công, thử nghiệm, có cảnh báo |
+| Tier        | Ngân sách chi tiết (kim ở `HIGH`) | Tự động | Ghi chú                           |
+| ----------- | --------------------------------: | :-----: | --------------------------------- |
+| `LOW`       |                            14.000 |   có    | fallback WebGL2, tắt DOF          |
+| `BALANCED`  |                            27.000 |   có    | đồ họa tích hợp                   |
+| `HIGH`      |                            40.000 |   có    | mặc định trên máy đủ khả năng     |
+| `ULTRA`     |                            58.000 |   có    | trần của chế độ tự động           |
+| `CINEMATIC` |                            76.000 |  không  | thủ công, thử nghiệm, có cảnh báo |
 
-Đây là **ngân sách năng lực**, không phải cam kết FPS. `AUTO` không bao giờ chọn
-`CINEMATIC 2M`; tier chỉ được mở khi thiết bị báo WebGL2 và giới hạn texture cần
+Đây là **ngân sách hình học**, không phải cam kết FPS. `AUTO` không bao giờ chọn
+`CINEMATIC`; tier chỉ được mở khi thiết bị báo WebGL2 và giới hạn texture cần
 thiết. Mọi phép đo ghi lại GPU, phiên bản trình duyệt, viewport và tier:
 
-- `npm run benchmark:particles` — frame time theo tier và trạng thái, kèm JSON.
-- `npm run benchmark:environments` — 12 lần chuyển thế giới, tài nguyên trước/sau.
+- `npm run benchmark:atelier` — frame time theo tier, draw call, tam giác và focus pull.
+- `npm run benchmark:particles` — frame time của engine hạt cũ, theo tier và trạng thái.
+- `npm run benchmark:environments` — 12 lần chuyển thế giới của engine cũ.
 - `npm run benchmark:gestures` — pipeline JavaScript sau landmark, tách khỏi inference.
 - `npm run measure:camera` — đo webcam thật: coverage, inference percentile, FPS của tracker.
 
 Bằng chứng: [`docs/benchmarks/`](docs/benchmarks/) · gate:
-[`P1`](docs/P1-GATE.md) · [`P2`](docs/P2-GATE.md) · [`P3`](docs/P3-GATE.md).
+[`P1`](docs/P1-GATE.md) · [`P2`](docs/P2-GATE.md) · [`P3`](docs/P3-GATE.md) ·
+[`P4`](docs/P4-GATE.md).
 
 ## Riêng tư theo thiết kế
 
@@ -173,8 +173,8 @@ npm run dev
 ```
 
 Mở <http://localhost:5173>. Ứng dụng bắt đầu bằng tiếng Việt; đổi sang tiếng Anh
-bằng **EN** ở góc trên hoặc trong Settings. Vào sân khấu rồi dùng rail, `1`–`7`
-và `E`.
+bằng **EN** ở góc trên hoặc trong Settings. Bước vào khoảng rừng rồi chọn quà
+bằng chuột, chạm hoặc `1`–`7`; `0` mở ngôi sao.
 
 ### Camera (P3, tùy chọn)
 
@@ -200,6 +200,7 @@ bình thường khi chưa có asset.
 | `npm run benchmark:particles`    | Đo hạt theo tier/trạng thái                                   |
 | `npm run benchmark:environments` | Đo chuyển thế giới và tài nguyên                              |
 | `npm run benchmark:gestures`     | Đo pipeline gesture bằng landmark tổng hợp                    |
+| `npm run benchmark:atelier`      | Đo khung hình, draw call, tam giác và focus pull của Atelier  |
 | `npm run measure:camera`         | Đo webcam thật (cần người và camera)                          |
 | `npm run check`                  | Kiểm tra file, version, i18n, privacy và bằng chứng benchmark |
 | `npm run docs:screenshots`       | Chụp lại ảnh tài liệu                                         |
@@ -209,19 +210,19 @@ Playwright Chromium.
 
 ## Lộ trình
 
-| Phase | Chủ đề                            | Trạng thái   |
-| ----- | --------------------------------- | ------------ |
-| P0    | Nền tảng và pipeline giao hàng    | ✅ đã ship   |
-| P1    | Particle engine và bảy trạng thái | ✅ đã ship   |
-| P2    | Bốn thế giới dữ liệu              | ✅ đã ship   |
-| P3    | Camera đồng thuận và hai bàn tay  | 🔎 in review |
-| P4    | Web Audio thủ tục và tương tác    | kế hoạch     |
-| P5    | Hiệu năng, accessibility, polish  | kế hoạch     |
-| P6    | Release hardening và handover     | kế hoạch     |
+| Phase | Chủ đề                            | Trạng thái |
+| ----- | --------------------------------- | ---------- |
+| P0    | Nền tảng và pipeline giao hàng    | ✅ đã ship |
+| P1    | Particle engine và bảy trạng thái | ✅ đã ship |
+| P2    | Bốn thế giới dữ liệu              | ✅ đã ship |
+| P3    | Camera đồng thuận và hai bàn tay  | ✅ đã ship |
+| P4    | Atelier: một cảnh Giáng sinh 3D   | ✅ đã ship |
+| P5    | Hiệu năng, accessibility, polish  | kế hoạch   |
+| P6    | Release hardening và handover     | kế hoạch   |
 
-P4 chưa bắt đầu. P3 chỉ đóng khi có bằng chứng webcam thật và PR được merge —
-không có bước nhảy phase nào bị bỏ qua. Chi tiết:
-[`docs/ROADMAP.md`](docs/ROADMAP.md).
+P4 đã ship dưới dạng `v4.0.0`: trải nghiệm chính là một khoảng rừng 3D dựng thủ
+công bằng code. Bằng chứng và phần chưa đo nằm trong [`docs/P4-GATE.md`](docs/P4-GATE.md).
+Chi tiết phase: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Tài liệu
 
@@ -229,7 +230,7 @@ không có bước nhảy phase nào bị bỏ qua. Chi tiết:
 | ---------------------------------------------------- | -------------------------------------------- |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)       | Luồng render, simulation, input và lifecycle |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md)             | ADR: những lựa chọn và cái giá của chúng     |
-| [`docs/P0`](docs/P0-GATE.md)…[`P3`](docs/P3-GATE.md) | Gate criteria và bằng chứng từng phase       |
+| [`docs/P0`](docs/P0-GATE.md)…[`P4`](docs/P4-GATE.md) | Gate criteria và bằng chứng từng phase       |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md)                 | Data inventory và chính sách camera          |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md)                 | Bảy phase và điều kiện đóng gate             |
 | [`CHANGELOG.md`](CHANGELOG.md)                       | Mọi thay đổi người dùng nhìn thấy            |
@@ -247,21 +248,23 @@ trong đó.
 
 ## English
 
-NOËL is a cinematic, gesture-reactive Christmas light instrument built with
-WebGL2, Three.js and TypeScript. Seven particle formations — tree, fireworks,
-galaxy, snowfall, aurora, star and gift — live inside four art-directed worlds:
-Golden, Frozen, Classic and Cyber.
+NOËL is a cinematic Christmas clearing built with WebGL2, Three.js and
+TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
+moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
+bilingual message.
 
-- **P2 is live:** `v0.3.0` at
+- **P4 is live:** `v4.0.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
-- **P3 is in review:** consent-gated MediaPipe tracking, one-hand pointer, pinch
+- **Everything is procedural:** tree, gifts, sky, snow, light and textures are
+  generated at runtime. No external models, textures or network requests.
+- **P3 is shipped:** consent-gated MediaPipe tracking, one-hand pointer, pinch
   and push bursts, two-hand scale/rotation, plus a pointer/keyboard/touch
   fallback. No accuracy or latency claim is made until it is measured on a real
   camera.
 - **Privacy:** local-only camera processing, no recording, no upload,
   `localStorage` settings, no analytics or third-party runtime requests.
 - **Performance:** capability budgets, not promises. Measured evidence lives in
-  [`docs/benchmarks/`](docs/benchmarks/).
+  [`docs/P4-GATE.md`](docs/P4-GATE.md) and [`docs/benchmarks/`](docs/benchmarks/).
 
 ```bash
 npm ci
@@ -275,8 +278,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0`, `v0.2.0`, `v0.3.0`, …) kèm GitHub Release;
-  P3 nhắm `v0.4.0`.
+- Release là annotated tag (`v0.1.0` … `v4.0.0`) kèm GitHub Release.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
   commit. Không xóa tag đã release; ghi lại sự cố.
@@ -285,7 +287,7 @@ release.
 
 Chưa chọn license. Repository công khai để review và cộng tác, nhưng không cấp
 quyền tái sử dụng ngoài điều khoản của GitHub. Quyết định license là việc trước
-`v1.0`; P2 đã ship mà chưa có license.
+`v1.0`; P4 đã ship mà chưa có license.
 
 ## Credits
 

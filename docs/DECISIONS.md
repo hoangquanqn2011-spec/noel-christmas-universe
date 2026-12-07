@@ -373,15 +373,76 @@ lazy-loaded and out of the main bundle; a tracker failure must never stop the
 camera or the fallback inputs. Hand ids are local counters, not person or device
 identifiers.
 
+## ADR-024 — One authored clearing replaces the particle instrument
+
+**Date:** 2026-12-07 · **Status:** accepted · **Phase:** P4
+
+**Decision:** The shipped hero experience is a single procedural 3D Christmas
+clearing: one fir, seven gifts, one star, a snow field and a night sky. The
+particle stage, state rail, world rail and Journey overlay are no longer
+constructed. Their modules, tests and contracts remain in the repository but are
+unused by the shipped runtime.
+
+**Why:** the brief asks for a super-realistic sculpted tree, hand-placed gifts,
+depth-of-field focus and premium messages. A GPGPU particle field is a different
+aesthetic: it cannot carry branch geometry, satin ribbons or a readable star.
+One scene can be art-directed to a finished level; four worlds and seven states
+would each remain half-finished at this scope.
+
+**Consequences:** `Runtime` owns one `AtelierScene`; the UI exposes eight
+projected targets instead of rails; settings quality now maps to atelier detail
+budgets. Legacy events (`particle:state-changed`, `environment:changed`) stay in
+`AppEventMap` so the archived modules still type-check. A revert to `v0.3.0`
+restores the previous experience without a settings migration. The particle
+engine is not deleted, but it is not part of the shipped bundle path.
+
+## ADR-025 — Depth of field uses a layer-filtered depth camera
+
+**Date:** 2026-12-07 · **Status:** accepted · **Phase:** P4
+
+**Decision:** `BokehPass` receives a second camera that shares the main camera's
+transform and projection but sets `layers.set(0)`. Emissive and additive
+objects — fairy lights, snowfall, glows and contact shadows — live on layer 1.
+Focus is a positive view-space distance driven by a spring toward the selected
+gift, the star, or the tree.
+
+**Why:** `BokehPass` renders scene depth with `scene.overrideMaterial`, so every
+object in the scene writes depth unless it is filtered out. Additive sprites
+would otherwise occlude the background and produce dark halos around lights.
+A layer split keeps the depth buffer geometric and the glow additive.
+
+**Consequences:** every new scene object must choose a layer deliberately.
+`LOW` skips depth effects entirely; `BALANCED` and above use the tier's aperture
+and max blur. The benchmark records the focus distance and the spring settle
+time, and `npm run check` asserts that the depth camera and Bokeh pass exist.
+
+## ADR-026 — Projected DOM anchors, not canvas hit-testing
+
+**Date:** 2026-12-07 · **Status:** accepted · **Phase:** P4
+
+**Decision:** Every gift and the star is a real `<button>` positioned over the
+canvas from a projected 3D anchor. Raycasting still runs for the hover lift and
+for pointer selection, but keyboard order, focus, screen-reader names, touch
+targets and `aria-pressed` come from the DOM.
+
+**Why:** a canvas-only interaction cannot be tabbed to, announced or inspected
+by axe. Projecting anchors keeps the visual and the accessible target in sync
+without duplicating the layout by hand.
+
+**Consequences:** anchors update every 60 ms and hide when behind the camera or
+outside the viewport. Visible names appear on hover, focus and selection, not by
+default, so the gift row stays quiet. A future scene change must keep the anchor
+ids stable.
+
 ## Open decisions
 
-| Topic                  | Needed by   | Notes                                                        |
-| ---------------------- | ----------- | ------------------------------------------------------------ |
-| License                | before v1.0 | Public repo still has no reuse grant; P2 shipped without one |
-| TypeScript 7           | P3          | Major toolchain change; run a compatibility spike            |
-| @types/node 26         | post-P2     | Keep aligned with the Node 22 LTS baseline for now           |
-| Bloom strategy         | P5          | Pass count vs. resolution trade-off                          |
-| Adaptive governor      | P5          | Needs the P1 measurements and a thermal test                 |
-| Camera permission copy | P3          | Must be reviewed with the privacy document                   |
-| Gesture calibration    | P3 gate     | Pinch, openness and push thresholds need real hands          |
-| Custom domain          | post-P0     | Default Pages URL is intentional for now                     |
+| Topic                   | Needed by   | Notes                                                         |
+| ----------------------- | ----------- | ------------------------------------------------------------- |
+| License                 | before v1.0 | Public repo still has no reuse grant; P4 shipped without one  |
+| TypeScript 7            | P5          | Major toolchain change; run a compatibility spike             |
+| @types/node 26          | post-P4     | Keep aligned with the Node 22 LTS baseline for now            |
+| Adaptive governor       | P5          | Needs the atelier measurements and a thermal test             |
+| Mobile performance      | P5          | The current mobile journey is a layout check, not a benchmark |
+| Real webcam calibration | P5          | Pinch, openness and push thresholds still need real hands     |
+| Audio                   | P5 or later | No Web Audio graph exists yet; needs an autoplay-safe design  |
+| Custom domain           | post-P4     | Default Pages URL is intentional for now                      |

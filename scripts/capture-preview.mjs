@@ -48,9 +48,7 @@ try {
   await page.waitForSelector('html[data-ready="true"]');
   await page.waitForTimeout(1600);
 
-  const available = await page.evaluate(
-    () => window.__NOEL__.snapshot().webglAvailable === true,
-  );
+  const available = await page.evaluate(() => window.__NOEL__.snapshot().webglAvailable === true);
 
   if (!available) {
     console.warn('WebGL2 is unavailable in this browser; no screenshots were written.');
