@@ -67,7 +67,8 @@ deferred to P4.
 - Visible camera indicator, stop control and permission recovery.
 
 **Gate:** gesture latency and false-positive rate measured; camera denied path
-is fully usable; privacy page updated.
+is fully usable; privacy page updated. The implementation plan, consent state
+machine, input router and test strategy live in [`P3-PLAN.md`](P3-PLAN.md).
 
 ## P4 — Procedural audio and interaction
 
