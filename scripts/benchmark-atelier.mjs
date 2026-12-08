@@ -200,7 +200,7 @@ try {
   const focusPull = await page.evaluate(async () => {
     const api = window.__NOEL__;
     const settleWithin = 0.02;
-    const readFocus = () => api.snapshot().perf?.focusDistance ?? 0;
+    const readFocus = () => api.focusDistance();
 
     const waitFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 

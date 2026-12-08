@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-07T05:01:36.396Z",
+  "generatedAt": "2026-12-08T07:01:00.866Z",
   "command": "D:\\Program Files\\nodejs\\node.exe C:\\Users\\HOANG QUAN\\OneDrive\\Documents\\Dự án mặc định\\christmas-universe\\scripts\\benchmark-atelier.mjs",
   "environment": {
     "os": "Windows 11 Home (win32 x64)",
@@ -46,27 +46,27 @@
       "averageMs": 16.65,
       "medianMs": 16.7,
       "p95Ms": 16.9,
-      "p99Ms": 17.1,
-      "maxMs": 17.6,
-      "drawCalls": 97,
-      "triangles": 730838,
+      "p99Ms": 16.9,
+      "maxMs": 17.4,
+      "drawCalls": 99,
+      "triangles": 998094,
       "points": 1940,
-      "focusDistance": 14.848
+      "focusDistance": 14.85
     },
     {
       "requested": "high",
       "resolvedTier": "high",
       "frames": 240,
       "fps": 60,
-      "averageMs": 16.66,
+      "averageMs": 16.65,
       "medianMs": 16.7,
       "p95Ms": 16.9,
-      "p99Ms": 17,
-      "maxMs": 17.5,
-      "drawCalls": 97,
-      "triangles": 730838,
+      "p99Ms": 17.3,
+      "maxMs": 17.6,
+      "drawCalls": 99,
+      "triangles": 998094,
       "points": 1940,
-      "focusDistance": 14.889
+      "focusDistance": 14.888
     },
     {
       "requested": "ultra",
@@ -76,33 +76,33 @@
       "averageMs": 16.65,
       "medianMs": 16.7,
       "p95Ms": 16.9,
-      "p99Ms": 17,
-      "maxMs": 17.3,
-      "drawCalls": 97,
-      "triangles": 1037054,
+      "p99Ms": 17.1,
+      "maxMs": 17.4,
+      "drawCalls": 99,
+      "triangles": 1370830,
       "points": 3020,
-      "focusDistance": 14.786
+      "focusDistance": 14.817
     },
     {
       "requested": "cinematic",
       "resolvedTier": "cinematic",
       "frames": 240,
-      "fps": 60,
-      "averageMs": 16.66,
+      "fps": 60.1,
+      "averageMs": 16.65,
       "medianMs": 16.7,
       "p95Ms": 16.9,
-      "p99Ms": 17,
-      "maxMs": 17.7,
-      "drawCalls": 97,
-      "triangles": 1343926,
+      "p99Ms": 17.3,
+      "maxMs": 18.7,
+      "drawCalls": 99,
+      "triangles": 1741862,
       "points": 4180,
-      "focusDistance": 14.724
+      "focusDistance": 14.746
     }
   ],
   "focusPull": {
-    "fromFocus": 14.753,
-    "toFocus": 13.993,
-    "elapsedMs": 483
+    "fromFocus": 14.757,
+    "toFocus": 12.759,
+    "elapsedMs": 1101
   },
   "consoleErrors": []
 }

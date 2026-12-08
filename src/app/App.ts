@@ -270,6 +270,11 @@ export class App {
     return this.camera?.snapshot ?? IDLE_CAMERA_SNAPSHOT;
   }
 
+  /** Live depth-of-field focus distance; not sampled on the perf interval. */
+  getFocusDistance(): number {
+    return this.runtime?.getSnapshot().focusDistance ?? 0;
+  }
+
   getGestureSnapshot(): GestureSnapshot {
     return this.gestureSnapshot;
   }

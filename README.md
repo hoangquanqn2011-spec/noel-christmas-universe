@@ -57,7 +57,7 @@ ra bằng code lúc chạy; không có texture, model hay request mạng nào.
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Không asset ngoài. |
 | **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                   |
-| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần. Đo được 483 ms để ổn định.           |
+| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần. Đo được 1,1 giây để ổn định.         |
 | **Ánh sáng có tầng**          | Bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim. Vật phát sáng nằm trên layer riêng để không phá độ sâu.   |
 | **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                               |
 | **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.       |

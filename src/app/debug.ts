@@ -14,6 +14,7 @@ import type { App } from './App';
 export interface NoelDebugApi {
   snapshot(): DebugSnapshot;
   camera(): CameraSnapshot;
+  focusDistance(): number;
   gesture(): GestureSnapshot;
   gestureControl(): GestureControl;
   routedGesture(): GestureControl;
@@ -38,6 +39,7 @@ export const installDebugApi = (app: App): void => {
   window.__NOEL__ = {
     snapshot: () => app.getSnapshot(),
     camera: () => app.getCameraSnapshot(),
+    focusDistance: () => app.getFocusDistance(),
     gesture: () => app.getGestureSnapshot(),
     gestureControl: () => app.getGestureControl(),
     routedGesture: () => app.getRoutedGesture(),

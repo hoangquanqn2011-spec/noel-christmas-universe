@@ -47,18 +47,18 @@ Environment recorded by the benchmark itself
 
 | Requested   | Resolved    | FPS  | Median  | p95     | p99     | Max     | Draw calls | Triangles |
 | ----------- | ----------- | ---- | ------- | ------- | ------- | ------- | ---------- | --------- |
-| `auto`      | `high`      | 60.1 | 16.7 ms | 16.9 ms | 17.1 ms | 17.6 ms | 97         | 730,838   |
-| `high`      | `high`      | 60.0 | 16.7 ms | 16.9 ms | 17.0 ms | 17.5 ms | 97         | 730,838   |
-| `ultra`     | `ultra`     | 60.0 | 16.7 ms | 16.9 ms | 17.0 ms | 17.3 ms | 97         | 1,037,054 |
-| `cinematic` | `cinematic` | 60.0 | 16.7 ms | 16.9 ms | 17.0 ms | 17.7 ms | 97         | 1,343,926 |
+| `auto`      | `high`      | 60.1 | 16.7 ms | 16.9 ms | 16.9 ms | 17.4 ms | 99         | 998,094   |
+| `high`      | `high`      | 60.0 | 16.7 ms | 16.9 ms | 17.3 ms | 17.6 ms | 99         | 998,094   |
+| `ultra`     | `ultra`     | 60.0 | 16.7 ms | 16.9 ms | 17.1 ms | 17.4 ms | 99         | 1,370,830 |
+| `cinematic` | `cinematic` | 60.1 | 16.7 ms | 16.9 ms | 17.3 ms | 18.7 ms | 99         | 1,741,862 |
 
 `AUTO` resolved to `HIGH` on this machine. `CINEMATIC` stayed manual opt-in and
 keeps its visible warning.
 
 ### Focus pull
 
-Selecting a gift moved the depth-of-field focus distance from **14.753** to
-**13.993** world units and settled within 0.02 units in **483 ms**. This is the
+Selecting a gift moved the depth-of-field focus distance from **14.757** to
+**12.759** world units and settled within 0.02 units in **1101 ms**. This is the
 damping constant of the focus spring, not a claim about perceived responsiveness
 on other hardware.
 

@@ -141,7 +141,7 @@ export class AtelierScene {
     moon.position.set(-4.5, 7.5, -5.5);
     this.scene.add(moon);
 
-    const fill = new THREE.DirectionalLight(0xffce9a, 0.78);
+    const fill = new THREE.DirectionalLight(0xffce9a, 0.95);
     fill.position.set(2.6, 2.6, 6.2);
     this.scene.add(fill);
 
@@ -448,10 +448,10 @@ export class AtelierScene {
     this.focusPoint.applyMatrix4(this.camera.matrixWorldInverse);
     const distance = Math.max(1, -this.focusPoint.z);
 
-    this.focusDistance = damp(this.focusDistance, distance, 3.4, delta);
+    this.focusDistance = damp(this.focusDistance, distance, 5.2, delta);
     const selected = this.selected !== null;
     const apertureTarget = this.detail.aperture * (selected ? 1.75 : 0.62);
-    this.aperture = damp(this.aperture, apertureTarget, 2.6, delta);
+    this.aperture = damp(this.aperture, apertureTarget, 3.4, delta);
 
     if (this.bokeh) {
       const uniforms = this.bokeh.uniforms as Record<string, { value: unknown }>;

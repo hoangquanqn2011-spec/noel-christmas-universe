@@ -31,7 +31,7 @@ export interface ChristmasTreeHandles {
 }
 
 const NEEDLE_BLADES = 4;
-const TREE_LAYERS = 27;
+const TREE_LAYERS = 34;
 const TREE_TIP_Y = TREE_HEIGHT - 0.16;
 const ORNAMENT_COLORS = [
   0x9e1f2a, 0xb8862f, 0xefe2c5, 0x1e5945, 0x29456d, 0x8c2f4f, 0xc56a35, 0xe7d7b1,
@@ -70,7 +70,7 @@ const createBranches = (rng: SeededRng): Branch[] => {
     const t = layer / (TREE_LAYERS - 1);
     const y = TREE_BASE_Y + 0.34 + t * (TREE_TIP_Y - TREE_BASE_Y - 0.34);
     const radius = treeRadiusAt(y) * rng.range(0.82, 1.03);
-    const count = Math.max(4, Math.round(THREE.MathUtils.lerp(12, 5, t) + rng.range(-1, 1)));
+    const count = Math.max(5, Math.round(THREE.MathUtils.lerp(15, 6, t) + rng.range(-1, 1)));
     const offset = layer * goldenAngle;
 
     for (let index = 0; index < count; index += 1) {
@@ -169,6 +169,53 @@ const buildTrunk = (): THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMate
   trunk.castShadow = false;
   trunk.receiveShadow = false;
   return trunk;
+};
+
+const buildFoliageCore = (): THREE.Mesh<THREE.ConeGeometry, THREE.MeshStandardMaterial> => {
+  const baseY = TREE_BASE_Y + 0.28;
+  const tipY = TREE_TIP_Y;
+  const height = tipY - baseY;
+  const baseRadius = treeRadiusAt(baseY) * 0.84;
+  const geometry = new THREE.ConeGeometry(1, 1, 72, 30, true);
+  const position = geometry.getAttribute('position');
+  const colors = new Float32Array(position.count * 3);
+  const color = new THREE.Color();
+
+  for (let index = 0; index < position.count; index += 1) {
+    const x = position.getX(index);
+    const y = position.getY(index);
+    const z = position.getZ(index);
+    const angle = Math.atan2(z, x);
+    const t = y + 0.5;
+    const ridge = 1 + Math.sin(angle * 7 + t * 13) * 0.05 + Math.sin(angle * 19 - t * 9) * 0.024;
+
+    position.setX(index, x * ridge);
+    position.setZ(index, z * ridge);
+
+    const shade = 0.58 + Math.sin(angle * 11 + t * 17) * 0.16 + t * 0.28;
+    color.setRGB(0.014 * shade, 0.047 * shade, 0.027 * shade);
+    colors[index * 3] = color.r;
+    colors[index * 3 + 1] = color.g;
+    colors[index * 3 + 2] = color.b;
+  }
+
+  position.needsUpdate = true;
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  geometry.scale(baseRadius, height, baseRadius);
+  geometry.translate(0, baseY + height * 0.5, 0);
+
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.97,
+    metalness: 0,
+    side: THREE.DoubleSide,
+  });
+
+  const core = new THREE.Mesh(geometry, material);
+  core.castShadow = false;
+  core.receiveShadow = false;
+  return core;
 };
 
 const buildBranchSpines = (
@@ -275,7 +322,7 @@ const buildNeedles = (
       .normalize();
     tilt.copy(direction).lerp(radial, rng.range(0.25, 0.62)).normalize();
     quaternion.setFromUnitVectors(up, tilt);
-    const scale = rng.range(0.16, 0.34) * (1 - t * 0.18);
+    const scale = rng.range(0.18, 0.37) * (1 - t * 0.16);
 
     dummy.position.set(point.x, point.y, point.z);
     dummy.quaternion.copy(quaternion);
@@ -284,9 +331,9 @@ const buildNeedles = (
     dummy.updateMatrix();
     mesh.setMatrixAt(cursor, dummy.matrix);
 
-    const frost = Math.max(0, (point.y - 2.7) / 2.3) * 0.3 + rng.range(0, 0.1);
-    const shade = rng.range(0.76, 1.14);
-    color.setRGB(0.011 * shade, 0.042 * shade, 0.027 * shade);
+    const frost = Math.max(0, (point.y - 2.7) / 2.3) * 0.42 + rng.range(0, 0.12);
+    const shade = rng.range(0.78, 1.18);
+    color.setRGB(0.016 * shade, 0.058 * shade, 0.037 * shade);
     color.lerp(frostColor, frost);
     mesh.setColorAt(cursor, color);
   }
@@ -570,6 +617,7 @@ export class ChristmasTree implements ChristmasTreeHandles {
   private readonly fairyLights: THREE.Points;
   private readonly starHandle: ReturnType<typeof buildStar>;
   private readonly trunk: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMaterial>;
+  private readonly core: THREE.Mesh<THREE.ConeGeometry, THREE.MeshStandardMaterial>;
   private readonly branchMesh: THREE.InstancedMesh;
   private readonly skirt: THREE.Group;
   private readonly keyLight: THREE.PointLight;
@@ -587,6 +635,7 @@ export class ChristmasTree implements ChristmasTreeHandles {
     const branches = createBranches(rng);
 
     this.trunk = buildTrunk();
+    this.core = buildFoliageCore();
     this.skirt = buildSkirt();
     this.needleMesh = buildNeedles(branches, detail, rng);
     this.needleMesh.layers.set(0);
@@ -611,13 +660,14 @@ export class ChristmasTree implements ChristmasTreeHandles {
     this.starHandle = buildStar();
     this.star = this.starHandle.group;
 
-    this.keyLight = new THREE.PointLight(0xffc887, 2.2, 10, 2);
+    this.keyLight = new THREE.PointLight(0xffc887, 2.8, 10, 2);
     this.keyLight.position.set(0.4, 2.2, 1.8);
     this.rimLight = new THREE.DirectionalLight(0x9ec8ff, 1.5);
     this.rimLight.position.set(-4, 6, -5);
 
     this.group.add(
       this.trunk,
+      this.core,
       this.skirt,
       this.branchMesh,
       this.needleMesh,
@@ -663,7 +713,7 @@ export class ChristmasTree implements ChristmasTreeHandles {
     this.star.rotation.y = elapsed * 0.16;
     this.star.rotation.z = Math.sin(elapsed * 0.45) * 0.035;
     this.baubleMesh.rotation.y = Math.sin(elapsed * 0.12) * 0.006;
-    this.keyLight.intensity = 1.8 + this.energy * 1.8;
+    this.keyLight.intensity = 2.2 + this.energy * 2.0;
   }
 
   dispose(): void {

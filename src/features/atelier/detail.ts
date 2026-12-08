@@ -26,8 +26,8 @@ export interface AtelierDetail {
 const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
   low: {
     tier: 'low',
-    needleTufts: 14_000,
-    branchSegments: 260,
+    needleTufts: 20_000,
+    branchSegments: 320,
     baubles: 40,
     fairyLights: 220,
     snow: 420,
@@ -43,8 +43,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
   },
   balanced: {
     tier: 'balanced',
-    needleTufts: 27_000,
-    branchSegments: 380,
+    needleTufts: 38_000,
+    branchSegments: 460,
     baubles: 58,
     fairyLights: 320,
     snow: 760,
@@ -60,8 +60,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
   },
   high: {
     tier: 'high',
-    needleTufts: 40_000,
-    branchSegments: 520,
+    needleTufts: 56_000,
+    branchSegments: 620,
     baubles: 72,
     fairyLights: 440,
     snow: 1_500,
@@ -77,8 +77,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
   },
   ultra: {
     tier: 'ultra',
-    needleTufts: 58_000,
-    branchSegments: 680,
+    needleTufts: 78_000,
+    branchSegments: 760,
     baubles: 92,
     fairyLights: 620,
     snow: 2_400,
@@ -94,8 +94,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
   },
   cinematic: {
     tier: 'cinematic',
-    needleTufts: 76_000,
-    branchSegments: 820,
+    needleTufts: 100_000,
+    branchSegments: 900,
     baubles: 110,
     fairyLights: 780,
     snow: 3_400,

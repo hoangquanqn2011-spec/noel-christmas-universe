@@ -237,7 +237,7 @@ shipped scene reads `AtelierDetail`:
 ```ts
 interface AtelierDetail {
   tier: QualityTier;
-  needleTufts: number; // 14,000 → 76,000
+  needleTufts: number; // 20,000 → 100,000
   branchSegments: number;
   baubles: number;
   fairyLights: number;
