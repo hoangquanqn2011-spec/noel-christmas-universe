@@ -1,4 +1,4 @@
-import type { GestureControl, HandFeatures } from '@/contracts';
+import type { GestureControl, HandFeatures, HandTrack } from '@/contracts';
 import { VISION_LIMITS } from '@/config/vision';
 import { clamp, damp, degToRad } from '@/shared/math';
 
@@ -13,6 +13,18 @@ const normalizeAngle = (angle: number): number => {
 
 const distance2d = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
   Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Mirrors the palm into screen space and keeps only what the camera needs. */
+const toHandTrack = (feature: HandFeatures): HandTrack => ({
+  id: feature.id,
+  handedness: feature.handedness,
+  x: clamp(1 - feature.palmCenter.x, 0, 1),
+  y: clamp(feature.palmCenter.y, 0, 1),
+  pinch: clamp(feature.pinch, 0, 1),
+  isPinching: feature.isPinching,
+  span: Math.max(0.01, feature.handSpan),
+  confidence: clamp(feature.confidence, 0, 1),
+});
 
 interface TwoHandReference {
   distance: number;
@@ -115,6 +127,7 @@ export class GestureStateMachine {
       rotation: this.rotation,
       confidence: Math.min(...valid.map((feature) => feature.confidence)),
       source: 'gesture',
+      hands: valid.slice(0, 2).map(toHandTrack),
       effectors: this.dualHandConductorUnlocked
         ? [...valid]
             .sort((a, b) => a.id.localeCompare(b.id))
@@ -281,6 +294,7 @@ export class GestureStateMachine {
       rotation: this.rotation,
       confidence: 0,
       source: 'gesture',
+      hands: [],
       effectors: [],
     };
   }

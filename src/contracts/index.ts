@@ -7,7 +7,15 @@ export type {
   CameraStopReason,
 } from './camera';
 export { IDLE_CAMERA_SNAPSHOT } from './camera';
-export type { AtelierAnchor, AtelierSnapshot, AtelierTargetId, GiftId } from './atelier';
+export type {
+  AtelierAnchor,
+  AtelierSnapshot,
+  AtelierTargetId,
+  FocusSource,
+  GiftId,
+  HandCameraSnapshot,
+  HandFramingSnapshot,
+} from './atelier';
 export { ATELIER_TARGET_IDS, GIFT_IDS, isAtelierTarget, isGiftId } from './atelier';
 export type { Capabilities, QualitySnapshot, QualityTierSpec } from './capabilities';
 export type { AppEventMap, DebugSnapshot, EnvironmentSnapshot, Unsubscribe } from './events';
@@ -34,6 +42,7 @@ export type {
   Handedness,
   HandFeatures,
   HandFrame,
+  HandTrack,
   Point3D,
   TrackerDelegate,
   TrackerStatus,

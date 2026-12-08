@@ -181,6 +181,9 @@ export const en: Record<TranslationKey, string> = {
   'atelier.qualityHint':
     'Detail tier controls needles, baubles, snow and post effects. Auto never exceeds ULTRA.',
   'atelier.perf.focus': 'Focus',
+  'atelier.hands.one': 'Hand 1',
+  'atelier.hands.two': 'Hand 2',
+  'atelier.hands.pinch': 'Pinch',
   'atelier.settings.cameraHint':
     'Optional. The camera starts only when you press, stays on-device and stops the moment you ask.',
   'atelier.camera.preview': 'Camera preview',

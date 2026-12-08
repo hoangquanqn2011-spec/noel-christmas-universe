@@ -446,6 +446,138 @@ a {
 }
 
 /* --------------------------------------------------------------------------
+   Hand tracking frames
+   -------------------------------------------------------------------------- */
+
+.hand-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 17;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 600ms var(--ease);
+}
+
+.atelier[data-intro='true'] .hand-layer,
+.atelier[data-card='open'] .hand-layer {
+  opacity: 0;
+}
+
+.hand-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 96px;
+  height: 96px;
+  color: rgba(232, 208, 164, 0.72);
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0);
+  transition:
+    transform 110ms linear,
+    width 220ms var(--ease),
+    height 220ms var(--ease),
+    opacity 260ms var(--ease),
+    color 200ms var(--ease);
+  will-change: transform;
+}
+
+.hand-frame[data-visible='true'] {
+  opacity: 0.88;
+}
+
+.hand-frame[hidden] {
+  display: none;
+}
+
+.hand-frame[data-pinching='true'] {
+  color: var(--gold-bright);
+}
+
+.hand-frame-inner {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.hand-frame::before,
+.hand-frame::after,
+.hand-frame-inner::before,
+.hand-frame-inner::after {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 0 solid currentColor;
+  content: '';
+}
+
+.hand-frame::before {
+  top: 0;
+  left: 0;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.hand-frame::after {
+  top: 0;
+  right: 0;
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+
+.hand-frame-inner::before {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+
+.hand-frame-inner::after {
+  right: 0;
+  bottom: 0;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.hand-frame-label {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: currentColor;
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+.hand-frame-pinch:empty {
+  display: none;
+}
+
+.hand-frame-pinch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  color: var(--gold-bright);
+}
+
+.hand-frame-pinch::before {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  content: '';
+}
+
+/* --------------------------------------------------------------------------
    Message card
    -------------------------------------------------------------------------- */
 
@@ -1393,6 +1525,19 @@ select option {
 
   .sheet-head {
     padding: 1.4rem 1.3rem 1rem;
+  }
+
+  .hand-frame::before,
+  .hand-frame::after,
+  .hand-frame-inner::before,
+  .hand-frame-inner::after {
+    width: 10px;
+    height: 10px;
+  }
+
+  .hand-frame-label {
+    font-size: 0.5rem;
+    letter-spacing: 0.16em;
   }
 
   .consent-panel {

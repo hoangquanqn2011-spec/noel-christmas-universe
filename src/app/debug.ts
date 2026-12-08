@@ -4,6 +4,7 @@ import type {
   DebugSnapshot,
   GestureControl,
   GestureSnapshot,
+  HandCameraSnapshot,
   HandFrame,
   Locale,
   MotionPreference,
@@ -15,6 +16,7 @@ export interface NoelDebugApi {
   snapshot(): DebugSnapshot;
   camera(): CameraSnapshot;
   focusDistance(): number;
+  handCamera(): HandCameraSnapshot;
   gesture(): GestureSnapshot;
   gestureControl(): GestureControl;
   routedGesture(): GestureControl;
@@ -40,6 +42,7 @@ export const installDebugApi = (app: App): void => {
     snapshot: () => app.getSnapshot(),
     camera: () => app.getCameraSnapshot(),
     focusDistance: () => app.getFocusDistance(),
+    handCamera: () => app.getHandCamera(),
     gesture: () => app.getGestureSnapshot(),
     gestureControl: () => app.getGestureControl(),
     routedGesture: () => app.getRoutedGesture(),

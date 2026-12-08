@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GestureControl } from '@/contracts';
+import type { GestureControl, HandTrack } from '@/contracts';
 import { NEUTRAL_GESTURE_CONTROL } from '@/contracts';
 import { InputRouter } from '@/features/input/InputRouter';
 
@@ -185,6 +185,35 @@ describe('InputRouter', () => {
     enabled = true;
     router.setGesture(gesture(), now);
     expect(router.sample(now).source).toBe('gesture');
+
+    router.dispose();
+  });
+
+  it('carries tracked hands and drops them when another source takes over', () => {
+    let now = 0;
+    const router = new InputRouter({ target: null, now: () => now });
+    const hands: readonly HandTrack[] = [
+      {
+        id: 'hand-1',
+        handedness: 'left',
+        x: 0.25,
+        y: 0.6,
+        pinch: 0.1,
+        isPinching: false,
+        span: 0.09,
+        confidence: 0.9,
+      },
+    ];
+
+    router.setGesture(gesture({ hands }), now);
+    expect(router.sample(now).hands).toEqual(hands);
+
+    router.lock('keyboard');
+    now += 10;
+    expect(router.sample(now).hands).toEqual([]);
+
+    router.reset();
+    expect(router.sample(now).hands).toEqual([]);
 
     router.dispose();
   });

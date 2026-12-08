@@ -15,6 +15,32 @@ export interface AtelierAnchor {
   visible: boolean;
 }
 
+/** Where the depth-of-field focus distance came from. */
+export type FocusSource = 'selection' | 'hand' | 'tree';
+
+export interface HandFramingSnapshot {
+  /** Mirrored midpoint in [0, 1]. */
+  readonly x: number;
+  readonly y: number;
+  /** Distance between palms in normalized screen units; 0 for one hand. */
+  readonly spread: number;
+}
+
+/** Debug view of the hand-driven camera and focus. */
+export interface HandCameraSnapshot {
+  readonly hands: number;
+  readonly framing: HandFramingSnapshot;
+  readonly dolly: number;
+  readonly offsets: {
+    readonly azimuth: number;
+    readonly height: number;
+    readonly shift: number;
+  };
+  readonly aperture: number;
+  readonly focusDistance: number;
+  readonly focusSource: FocusSource;
+}
+
 export interface AtelierSnapshot {
   readonly selected: AtelierTargetId | null;
   readonly hovered: GiftId | null;
@@ -25,6 +51,16 @@ export interface AtelierSnapshot {
   readonly gifts: number;
   readonly needleTufts: number;
   readonly tier: string;
+  readonly hands: number;
+  readonly handFraming: HandFramingSnapshot;
+  readonly handDolly: number;
+  readonly handOffsets: {
+    readonly azimuth: number;
+    readonly height: number;
+    readonly shift: number;
+  };
+  readonly aperture: number;
+  readonly focusSource: FocusSource;
 }
 
 export const isGiftId = (value: string): value is GiftId =>

@@ -8,6 +8,7 @@ import type {
   GestureControl,
   GestureSnapshot,
   GiftId,
+  HandCameraSnapshot,
   HandFrame,
   Locale,
   MotionPreference,
@@ -275,6 +276,32 @@ export class App {
     return this.runtime?.getSnapshot().focusDistance ?? 0;
   }
 
+  /** Debug view of the hand camera and where the focus rack came from. */
+  getHandCamera(): HandCameraSnapshot {
+    const snapshot = this.runtime?.getSnapshot();
+    if (!snapshot) {
+      return {
+        hands: 0,
+        framing: { x: 0.5, y: 0.5, spread: 0 },
+        dolly: 0,
+        offsets: { azimuth: 0, height: 0, shift: 0 },
+        aperture: 0,
+        focusDistance: 0,
+        focusSource: 'tree',
+      };
+    }
+
+    return {
+      hands: snapshot.hands,
+      framing: snapshot.handFraming,
+      dolly: snapshot.handDolly,
+      offsets: snapshot.handOffsets,
+      aperture: snapshot.aperture,
+      focusDistance: snapshot.focusDistance,
+      focusSource: snapshot.focusSource,
+    };
+  }
+
   getGestureSnapshot(): GestureSnapshot {
     return this.gestureSnapshot;
   }
@@ -384,6 +411,7 @@ export class App {
     this.inputRouter.reset();
     this.gestureSnapshot = { ...IDLE_GESTURE_SNAPSHOT };
     this.trackerErrorShown = false;
+    this.ui.setHands([]);
     this.ui.update(this.uiState());
   }
 
@@ -395,13 +423,16 @@ export class App {
     this.gesture = this.gestureMachine.update(features, timestampMs);
     this.inputRouter.setGesture(this.gesture, performance.now());
 
-    // Keep the debug snapshot current without touching the DOM at 30 Hz.
+    // Keep the debug snapshot and the tracking frames current. `setHands` only
+    // writes transforms, so it is cheap at tracker rate; the rest of the UI is
+    // still re-rendered only when the hand count crosses zero.
     this.gestureSnapshot = {
       ...this.gestureSnapshot,
       hands: frames.length,
       confidence: this.gesture.confidence,
       source: this.gesture.source,
     };
+    this.ui.setHands(this.gesture.hands ?? []);
 
     if (previousHands > 0 !== frames.length > 0) {
       this.ui.update(this.uiState());

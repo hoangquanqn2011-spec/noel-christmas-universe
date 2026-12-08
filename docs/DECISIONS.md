@@ -434,6 +434,29 @@ outside the viewport. Visible names appear on hover, focus and selection, not by
 default, so the gift row stays quiet. A future scene change must keep the anchor
 ids stable.
 
+## ADR-027 — Hand tracking frames the camera instead of cloning the pointer
+
+**Date:** 2026-12-08 · **Status:** accepted · **Phase:** P4 (v4.1.0)
+
+**Decision:** tracked hands drive a bounded camera language — orbit, height,
+look-target shift, spread dolly and a pinch aperture — and rack focus by
+raycasting the hand midpoint against the tree, gifts and star. They do not move
+a second pointer or duplicate the projected target buttons. Two `aria-hidden`
+frames follow the palms; they are decoration, not controls.
+
+**Why:** the Atelier already has an accessible pointer/keyboard/touch path and
+projected buttons. Adding a second pointer would compete with those targets and
+make the camera feel like a cursor. Using hands as a camera operator keeps the
+interaction cinematic, preserves selection priority and makes the focus rack
+legible without new UI.
+
+**Consequences:** the mapping lives in a pure module and is unit-tested; the
+camera offsets are subtle by design and ease back when hands leave. Selection
+always wins focus. A real-webcam calibration session and a frame-cost benchmark
+remain P5 work. Reduced motion keeps the P3 policy (inference stops), and the
+offset mapping has a second guard that cancels movement if synthetic hands ever
+reach it in that mode.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                         |

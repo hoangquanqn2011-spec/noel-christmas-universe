@@ -611,6 +611,11 @@ export class ChristmasTree implements ChristmasTreeHandles {
   readonly group = new THREE.Group();
   readonly star: THREE.Group;
 
+  /** Opaque foliage mass; the hand camera raycasts it to rack focus. */
+  get focusMesh(): THREE.Mesh<THREE.ConeGeometry, THREE.MeshStandardMaterial> {
+    return this.core;
+  }
+
   private readonly needleMesh: THREE.InstancedMesh;
   private readonly baubleMesh: THREE.InstancedMesh;
   private readonly threadMesh: THREE.LineSegments;

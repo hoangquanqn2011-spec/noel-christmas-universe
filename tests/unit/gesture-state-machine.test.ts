@@ -226,4 +226,46 @@ describe('GestureStateMachine', () => {
     expect(control.scale).toBe(1);
     expect(control.rotation).toBe(0);
   });
+
+  it('exposes tracked hands for the camera in screen space', () => {
+    const machine = new GestureStateMachine();
+    const control = machine.update(
+      [
+        hand({
+          id: 'hand-1',
+          handedness: 'left',
+          palmCenter: { x: 0.2, y: 0.6, z: 0 },
+          pinch: 0.9,
+          isPinching: true,
+          handSpan: 0.09,
+          confidence: 0.8,
+        }),
+        hand({
+          id: 'hand-2',
+          handedness: 'right',
+          palmCenter: { x: 0.8, y: 0.4, z: 0 },
+          pinch: 0.1,
+          handSpan: 0.11,
+          confidence: 0.9,
+        }),
+      ],
+      0,
+    );
+
+    expect(control.hands).toHaveLength(2);
+    expect(control.hands?.[0]).toMatchObject({
+      id: 'hand-1',
+      x: 0.8,
+      y: 0.6,
+      pinch: 0.9,
+      isPinching: true,
+      span: 0.09,
+      confidence: 0.8,
+    });
+    expect(control.hands?.[1]).toMatchObject({ id: 'hand-2', y: 0.4, span: 0.11 });
+    expect(control.hands?.[1]?.x).toBeCloseTo(0.2, 6);
+
+    const empty = machine.update([], 1200);
+    expect(empty.hands).toEqual([]);
+  });
 });

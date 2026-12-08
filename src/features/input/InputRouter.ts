@@ -1,4 +1,4 @@
-import type { GestureControl, GestureEffector, GestureSource } from '@/contracts';
+import type { GestureControl, GestureEffector, GestureSource, HandTrack } from '@/contracts';
 import { NEUTRAL_GESTURE_CONTROL } from '@/contracts';
 import { VISION_LIMITS } from '@/config/vision';
 import { clamp, damp } from '@/shared/math';
@@ -22,6 +22,7 @@ interface MutableControl {
   rotation: number;
   confidence: number;
   effectors: readonly GestureEffector[];
+  hands: readonly HandTrack[];
 }
 
 const neutralControl = (): MutableControl => ({
@@ -34,6 +35,7 @@ const neutralControl = (): MutableControl => ({
   rotation: 0,
   confidence: 0,
   effectors: [],
+  hands: [],
 });
 
 /**
@@ -92,6 +94,7 @@ export class InputRouter implements Disposable {
     this.gesture.rotation = control.rotation;
     this.gesture.confidence = control.confidence;
     this.gesture.effectors = control.effectors ?? [];
+    this.gesture.hands = control.hands ?? [];
     this.gestureAt = nowMs;
   }
 
@@ -149,6 +152,7 @@ export class InputRouter implements Disposable {
         confidence: this.gesture.confidence,
         source: 'gesture',
         effectors: this.gesture.effectors,
+        hands: this.gesture.hands,
       });
     }
 
@@ -246,6 +250,7 @@ export class InputRouter implements Disposable {
       rotation: 0,
       confidence: 0,
       source,
+      hands: [],
     };
   }
 
@@ -286,6 +291,7 @@ export class InputRouter implements Disposable {
     this.gesture.rotation = 0;
     this.gesture.confidence = 0;
     this.gesture.effectors = [];
+    this.gesture.hands = [];
     this.gestureAt = Number.NEGATIVE_INFINITY;
   }
 

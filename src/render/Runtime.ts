@@ -6,6 +6,7 @@ import type {
   Capabilities,
   GestureControl,
   GiftId,
+  HandTrack,
   PerfSample,
   QualitySnapshot,
 } from '@/contracts';
@@ -31,6 +32,7 @@ export interface RuntimeOptions {
 }
 
 const PERF_INTERVAL_SECONDS = 0.5;
+const NO_HANDS: readonly HandTrack[] = [];
 
 /**
  * Owns the WebGL renderer, the frame loop and the authored Atelier scene.
@@ -186,6 +188,7 @@ export class Runtime implements Disposable {
     this.gesture = this.options.gesture?.(now) ?? NEUTRAL_GESTURE_CONTROL;
     this.elapsed += delta;
     this.scene.setPresence(this.gesture.strength);
+    this.scene.setHands(this.gesture.hands ?? NO_HANDS);
     this.scene.update(delta, this.elapsed);
 
     this.perfElapsed += delta;

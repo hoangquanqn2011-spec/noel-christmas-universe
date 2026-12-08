@@ -4,6 +4,46 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] — 2026-12-08
+
+### Added
+
+- The hand camera: tracked palms now frame the Atelier. The mirrored hand
+  midpoint steers a bounded camera orbit, height and look-target shift; two
+  hands add a spread dolly; a pinch adds a short dolly and opens the bokeh
+  aperture for a shallower plane. Offsets are confidence-weighted, dead-zoned
+  and damped, and ease back when the hands leave.
+- Hand-driven focus racking. When no gift or star is selected, the hand midpoint
+  raycasts the tree foliage, the seven gifts and the star; empty sky falls back
+  to the authored tree focus. A selected target always keeps focus priority.
+- Two on-screen tracking frames with corner brackets, a bilingual name
+  (`Tay 1` / `Hand 1`) and a pinch state. They follow the palms at tracker rate,
+  scale from the metric hand span, stay inside the viewport on small screens,
+  and are hidden from assistive technology.
+- `HandTrack` in the shared gesture contract, emitted by `GestureStateMachine`
+  and carried through `InputRouter`.
+- `__NOEL__.handCamera()` debug snapshot with the hand count, aggregate framing,
+  dolly, offsets, aperture and focus source.
+- Unit coverage for the offset mapping, clamping, confidence weighting and the
+  reduced-motion guard, plus six synthetic browser journeys for focus, two-hand
+  dolly, small-screen bounds, selection priority, clearing and reduced motion.
+- [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md).
+
+### Changed
+
+- `AtelierScene` exposes the tree foliage core as a focus target and reports
+  hand-camera fields in `AtelierSnapshot`.
+- Debug coverage, architecture notes and the privacy inventory describe the
+  aggregate hand framing exposed by the debug API.
+
+### Unchanged
+
+- The camera remains optional and consent-gated. No auto-start, recording,
+  upload, telemetry or new storage. Reduced motion still stops inference, and
+  the hand camera cannot move the view in that mode.
+- Keyboard, pointer and touch remain first-class inputs. Tracking frames are
+  decoration; projected target buttons keep their focus paths and axe checks.
+
 ## [4.0.0] — 2026-12-08
 
 ### Added

@@ -1,0 +1,217 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { makeHandFrame } from '../fixtures/hands';
+
+const clearStorageOnce = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    try {
+      if (window.sessionStorage.getItem('noel:test-storage-cleared') === '1') return;
+      window.localStorage.clear();
+      window.sessionStorage.setItem('noel:test-storage-cleared', '1');
+    } catch {
+      // Storage can be blocked in hardened browser profiles.
+    }
+  });
+};
+
+const enterClearing = async (page: Page): Promise<void> => {
+  await page.locator('[data-action="enter"]').click();
+  await expect(page.locator('[data-ui="intro"]')).toBeHidden();
+  await expect(page.locator('[data-ui="stage"]')).toBeVisible();
+};
+
+const readHandCamera = async (page: Page) =>
+  page.evaluate(() => window.__NOEL__?.handCamera() ?? null);
+
+interface Injection {
+  readonly id?: string;
+  readonly x: number;
+  readonly y: number;
+  readonly pinch?: number;
+}
+
+let timestamp = 5000;
+
+/** Sends synthetic frames through the real feature, gesture and router pipeline. */
+const injectHands = async (page: Page, hands: readonly Injection[]): Promise<void> => {
+  const frames = hands.map((hand) =>
+    makeHandFrame({
+      id: hand.id ?? 'hand-1',
+      x: hand.x,
+      y: hand.y,
+      pinch: hand.pinch ?? 0,
+      timestampMs: (timestamp += 33),
+    }),
+  );
+
+  await page.evaluate(
+    async ({ payload }) => {
+      const timestampMs = payload[payload.length - 1]?.timestampMs ?? 0;
+      window.__NOEL__?.injectHands(payload, timestampMs);
+      for (let frame = 0; frame < 12; frame += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      }
+    },
+    { payload: frames },
+  );
+};
+
+test.beforeEach(async ({ page }) => {
+  await clearStorageOnce(page);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+});
+
+test('racks focus to the tracked hand and shows a frame on it', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await page.waitForTimeout(1200);
+
+  const before = await readHandCamera(page);
+  expect(before?.hands).toBe(0);
+
+  for (let round = 0; round < 4; round += 1) {
+    await injectHands(page, [{ x: 0.5, y: 0.35 }]);
+  }
+  await page.waitForTimeout(700);
+
+  const after = await readHandCamera(page);
+  expect(after?.hands).toBe(1);
+  expect(after?.focusSource).toBe('hand');
+  expect(after?.focusDistance).toBeLessThan((before?.focusDistance ?? 0) - 0.2);
+
+  const frame = page.locator('[data-hand-frame]').first();
+  await expect(frame).toBeVisible();
+  await expect(frame.locator('[data-hand-name]')).toHaveText('Tay 1');
+  const box = await frame.boundingBox();
+  expect(box?.width).toBeGreaterThan(40);
+
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const serious = results.violations.filter(
+    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+  );
+  expect(serious).toEqual([]);
+});
+
+test('dollies in when two tracked hands spread apart', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await page.waitForTimeout(900);
+
+  for (let round = 0; round < 4; round += 1) {
+    await injectHands(page, [
+      { id: 'hand-a', x: 0.25, y: 0.45 },
+      { id: 'hand-b', x: 0.75, y: 0.45 },
+    ]);
+  }
+  await page.waitForTimeout(500);
+
+  const after = await readHandCamera(page);
+  expect(after?.hands).toBe(2);
+  expect(after?.framing.spread).toBeGreaterThan(0.4);
+  expect(after?.dolly).toBeLessThan(-0.05);
+
+  await expect(page.locator('[data-hand-frame]').nth(1)).toBeVisible();
+});
+
+test('keeps the frames inside a small viewport while the hand moves', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  await enterClearing(page);
+
+  const frame = page.locator('[data-hand-frame]').first();
+
+  // The tracker x is mirrored, so a small injection x lands on the right.
+  for (let round = 0; round < 3; round += 1) {
+    await injectHands(page, [{ x: 0.9, y: 0.4 }]);
+  }
+  await page.waitForTimeout(240);
+  const left = await frame.boundingBox();
+
+  for (let round = 0; round < 3; round += 1) {
+    await injectHands(page, [{ x: 0.1, y: 0.4 }]);
+  }
+  await page.waitForTimeout(240);
+  const right = await frame.boundingBox();
+
+  expect(left).not.toBeNull();
+  expect(right).not.toBeNull();
+  expect(right!.x).toBeGreaterThan(left!.x + 40);
+
+  for (const box of [left!, right!]) {
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  }
+});
+
+test('keeps the selected gift in focus when a hand points elsewhere', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await page.evaluate(() => window.__NOEL__?.selectGift('ember'));
+  await page.waitForTimeout(600);
+
+  for (let round = 0; round < 4; round += 1) {
+    await injectHands(page, [{ x: 0.5, y: 0.05 }]);
+  }
+  await page.waitForTimeout(240);
+
+  const after = await readHandCamera(page);
+  expect(after?.hands).toBe(1);
+  expect(after?.focusSource).toBe('selection');
+  expect(after?.framing.y).toBeLessThan(0.4);
+});
+
+test('clears the tracking frames when the hands leave', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  for (let round = 0; round < 3; round += 1) {
+    await injectHands(page, [{ x: 0.5, y: 0.4 }]);
+  }
+
+  const frame = page.locator('[data-hand-frame]').first();
+  await expect(frame).toBeVisible();
+
+  await page.evaluate(async () => {
+    window.__NOEL__?.injectHands([], 30000);
+    await new Promise<void>((resolve) => setTimeout(() => resolve(), 260));
+  });
+
+  await expect(frame).toBeHidden();
+  expect(await readHandCamera(page)).toMatchObject({ hands: 0, focusSource: 'tree' });
+});
+
+test('freezes the camera offsets under reduced motion but keeps the frame', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await page.evaluate(() => window.__NOEL__?.setMotion('reduce'));
+  await page.waitForTimeout(300);
+
+  for (let round = 0; round < 4; round += 1) {
+    await injectHands(page, [{ x: 0.85, y: 0.25 }]);
+  }
+  await page.waitForTimeout(400);
+
+  const after = await readHandCamera(page);
+  expect(after?.offsets.azimuth).toBeCloseTo(0, 6);
+  expect(after?.offsets.height).toBeCloseTo(0, 6);
+  expect(after?.offsets.shift).toBeCloseTo(0, 6);
+  expect(after?.dolly).toBeCloseTo(0, 6);
+
+  await expect(page.locator('[data-hand-frame]').first()).toBeVisible();
+});
