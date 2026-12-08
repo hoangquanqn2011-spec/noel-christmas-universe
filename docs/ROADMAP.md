@@ -56,30 +56,41 @@ not reload the page or leak resources; `verify`, browser tests and the
 transition benchmark are green. See [`P2-GATE.md`](P2-GATE.md). Audio cues are
 deferred to P4.
 
-## P3 — Two-hand gesture input (next)
+## P3 — Consent-gated camera and two-hand gestures (shipped in v4.0.0)
 
 **Theme:** agency without a camera tax.
 
 - MediaPipe hand landmarks running locally, loaded only after consent.
-- Two-hand gestures mapped to state, scale, rotation and burst controls.
+- Two-hand gestures mapped to pointer, scale, rotation and burst controls.
 - One-euro smoothing and conflict resolution; no jitter.
 - Pointer, keyboard and touch remain first-class fallbacks.
 - Visible camera indicator, stop control and permission recovery.
+- A repeatable tracker benchmark and a guided real-camera capture script that
+  records numbers only, never images.
 
-**Gate:** gesture latency and false-positive rate measured; camera denied path
-is fully usable; privacy page updated.
+**Gate:** the synthetic tracker benchmark is recorded; the camera-denied path is
+fully usable; the privacy page is updated. Real-webcam accuracy and end-to-end
+latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
 
-## P4 — Procedural audio and interaction
+## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0)
 
-**Theme:** the universe responds with sound, never noise.
+**Theme:** one scene, art-directed to the last needle.
 
-- Web Audio graph synthesized at runtime; no audio files.
-- Sound off by default, started by a user gesture, with a persistent mute.
-- Gesture and state changes mapped to timbre, filter and space.
-- Volume persisted; reduced-motion and muted paths verified.
+- A procedural fir, seven hand-placed gifts, a star, a moonlit snow field, a
+  treeline silhouette and shader snowfall, all generated at runtime.
+- A cinematic camera with orbital drift, pointer parallax, an intro dolly and a
+  depth-of-field focus pull that follows the selected target.
+- `RenderPass → BokehPass → UnrealBloomPass → grade → OutputPass`, with
+  emissive/additive layers excluded from the depth camera.
+- Eight accessible projected controls (seven gifts plus the star) with bilingual
+  messages, `1`–`7` / `0` shortcuts and axe checks.
+- `npm run benchmark:atelier`: frame-time percentiles per tier, draw calls,
+  triangles and the measured focus-pull settle time.
 
-**Gate:** no autoplay violations, no clipping, and the muted experience remains
-complete.
+**Gate:** `verify`, browser tests and the atelier benchmark are green; the
+evidence is recorded in [`P4-GATE.md`](P4-GATE.md); the particle stage, state
+rail, world rail and Journey overlay are no longer rendered. Audio remains
+unbuilt.
 
 ## P5 — Performance, accessibility and polish
 

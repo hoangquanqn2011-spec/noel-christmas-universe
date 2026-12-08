@@ -70,15 +70,15 @@ export const vi = {
   'settings.motionHint': 'Giảm chuyển động tắt hiệu ứng nền và chuyển cảnh.',
   'settings.quality': 'Chất lượng',
   'settings.qualityAuto': 'Tự động',
-  'settings.qualityHint': 'Tự động chọn tối đa ULTRA. CINEMATIC 2M chỉ bật thủ công.',
+  'settings.qualityHint': 'Tự động chọn tối đa ULTRA. CINEMATIC chỉ bật thủ công.',
   'settings.qualityUnsupported': 'Không hỗ trợ trên thiết bị này',
-  'settings.qualityOption': '{tier} · {count} hạt',
+  'settings.qualityOption': '{tier} · {count} chi tiết',
   'settings.qualityAutoOption': 'Tự động · {tier}',
-  'settings.qualityBudget': 'Ngân sách hiện tại: {count} hạt tối đa',
+  'settings.qualityBudget': 'Ngân sách hiện tại: tối đa {count} chi tiết',
   'settings.cinematicWarning':
-    'CINEMATIC 2M là ngân sách thử nghiệm. Chưa có số đo FPS trên phần cứng mục tiêu.',
+    'CINEMATIC là mức chi tiết nặng nhất và chỉ bật thủ công. Số đo hiện có trên một máy — xem docs/P4-GATE.md.',
   'settings.perf': 'Hiển thị hiệu năng',
-  'settings.perfHint': 'FPS, p95 frame time, số hạt và draw call.',
+  'settings.perfHint': 'FPS, p95 frame time, draw call và khoảng lấy nét.',
   'settings.privacyTitle': 'Quyền riêng tư',
   'settings.privacyBody':
     'Camera là tùy chọn và chỉ bật khi bạn bấm. Khung hình được xử lý trên thiết bị, không ghi và không tải lên. Cài đặt cùng thế giới đã chọn chỉ lưu trên máy.',
@@ -155,6 +155,75 @@ export const vi = {
   'toast.contextRestored': 'Đã khôi phục kết nối đồ họa.',
 
   'a11y.canvas': 'Không gian ánh sáng Giáng sinh tương tác',
+
+  'atelier.intro.eyebrow': 'NOËL · ĐÊM GIÁNG SINH',
+  'atelier.intro.title': 'Một cây thông,\nbảy món quà.',
+  'atelier.intro.subtitle':
+    'Một khoảng lặng được làm bằng ánh sáng. Chạm vào từng món quà để mở một lời nhắn dành riêng cho đêm nay.',
+  'atelier.intro.enter': 'Bước vào ánh sáng',
+  'atelier.intro.hint': 'Chuột, bàn phím hoặc chạm — không cần camera.',
+  'atelier.intro.privacy': 'Không ghi âm. Không ghi hình. Không tải lên.',
+  'atelier.intro.language': 'Ngôn ngữ',
+  'atelier.scene.eyebrow': 'ĐÊM GIÁNG SINH · 2026',
+  'atelier.scene.title': 'Một cây thông, bảy món quà',
+  'atelier.scene.subtitle': 'Chạm vào một món quà. Mỗi món giữ một lời nhắn.',
+  'atelier.targets.label': 'Bảy món quà và ngôi sao',
+  'atelier.target.gift': 'Mở món quà {index}: {name}',
+  'atelier.target.star': 'Chạm vào ngôi sao',
+  'atelier.hint': 'Chạm vào một món quà',
+  'atelier.card.label': 'Lời nhắn Giáng sinh',
+  'atelier.card.close': 'Đóng lời nhắn',
+  'atelier.card.hint': 'Chọn món quà khác hoặc nhấn 1–7.',
+  'atelier.card.starHint': 'Nhấn Esc để trở lại không gian.',
+  'atelier.card.signature': '— NOËL',
+  'atelier.qualityOption': '{tier} · {count} chi tiết',
+  'atelier.qualityHint':
+    'Cấp chi tiết điều khiển số kim, quả cầu, tuyết và hiệu ứng hậu kỳ. Tự động không bao giờ vượt ULTRA.',
+  'atelier.perf.focus': 'Lấy nét',
+  'atelier.settings.cameraHint':
+    'Tùy chọn. Camera chỉ bật khi bạn bấm, xử lý trên thiết bị và tắt ngay khi bạn dừng.',
+  'atelier.camera.preview': 'Xem trước camera',
+
+  'atelier.ember.name': 'Than hồng',
+  'atelier.ember.kicker': 'MÓN QUÀ 01 · LỬA ẤM',
+  'atelier.ember.title': 'Điều ấm áp nhất không nằm trong hộp quà.',
+  'atelier.ember.body':
+    'Nó nằm ở người vẫn ngồi lại sau khi mọi ngọn nến đã tắt. Nếu đêm nay bạn thấy lạnh, hãy nhớ rằng đã có người nghĩ về bạn trước cả khi bạn kịp mở món quà này.',
+  'atelier.pine.name': 'Rừng thông',
+  'atelier.pine.kicker': 'MÓN QUÀ 02 · MÙA SINH',
+  'atelier.pine.title': 'Một mùa sinh ra từ đất.',
+  'atelier.pine.body':
+    'Cây thông không vội. Nó lớn lên từng năm, qua những mùa đông không ai nhìn thấy. Có những điều đẹp nhất trong bạn cũng đang lớn lên như vậy — chậm, lặng, và chắc chắn.',
+  'atelier.ivory.name': 'Sứ ngà',
+  'atelier.ivory.kicker': 'MÓN QUÀ 03 · NGUYÊN VẸN',
+  'atelier.ivory.title': 'Những gì còn nguyên vẹn.',
+  'atelier.ivory.body':
+    'Giữa một năm nhiều tiếng ồn, bạn vẫn giữ được một phần rất trong. Đừng để nó phải lớn tiếng để được nhìn thấy.',
+  'atelier.midnight.name': 'Đêm thẳm',
+  'atelier.midnight.kicker': 'MÓN QUÀ 04 · TINH TÚ',
+  'atelier.midnight.title': 'Bầu trời phía trên bạn.',
+  'atelier.midnight.body':
+    'Khi mọi thứ im đi, hãy nhìn lên. Có những ngôi sao đã đi mất hàng nghìn năm ánh sáng chỉ để có mặt đúng đêm nay và trông như đang ở rất gần.',
+  'atelier.gilded.name': 'Kim tuyến',
+  'atelier.gilded.kicker': 'MÓN QUÀ 05 · TIẾT CHẾ',
+  'atelier.gilded.title': 'Ánh sáng không cần phô bày.',
+  'atelier.gilded.body':
+    'Một chút vàng, một chút bóng, và một khoảng lặng vừa đủ. Đôi khi sang trọng nhất là biết dừng lại trước khi mọi thứ trở nên quá nhiều.',
+  'atelier.plum.name': 'Mận chín',
+  'atelier.plum.kicker': 'MÓN QUÀ 06 · CHƯA NÓI',
+  'atelier.plum.title': 'Điều bạn chưa nói.',
+  'atelier.plum.body':
+    'Có một lời cảm ơn bạn vẫn giữ trong lòng cả năm nay. Đêm nay, hãy nói nó ra — với người đó, hoặc với chính mình.',
+  'atelier.frost.name': 'Sương giá',
+  'atelier.frost.kicker': 'MÓN QUÀ 07 · TĨNH LẶNG',
+  'atelier.frost.title': 'Sự tĩnh lặng sau tuyết.',
+  'atelier.frost.body':
+    'Tuyết phủ lên mọi thứ, kể cả những điều chưa kịp hoàn hảo. Sáng mai, thế giới sẽ lại sạch sẽ. Bạn cũng vậy.',
+  'atelier.star.name': 'Ngôi sao',
+  'atelier.star.kicker': 'MÓN QUÀ ★ · DẪN LỐI',
+  'atelier.star.title': 'Điều ước không cần đúng chỗ.',
+  'atelier.star.body':
+    'Chạm vào ngôi sao, nhắm mắt, và giữ điều ước ấy thêm một nhịp. Có những điều chỉ đến khi ta không còn cố kiểm soát ánh sáng của mình nữa.',
 } as const;
 
 export type TranslationKey = keyof typeof vi;

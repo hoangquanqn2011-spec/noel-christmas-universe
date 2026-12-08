@@ -71,15 +71,15 @@ export const en: Record<TranslationKey, string> = {
   'settings.motionHint': 'Reduced motion turns off ambient effects and transitions.',
   'settings.quality': 'Quality',
   'settings.qualityAuto': 'Auto',
-  'settings.qualityHint': 'Auto caps at ULTRA. CINEMATIC 2M is manual opt-in only.',
+  'settings.qualityHint': 'Auto caps at ULTRA. CINEMATIC is manual opt-in only.',
   'settings.qualityUnsupported': 'Not supported on this device',
-  'settings.qualityOption': '{tier} · {count} particles',
+  'settings.qualityOption': '{tier} · {count} details',
   'settings.qualityAutoOption': 'Auto · {tier}',
-  'settings.qualityBudget': 'Current budget: {count} particles max',
+  'settings.qualityBudget': 'Current budget: up to {count} details',
   'settings.cinematicWarning':
-    'CINEMATIC 2M is an experimental budget. No FPS measurement on target hardware yet.',
+    'CINEMATIC is the heaviest detail budget and stays manual. Measurements exist for one machine only — see docs/P4-GATE.md.',
   'settings.perf': 'Show performance',
-  'settings.perfHint': 'FPS, p95 frame time, particle count and draw calls.',
+  'settings.perfHint': 'FPS, p95 frame time, draw calls and focus distance.',
   'settings.privacyTitle': 'Privacy',
   'settings.privacyBody':
     'The camera is optional and starts only when you click. Frames are processed on this device, never recorded or uploaded. Your settings and chosen world stay on this machine.',
@@ -156,4 +156,73 @@ export const en: Record<TranslationKey, string> = {
   'toast.contextRestored': 'Graphics connection restored.',
 
   'a11y.canvas': 'Interactive Christmas light space',
+
+  'atelier.intro.eyebrow': 'NOËL · CHRISTMAS NIGHT',
+  'atelier.intro.title': 'One tree,\nseven gifts.',
+  'atelier.intro.subtitle':
+    'A quiet clearing made of light. Touch each gift to open a message written for tonight.',
+  'atelier.intro.enter': 'Step into the light',
+  'atelier.intro.hint': 'Mouse, keyboard or touch — no camera required.',
+  'atelier.intro.privacy': 'No recording. No webcam. No uploads.',
+  'atelier.intro.language': 'Language',
+  'atelier.scene.eyebrow': 'CHRISTMAS NIGHT · 2026',
+  'atelier.scene.title': 'One tree, seven gifts',
+  'atelier.scene.subtitle': 'Touch a gift. Each one holds a message.',
+  'atelier.targets.label': 'Seven gifts and the star',
+  'atelier.target.gift': 'Open gift {index}: {name}',
+  'atelier.target.star': 'Touch the star',
+  'atelier.hint': 'Touch a gift',
+  'atelier.card.label': 'Christmas message',
+  'atelier.card.close': 'Close message',
+  'atelier.card.hint': 'Choose another gift or press 1–7.',
+  'atelier.card.starHint': 'Press Esc to return to the clearing.',
+  'atelier.card.signature': '— NOËL',
+  'atelier.qualityOption': '{tier} · {count} details',
+  'atelier.qualityHint':
+    'Detail tier controls needles, baubles, snow and post effects. Auto never exceeds ULTRA.',
+  'atelier.perf.focus': 'Focus',
+  'atelier.settings.cameraHint':
+    'Optional. The camera starts only when you press, stays on-device and stops the moment you ask.',
+  'atelier.camera.preview': 'Camera preview',
+
+  'atelier.ember.name': 'Ember',
+  'atelier.ember.kicker': 'GIFT 01 · WARMTH',
+  'atelier.ember.title': 'The warmest thing is not inside the box.',
+  'atelier.ember.body':
+    'It is the person who stays after every candle has gone out. If tonight feels cold, remember that someone thought of you before you even opened this gift.',
+  'atelier.pine.name': 'Pine',
+  'atelier.pine.kicker': 'GIFT 02 · BEGINNINGS',
+  'atelier.pine.title': 'A season grown from the ground.',
+  'atelier.pine.body':
+    'The tree is in no hurry. It grows year by year, through winters nobody watches. The best things in you are growing the same way — slowly, quietly, certainly.',
+  'atelier.ivory.name': 'Ivory',
+  'atelier.ivory.kicker': 'GIFT 03 · WHOLE',
+  'atelier.ivory.title': 'What stays unbroken.',
+  'atelier.ivory.body':
+    'In a loud year, you kept something very clear. Never let it believe it has to shout to be seen.',
+  'atelier.midnight.name': 'Midnight',
+  'atelier.midnight.kicker': 'GIFT 04 · CONSTELLATIONS',
+  'atelier.midnight.title': 'The sky above you.',
+  'atelier.midnight.body':
+    'When everything goes quiet, look up. Some stars travelled thousands of light-years just to be here tonight and look so close.',
+  'atelier.gilded.name': 'Gilded',
+  'atelier.gilded.kicker': 'GIFT 05 · RESTRAINT',
+  'atelier.gilded.title': 'Light does not need to show off.',
+  'atelier.gilded.body':
+    'A little gold, a little shadow, and just enough silence. Sometimes the most luxurious thing is knowing when to stop.',
+  'atelier.plum.name': 'Plum',
+  'atelier.plum.kicker': 'GIFT 06 · UNSAID',
+  'atelier.plum.title': 'The thing you have not said.',
+  'atelier.plum.body':
+    'There is a thank-you you have kept all year. Say it tonight — to them, or to yourself.',
+  'atelier.frost.name': 'Frost',
+  'atelier.frost.kicker': 'GIFT 07 · STILLNESS',
+  'atelier.frost.title': 'The quiet after snow.',
+  'atelier.frost.body':
+    'Snow covers everything, including what was not quite finished. Tomorrow the world will be clean again. So will you.',
+  'atelier.star.name': 'Star',
+  'atelier.star.kicker': 'GIFT ★ · GUIDANCE',
+  'atelier.star.title': 'A wish does not need the right place.',
+  'atelier.star.body':
+    'Touch the star, close your eyes, and hold the wish for one more beat. Some things arrive only when we stop trying to control our own light.',
 };

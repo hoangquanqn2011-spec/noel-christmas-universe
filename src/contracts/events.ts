@@ -1,8 +1,8 @@
 import type { Capabilities, QualitySnapshot } from './capabilities';
 import type { CameraSnapshot } from './camera';
 import type { GestureSnapshot } from './gestures';
+import type { AtelierTargetId, GiftId } from './atelier';
 import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
-import type { ParticleEngineSnapshot } from './particles';
 import type { PerfSample } from './perf';
 import type { ToastMessage } from './settings';
 
@@ -18,11 +18,13 @@ export interface AppEventMap {
   'capabilities:detected': Capabilities;
   'context:lost': void;
   'context:restored': void;
-  'environment:changed': EnvironmentId;
+  'gift:selected': AtelierTargetId | null;
   'intro:dismissed': void;
   'locale:changed': Locale;
   'motion:changed': MotionPreference;
+  /** Legacy P1/P2 channels, kept for the archived particle and world modules. */
   'particle:state-changed': ParticleStateId;
+  'environment:changed': EnvironmentId;
   'perf:sample': PerfSample;
   'quality:changed': QualitySnapshot;
   'settings:open': boolean;
@@ -40,8 +42,8 @@ export interface DebugSnapshot {
   readonly perf: PerfSample | null;
   readonly introVisible: boolean;
   readonly capabilities: Capabilities;
-  readonly environment: EnvironmentSnapshot;
-  readonly particles: ParticleEngineSnapshot | null;
+  readonly selected: AtelierTargetId | null;
+  readonly hovered: GiftId | null;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
 }

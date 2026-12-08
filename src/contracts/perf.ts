@@ -1,4 +1,4 @@
-import type { ParticleStateId, QualityTier } from './ids';
+import type { QualityTier } from './ids';
 
 export interface PerfSample {
   readonly fps: number;
@@ -8,7 +8,7 @@ export interface PerfSample {
   readonly points: number;
   readonly triangles: number;
   readonly tier: QualityTier;
-  readonly particleState: ParticleStateId;
+  readonly focusDistance: number;
 }
 
 export interface FrameStats {

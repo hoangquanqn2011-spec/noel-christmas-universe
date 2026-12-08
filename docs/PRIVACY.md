@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-04 · Version: 0.3.0 (P2) with the P3 camera and gesture pipeline in review
+Effective: 2026-12-07 · Version: 4.0.0 (P4)
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -8,11 +8,11 @@ remains gated behind explicit consent.
 
 ## 1. What NOËL collects
 
-| Data                                                                              | Where                                 | Why                                        | Retention                       |
-| --------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------ | ------------------------------- |
-| Language, quality, motion, environment, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1` | Remember the user's choices on this device | Until the user clears site data |
-| Camera frames, only after the user enables gestures (P3)                          | In-memory video element               | Locate hands on this device                | Discarded when the stream stops |
-| Hand landmarks and derived features, only while tracking (P3)                     | In-memory objects                     | Drive the pointer and gesture state        | Discarded when tracking stops   |
+| Data                                                                                 | Where                                 | Why                                        | Retention                       |
+| ------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------ | ------------------------------- |
+| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1` | Remember the user's choices on this device | Until the user clears site data |
+| Camera frames, only after the user enables gestures (P3)                             | In-memory video element               | Locate hands on this device                | Discarded when the stream stops |
+| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                     | Drive the pointer and gesture state        | Discarded when tracking stops   |
 
 That is the complete list. No value is sent to a server. Camera frames are never
 recorded, stored, uploaded or turned into an image file; only derived hand
@@ -28,20 +28,26 @@ features exist in memory while the camera is active.
   their presence with three `HEAD` requests after the user asks for gestures.
 - No cookies, fingerprinting, telemetry, session replay, advertising or
   third-party runtime scripts. Fonts are bundled and the favicon is local.
-- No audio synthesis in P2/P3. The `sound` and `volume` fields are stored for
-  the P4 audio phase but are inert.
+- No audio synthesis yet. The `sound` and `volume` fields are stored for a future
+  audio phase but are inert.
 - No personal data is sent to the project owner or any processor.
 
 ## 3. Local processing
 
-The particle engine runs entirely on the GPU. Formation targets are generated
-in a local module worker (or on the main thread when the worker is unavailable)
-from a state id and a particle count. The worker receives no settings, no
-device identifiers and no user input, and it makes no network requests.
+The shipped Atelier scene runs entirely on the GPU and is generated at runtime.
+Tree geometry, gift boxes, ribbons, snow, sky, ground, distant pines and the
+canvas textures are built in memory from deterministic code; nothing is fetched.
+The legacy particle engine remains in the repository, and if it is ever
+constructed its formation targets are generated in a local module worker (or on
+the main thread when the worker is unavailable) from a state id and a particle
+count. The worker receives no settings, no device identifiers and no user input,
+and it makes no network requests.
 
-Environment presets are compiled locally from a bundled data table. Switching a
-world interpolates colours and shader weights in memory; it sends nothing and
-writes only the selected id to local settings.
+Environment presets are compiled locally from a bundled data table. The Atelier
+does not render them, but the selected id is still retained in settings for a
+revert. Switching a world in the legacy path interpolates colours and shader
+weights in memory; it sends nothing and writes only the selected id to local
+settings.
 
 Camera frames, when the user enables gestures, are consumed in memory by the
 local vision pipeline. The MediaPipe hand landmarker returns 21 points per
@@ -113,11 +119,11 @@ The camera stream is not started by the app until the user completes the two
 explicit actions above; the debug API reports the lifecycle state but cannot
 start it.
 
-## 7. Future audio phase (P4)
+## 7. Future audio phase
 
 Audio will be synthesized with the Web Audio API. No microphone capture is
 planned. Sound is off by default and starts only after a user gesture, with a
-visible mute control.
+visible mute control. No audio graph exists in v4.0.0.
 
 ## 8. Children and sensitive data
 

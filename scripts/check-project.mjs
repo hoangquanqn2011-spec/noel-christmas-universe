@@ -57,11 +57,13 @@ const REQUIRED_FILES = [
   'docs/P1-GATE.md',
   'docs/P2-GATE.md',
   'docs/P3-GATE.md',
+  'docs/P4-GATE.md',
   'docs/PRIVACY.md',
   'docs/ROADMAP.md',
   'docs/benchmarks/p1-particles.json',
   'docs/benchmarks/p2-environments.json',
   'docs/benchmarks/p3-gestures.json',
+  'docs/benchmarks/p4-atelier.json',
   'eslint.config.js',
   'index.html',
   'package-lock.json',
@@ -71,6 +73,7 @@ const REQUIRED_FILES = [
   'scripts/benchmark-particles.mjs',
   'scripts/benchmark-environments.mjs',
   'scripts/benchmark-gestures.mjs',
+  'scripts/benchmark-atelier.mjs',
   'scripts/measure-camera.mjs',
   'src/app/App.ts',
   'src/config/app.ts',
@@ -118,6 +121,7 @@ const REQUIRED_SCRIPTS = [
   'benchmark:particles',
   'benchmark:environments',
   'benchmark:gestures',
+  'benchmark:atelier',
   'measure:camera',
   'build',
   'check',
@@ -252,8 +256,9 @@ await check('particle contract', async () => {
   );
 });
 
-await check('environment contract', async () => {
+await check('environment and atelier scene contract', async () => {
   const ENVIRONMENTS = ['golden', 'frozen', 'classic', 'cyber'];
+  const GIFT_IDS = ['ember', 'pine', 'ivory', 'midnight', 'gilded', 'plum', 'frost'];
   const idsSource = await read('src/contracts/ids.ts');
   const idMatch = idsSource.match(/ENVIRONMENT_IDS\s*=\s*\[([\s\S]*?)\]\s*as const/);
   assert(idMatch, 'ENVIRONMENT_IDS was not found in src/contracts/ids.ts.');
@@ -296,35 +301,54 @@ await check('environment contract', async () => {
 
   const runtimeSource = await read('src/render/Runtime.ts');
   assert(
-    runtimeSource.includes('this.environment.update()'),
-    'Runtime must advance the environment mixer every frame.',
+    runtimeSource.includes('new AtelierScene'),
+    'Runtime must own the authored Atelier scene.',
   );
   assert(
-    runtimeSource.includes('setEnvironmentGrade'),
-    'Runtime must forward the particle grade to the engine.',
+    runtimeSource.includes('this.scene.update('),
+    'Runtime must advance the Atelier scene every frame.',
+  );
+
+  const sceneSource = await read('src/features/atelier/AtelierScene.ts');
+  assert(
+    sceneSource.includes('new BokehPass'),
+    'The Atelier scene must keep a depth-of-field focus pass.',
+  );
+  assert(
+    sceneSource.includes('new UnrealBloomPass'),
+    'The Atelier scene must keep its bloom pass.',
+  );
+  assert(
+    sceneSource.includes('Raycaster'),
+    'The Atelier scene must raycast the authored gift geometry.',
+  );
+  assert(
+    sceneSource.includes('onAnchors'),
+    'The Atelier scene must project accessible target anchors.',
+  );
+
+  const giftsSource = await read('src/features/atelier/gifts.ts');
+  assert(
+    GIFT_IDS.every((id) => new RegExp(`\\bid:\\s*'${id}'`).test(giftsSource)),
+    'Every gift id needs a hand-placed Atelier layout entry.',
   );
 
   const settingsSource = await read('src/config/settings.ts');
   assert(
     settingsSource.includes('environment: z.enum(ENVIRONMENT_IDS)'),
-    'The selected environment must be persisted in settings.',
+    'The legacy selected environment must stay persisted in settings.',
   );
 
   const eventsSource = await read('src/contracts/events.ts');
   assert(
-    eventsSource.includes("'environment:changed'"),
-    'The environment:changed event must remain in the app event map.',
+    eventsSource.includes("'gift:selected'"),
+    'The gift:selected event must stay in the app event map.',
   );
 
   const uiSource = await read('src/ui/UI.ts');
-  assert(
-    uiSource.includes("event.key.toLowerCase() === 'e'"),
-    'The E key must cycle environments.',
-  );
-  assert(
-    uiSource.includes('dataset.environment = preset.id'),
-    'The UI must expose the active environment on the document.',
-  );
+  assert(uiSource.includes("event.key >= '1' && event.key <= '7'"), 'Keys 1–7 must select gifts.');
+  assert(uiSource.includes("event.key === '0'"), 'Key 0 must select the star.');
+  assert(uiSource.includes('data-target'), 'The UI must expose projected gift targets.');
 });
 
 await check('benchmark evidence', async () => {
@@ -427,6 +451,57 @@ await check('gesture benchmark evidence', async () => {
   assert(
     Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
     `Gesture benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
+await check('atelier benchmark evidence', async () => {
+  const report = JSON.parse(await read('docs/benchmarks/p4-atelier.json'));
+
+  assert(report.schema === 1, 'Unexpected atelier benchmark schema version.');
+  assert(
+    report.environment?.capabilities?.webgl2 === true,
+    'The atelier benchmark must run on WebGL2.',
+  );
+  assert(report.environment?.viewport, 'The atelier benchmark must record the viewport.');
+  assert(report.environment?.browser, 'The atelier benchmark must record the browser version.');
+  assert(report.environment?.cpu, 'The atelier benchmark must record the CPU.');
+  assert(report.environment?.glRenderer, 'The atelier benchmark must record the GPU.');
+  assert(
+    report.results?.length >= 1,
+    'The atelier benchmark must measure at least one quality tier.',
+  );
+
+  for (const result of report.results) {
+    assert(
+      Number.isFinite(result.fps) && result.fps > 0,
+      `Invalid frame rate for tier ${result.requested}.`,
+    );
+    for (const key of ['medianMs', 'p95Ms', 'p99Ms']) {
+      assert(
+        Number.isFinite(result[key]) && result[key] > 0,
+        `Invalid ${key} for tier ${result.requested}.`,
+      );
+    }
+    assert(
+      result.p95Ms >= result.medianMs,
+      `The p95 frame time for ${result.requested} is below its median.`,
+    );
+    assert(result.frames >= 60, `Tier ${result.requested} recorded too few frames.`);
+    assert(result.drawCalls > 0, `Tier ${result.requested} recorded no draw calls.`);
+    assert(result.triangles > 0, `Tier ${result.requested} recorded no triangles.`);
+  }
+
+  assert(
+    Number.isFinite(report.focusPull?.elapsedMs) && report.focusPull.elapsedMs > 0,
+    'The atelier benchmark must record the focus-pull settle time.',
+  );
+  assert(
+    report.focusPull.fromFocus !== report.focusPull.toFocus,
+    'The focus pull did not change the depth-of-field focus distance.',
+  );
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `The atelier benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
   );
 });
 

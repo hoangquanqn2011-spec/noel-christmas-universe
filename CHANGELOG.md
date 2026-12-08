@@ -4,20 +4,28 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.0.0] — 2026-12-08
 
 ### Added
 
-- An optional Journey mode: pinch one of four world anchors, draw particles
-  toward the selected point, shape the gift, cross a 1.2 s camera-and-particle
-  warp, reveal a localized message through interaction and enter a four-second
-  Tree → Aurora → Firework finale.
-- A bilingual liquid-glass Journey overlay with keyboard-accessible world
-  selection, staggered typography, magnetic calls to action, reduced-motion
-  support, a blended four-world finale grade and dual-hand conductor emphasis.
-  The journey works without enabling the camera.
-- Journey state-machine tests and an axe-checked browser flow for the message
-  card, finale, locale switch and return to Sandbox.
+- The Atelier: one authored 3D Christmas clearing is now the default experience.
+  A procedural fir with layered branches, frosted needle tufts, glass baubles, a
+  spiral of fairy lights and an extruded star; seven hand-placed gifts with
+  satin ribbons, snow caps and contact shadows; a moonlit snow field, a treeline
+  silhouette and shader-driven snowfall. Everything is generated at runtime — no
+  external textures, models or network requests.
+- A cinematic camera: slow orbital drift, pointer parallax, an intro dolly and a
+  depth-of-field focus pull that follows the selected gift or the star.
+  Render pipeline: `RenderPass → BokehPass → UnrealBloomPass → grade → OutputPass`,
+  with emissive and additive layers excluded from the depth camera.
+- Eight accessible projected controls (seven gifts plus the star) that track the
+  3D anchors, with `1`–`7` / `0` shortcuts, `aria-pressed` state and bilingual
+  message cards. Selecting a gift lifts it, warms its ribbon and pulls focus.
+- Bilingual atelier copy in Vietnamese and English: gift names, kickers, titles,
+  bodies, signatures and the star message.
+- `npm run benchmark:atelier`: frame-time percentiles per quality tier, draw
+  calls, triangles, points and the measured focus-pull settle time, written to
+  `docs/benchmarks/p4-atelier.json`.
 - Consent-gated camera lifecycle: `CameraManager` with seven explicit states,
   error mapping, a 640×480/30 fps profile and a single retry without
   constraints.
@@ -49,8 +57,10 @@ All notable changes to NOËL are documented here. The format follows
 - `InputRouter`: pointer, keyboard and touch lock gestures for 800 ms;
   `pointermove` stays immediate; a hand takes over 350 ms after the pointer
   stops; gesture output fades back over 200 ms.
-- Particle response: `uBurst`, `uScale` and `uRotation` uniforms applied to the
-  pointer field and the target shape, including while the hand fades out.
+- Particle response in the archived modules: `uBurst`, `uScale` and `uRotation`
+  uniforms applied to the pointer field and the target shape, including while the
+  hand fades out. The Atelier maps the same routed gesture to camera drift and
+  light energy instead.
 - Tracking state in the camera indicator and Settings, with Vietnamese and
   English copy for loading, waiting, tracking and tracker failure.
 - `__NOEL__.gesture()`, `gestureControl()`, `routedGesture()` and
@@ -67,10 +77,20 @@ All notable changes to NOËL are documented here. The format follows
 
 ### Changed
 
-- The README is now a bilingual showcase: an original SVG banner, a clean
-  1440×900 stage capture, the four worlds, the seven formations, the input
-  model, a Mermaid pipeline diagram, the performance contract, privacy and the
-  P3 status. A 1280×640 social card lives in `docs/assets/social-preview.png`.
+- The hero experience is the Atelier clearing. The particle stage, state rail,
+  world rail and Journey overlay are no longer rendered; their modules, tests and
+  contracts remain in the repository but are unused by the shipped scene. No
+  Journey UI, particle formation or four-world finale ships in this release.
+- `Runtime` now owns a single `AtelierScene` (renderer, RAF loop, quality
+  rebuild, context loss/restore, anchor projection) instead of the particle
+  engine, backdrop and environment mixer.
+- Settings quality tiers now map to atelier detail budgets. `AUTO` still caps at
+  `ULTRA`; `CINEMATIC` stays manual opt-in with a visible warning.
+- The performance HUD reports focus distance instead of particle state.
+- The README is now a bilingual Atelier showcase: an original SVG banner, a
+  1440×900 stage capture, the seven gifts and the star, the focus and lighting
+  model, a Mermaid render pipeline, the measured performance table, privacy and
+  the P4 status. A 1280×640 social card lives in `docs/assets/social-preview.png`.
 - `Runtime` now samples one routed `GestureControl` per frame instead of
   listening to pointer events itself; the particle engine receives pointer,
   strength, burst, scale and rotation together.
@@ -81,8 +101,8 @@ All notable changes to NOËL are documented here. The format follows
 
 ### Planned
 
-- P3: real-webcam calibration and end-to-end latency evidence.
-- P4: procedural Web Audio, after the P3 gate closes.
+- P5: performance and accessibility polish on the Atelier scene.
+- P6: release hardening and handover.
 
 ## [0.3.0] — 2026-12-02
 

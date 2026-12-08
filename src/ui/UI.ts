@@ -1,129 +1,58 @@
 import type {
+  AtelierAnchor,
+  AtelierTargetId,
   CameraErrorCode,
   CameraSnapshot,
-  CameraStatus,
   Capabilities,
-  EnvironmentId,
   GestureSnapshot,
   Locale,
   MotionPreference,
-  ParticleStateId,
   PerfSample,
   QualityMode,
   QualitySnapshot,
   Settings,
 } from '@/contracts';
-import {
-  ENVIRONMENT_IDS,
-  MOTION_PREFERENCES,
-  PARTICLE_STATE_IDS,
-  QUALITY_TIERS,
-} from '@/contracts';
+import { ATELIER_TARGET_IDS, QUALITY_TIERS } from '@/contracts';
+import { availableTiers, QUALITY_LABELS } from '@/config/quality';
+import { getAtelierDetail } from '@/features/atelier/detail';
+import { getMessage } from '@/features/atelier/messages';
 import { APP_VERSION } from '@/config/app';
-import { ENVIRONMENT_PRESETS, nextEnvironmentId } from '@/config/environments';
-import {
-  isTierSupported,
-  QUALITY_LABELS,
-  QUALITY_TIERS as QUALITY_TIER_SPECS,
-  recommendTier,
-} from '@/config/quality';
-import {
-  formatNumber,
-  getLocaleActionLabel,
-  t,
-  translationKeys,
-  type TranslationKey,
-} from '@/i18n';
-import { arrowIcon, closeIcon, settingsIcon, starMark } from './icons';
+import { formatNumber, getLocaleActionLabel, t } from '@/i18n';
 
 export interface UIState {
   readonly locale: Locale;
   readonly settings: Settings;
   readonly quality: QualitySnapshot;
   readonly capabilities: Capabilities;
-  readonly resolvedMotion: 'reduce' | 'full';
-  readonly particleState: ParticleStateId;
-  readonly environment: EnvironmentId;
-  readonly journeyMode: boolean;
-  readonly journeyProgress: number;
+  readonly resolvedMotion: 'full' | 'reduce';
+  readonly selected: AtelierTargetId | null;
+  readonly hovered: AtelierTargetId | null;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
 }
 
 export interface UIActions {
-  onEnter(): void;
-  onLocaleChange(locale: Locale): void;
-  onMotionChange(motion: MotionPreference): void;
-  onParticleStateChange(state: ParticleStateId): void;
-  onEnvironmentChange(environment: EnvironmentId): void;
-  onJourneyModeToggle(): void;
-  onQualityChange(quality: QualityMode): void;
-  onPerfToggle(showPerf: boolean): void;
-  onSettingsOpen(): void;
-  onSettingsClose(): void;
-  onCameraToggle(): void;
-  onCameraCancel(): void;
-  onCameraStop(): void;
+  readonly onEnter: () => void;
+  readonly onLocaleChange: (locale: Locale) => void;
+  readonly onMotionChange: (motion: MotionPreference) => void;
+  readonly onQualityChange: (quality: QualityMode) => void;
+  readonly onPerfToggle: (showPerf: boolean) => void;
+  readonly onSettingsOpen: () => void;
+  readonly onSettingsClose: () => void;
+  readonly onCameraToggle: () => void;
+  readonly onCameraCancel: () => void;
+  readonly onCameraStop: () => void;
+  readonly onGiftSelect: (target: AtelierTargetId) => void;
+  readonly onMessageClose: () => void;
 }
 
-interface PerfFields {
-  readonly fps: HTMLElement;
-  readonly frame: HTMLElement;
-  readonly p95: HTMLElement;
-  readonly drawCalls: HTMLElement;
-  readonly particles: HTMLElement;
-  readonly state: HTMLElement;
-  readonly tier: HTMLElement;
-  readonly budget: HTMLElement;
-  readonly dpr: HTMLElement;
-  readonly environment: HTMLElement;
-}
+const MOTION_OPTIONS: readonly { id: MotionPreference; key: Parameters<typeof t>[1] }[] = [
+  { id: 'system', key: 'settings.motionSystem' },
+  { id: 'reduce', key: 'settings.motionReduce' },
+  { id: 'full', key: 'settings.motionFull' },
+];
 
-const STATE_TRANSLATION_KEYS: Record<ParticleStateId, TranslationKey> = {
-  tree: 'state.tree',
-  explosion: 'state.explosion',
-  galaxy: 'state.galaxy',
-  snowfall: 'state.snowfall',
-  aurora: 'state.aurora',
-  star: 'state.star',
-  gift: 'state.gift',
-};
-
-const STATE_TITLE_KEYS: Record<ParticleStateId, TranslationKey> = {
-  tree: 'state.title.tree',
-  explosion: 'state.title.explosion',
-  galaxy: 'state.title.galaxy',
-  snowfall: 'state.title.snowfall',
-  aurora: 'state.title.aurora',
-  star: 'state.title.star',
-  gift: 'state.title.gift',
-};
-
-const ENVIRONMENT_LABEL_KEYS: Record<EnvironmentId, TranslationKey> = {
-  golden: 'environment.golden',
-  frozen: 'environment.frozen',
-  classic: 'environment.classic',
-  cyber: 'environment.cyber',
-};
-
-const ENVIRONMENT_DESCRIPTION_KEYS: Record<EnvironmentId, TranslationKey> = {
-  golden: 'environment.description.golden',
-  frozen: 'environment.description.frozen',
-  classic: 'environment.description.classic',
-  cyber: 'environment.description.cyber',
-};
-
-const CAMERA_STATUS_KEYS: Record<CameraStatus, TranslationKey> = {
-  idle: 'camera.status.idle',
-  consent: 'camera.status.consent',
-  requesting: 'camera.status.requesting',
-  active: 'camera.status.active',
-  denied: 'camera.status.denied',
-  error: 'camera.status.error',
-  stopped: 'camera.status.stopped',
-};
-
-const CAMERA_ERROR_KEYS: Record<CameraErrorCode, TranslationKey> = {
+const CAMERA_ERROR_KEYS: Record<CameraErrorCode, Parameters<typeof t>[1]> = {
   unsupported: 'camera.error.unsupported',
   'insecure-context': 'camera.error.insecureContext',
   'assets-missing': 'camera.error.assetsMissing',
@@ -135,1115 +64,741 @@ const CAMERA_ERROR_KEYS: Record<CameraErrorCode, TranslationKey> = {
   unknown: 'camera.error.unknown',
 };
 
+const cameraErrorKey = (code: CameraErrorCode): Parameters<typeof t>[1] => CAMERA_ERROR_KEYS[code];
+
 const requireElement = <T extends Element>(root: ParentNode, selector: string): T => {
   const element = root.querySelector<T>(selector);
-  if (!element) throw new Error(`UI element not found: ${selector}`);
+  if (!element) throw new Error(`Missing UI element: ${selector}`);
   return element;
 };
 
-const isLocale = (value: string | undefined): value is Locale => value === 'vi' || value === 'en';
+const template = `
+  <a class="skip-link" href="#atelier-main" data-skip>Bỏ qua đến nội dung chính</a>
 
-const isMotion = (value: string | undefined): value is MotionPreference =>
-  value !== undefined && (MOTION_PREFERENCES as readonly string[]).includes(value);
+  <div class="atelier" data-atelier data-intro="true" data-card="closed">
+    <header class="topbar" data-topbar>
+      <a class="brand" href="./" aria-label="NOËL — về đầu trang">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-word">NOËL</span>
+      </a>
+      <div class="topbar-actions">
+        <button class="ghost-button" type="button" data-action="language" aria-label="Đổi ngôn ngữ"></button>
+        <button class="ghost-button" type="button" data-action="settings" aria-label="Cài đặt">
+          <span class="ghost-icon" aria-hidden="true"></span>
+          <span data-settings-label>Cài đặt</span>
+        </button>
+      </div>
+    </header>
 
-const isQualityMode = (value: string): value is QualityMode =>
-  value === 'auto' || (QUALITY_TIERS as readonly string[]).includes(value);
+    <main class="scene" id="atelier-main" data-ui="stage">
+      <div class="scene-caption">
+        <p class="scene-eyebrow" data-scene-eyebrow></p>
+        <h1 class="scene-title" data-scene-title></h1>
+        <p class="scene-subtitle" data-scene-subtitle></p>
+      </div>
 
-const isParticleState = (value: string | undefined): value is ParticleStateId =>
-  value !== undefined && (PARTICLE_STATE_IDS as readonly string[]).includes(value);
+      <div class="target-layer" data-target-layer role="group" aria-label="">
+        <p class="target-hint" data-hint></p>
+      </div>
 
-const isEnvironment = (value: string | undefined): value is EnvironmentId =>
-  value !== undefined && (ENVIRONMENT_IDS as readonly string[]).includes(value);
+      <aside class="message-card" data-message-card hidden aria-label="">
+        <button class="card-close" type="button" data-message-close aria-label="">
+          <span aria-hidden="true">×</span>
+        </button>
+        <p class="card-kicker" data-message-kicker></p>
+        <h2 class="card-title" data-message-title></h2>
+        <p class="card-body" data-message-body></p>
+        <p class="card-signature" data-message-signature></p>
+        <div class="card-rule" aria-hidden="true"></div>
+        <p class="card-hint" data-message-hint></p>
+      </aside>
+    </main>
 
-const isTranslationKey = (value: string | undefined): value is TranslationKey =>
-  value !== undefined && translationKeys.includes(value as TranslationKey);
+    <div class="perf" data-perf-panel hidden aria-label="Performance">
+      <div class="perf-head"><span data-perf-tier>—</span><span data-perf-dpr>—</span></div>
+      <dl>
+        <div><dt>FPS</dt><dd data-perf="fps">—</dd></div>
+        <div><dt>p95</dt><dd data-perf="p95">—</dd></div>
+        <div><dt>Draw</dt><dd data-perf="draws">—</dd></div>
+        <div><dt data-perf-focus-label>Focus</dt><dd data-perf="focus">—</dd></div>
+        <div><dt>Tri</dt><dd data-perf="triangles">—</dd></div>
+      </dl>
+    </div>
 
-const focusableSelector =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    <div class="toasts" data-toasts aria-live="polite" aria-atomic="false"></div>
 
+    <div class="intro" data-intro data-ui="intro">
+      <div class="intro-glow" aria-hidden="true"></div>
+      <div class="intro-inner">
+        <p class="intro-eyebrow" data-intro-eyebrow></p>
+        <p class="intro-title" data-intro-title></p>
+        <p class="intro-subtitle" data-intro-subtitle></p>
+        <div class="intro-actions">
+          <button class="primary-button" type="button" data-enter data-action="enter">
+            <span data-enter-label></span>
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="text-button" type="button" data-intro-language></button>
+        </div>
+        <div class="intro-notes">
+          <p data-intro-hint></p>
+          <p data-intro-privacy></p>
+        </div>
+      </div>
+      <p class="intro-signature" aria-hidden="true">NOËL · 2026</p>
+    </div>
+
+    <dialog class="sheet" data-settings data-ui="settings" aria-labelledby="settings-title">
+      <div class="sheet-panel">
+        <header class="sheet-head">
+          <p class="sheet-eyebrow">NOËL</p>
+          <h2 id="settings-title" data-settings-title></h2>
+          <button class="card-close" type="button" data-settings-close aria-label="">
+            <span aria-hidden="true">×</span>
+          </button>
+        </header>
+        <div class="sheet-body">
+          <fieldset class="field">
+            <legend data-settings-language></legend>
+            <div class="segmented" data-locale-group>
+              <button type="button" data-locale="vi">Tiếng Việt</button>
+              <button type="button" data-locale="en">English</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend data-settings-motion></legend>
+            <div class="segmented" data-motion-group></div>
+            <p class="field-hint" data-motion-hint></p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend id="settings-quality-title" data-settings-quality></legend>
+            <div class="select-wrap">
+              <select data-quality aria-labelledby="settings-quality-title"></select>
+            </div>
+            <p class="field-hint" data-quality-hint></p>
+            <p class="field-warning" data-quality-warning hidden></p>
+          </fieldset>
+
+          <label class="switch-row">
+            <span>
+              <span data-settings-perf></span>
+              <span class="field-hint" data-settings-perf-hint></span>
+            </span>
+            <input type="checkbox" data-perf-toggle />
+          </label>
+
+          <section class="camera-section" aria-labelledby="camera-title">
+            <h3 id="camera-title" data-camera-title></h3>
+            <p class="field-hint" data-camera-hint></p>
+            <p class="camera-status" data-camera-status></p>
+            <div class="camera-actions">
+              <button class="secondary-button" type="button" data-camera-toggle data-action="camera-toggle"></button>
+              <button class="text-button" type="button" data-camera-stop hidden></button>
+            </div>
+          </section>
+
+          <section class="privacy-section">
+            <h3 data-privacy-title></h3>
+            <p data-privacy-body></p>
+          </section>
+
+          <p class="version" data-version></p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="consent" data-consent data-ui="camera-consent" aria-labelledby="consent-title">
+      <div class="consent-panel">
+        <p class="sheet-eyebrow" data-consent-eyebrow></p>
+        <h2 id="consent-title" data-consent-title></h2>
+        <p class="consent-body" data-consent-body></p>
+        <ul class="consent-points">
+          <li data-consent-point-local></li>
+          <li data-consent-point-record></li>
+          <li data-consent-point-stop></li>
+        </ul>
+        <p class="field-warning" data-camera-error hidden></p>
+        <div class="consent-actions">
+          <button class="primary-button" type="button" data-consent-allow></button>
+          <button class="text-button" type="button" data-consent-cancel></button>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="camera-dock" data-camera-dock data-ui="camera-indicator" hidden>
+      <video class="camera-source" data-camera-source data-ui="camera-source" playsinline muted aria-label=""></video>
+      <div class="camera-dock-meta">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span data-camera-dock-label></span>
+        <button class="text-button" type="button" data-camera-dock-stop data-action="camera-stop"></button>
+      </div>
+    </div>
+
+    <div class="fallback" data-fallback hidden>
+      <div class="fallback-panel">
+        <p class="sheet-eyebrow">NOËL</p>
+        <h2 data-fallback-title></h2>
+        <p data-fallback-body></p>
+        <button class="primary-button" type="button" data-fallback-settings></button>
+      </div>
+    </div>
+  </div>
+`;
+
+/**
+ * The visible Atelier shell: intro, accessible gift targets, message cards,
+ * settings, the optional consent-gated camera and the performance read-out.
+ */
 export class UI {
   private readonly root: HTMLElement;
   private readonly actions: UIActions;
-  private readonly shell: HTMLElement;
-  private readonly topbar: HTMLElement;
-  private readonly topbarLanguage: HTMLButtonElement;
-  private readonly topbarLanguageText: HTMLElement;
-  private readonly settingsButton: HTMLButtonElement;
-  private readonly stage: HTMLElement;
-  private readonly stagePhase: HTMLElement;
-  private readonly stageTitle: HTMLElement;
-  private readonly stageSubtitle: HTMLElement;
-  private readonly stateRail: HTMLElement;
-  private readonly stateGroup: HTMLElement;
-  private readonly stateButtons: HTMLButtonElement[];
-  private readonly environmentRail: HTMLElement;
-  private readonly environmentGroup: HTMLElement;
-  private readonly environmentButtons: HTMLButtonElement[];
-  private readonly journeyModeButton: HTMLButtonElement;
-  private readonly journeyProgressLabel: HTMLElement;
-  private readonly statusText: HTMLElement;
-  private readonly statusDot: HTMLElement;
+  private readonly container: HTMLElement;
+  private readonly targetLayer: HTMLElement;
+  private readonly targetButtons = new Map<AtelierTargetId, HTMLButtonElement>();
+  private readonly messageCard: HTMLElement;
+  private readonly messageKicker: HTMLElement;
+  private readonly messageTitle: HTMLElement;
+  private readonly messageBody: HTMLElement;
+  private readonly messageHint: HTMLElement;
   private readonly intro: HTMLElement;
-  private readonly introLanguageGroup: HTMLElement;
-  private readonly enterButton: HTMLButtonElement;
-  private readonly localeButtons: HTMLButtonElement[];
-  private readonly motionButtons: HTMLButtonElement[];
   private readonly settingsDialog: HTMLDialogElement;
-  private readonly settingsClose: HTMLButtonElement;
-  private readonly settingsLanguageGroup: HTMLElement;
-  private readonly settingsMotionGroup: HTMLElement;
-  private readonly qualitySelect: HTMLSelectElement;
-  private readonly qualityBudget: HTMLElement;
-  private readonly cinematicWarning: HTMLElement;
-  private readonly tierBadge: HTMLElement;
-  private readonly perfToggle: HTMLInputElement;
-  private readonly perfHud: HTMLElement;
-  private readonly perfFields: PerfFields;
-  private readonly versionLabel: HTMLElement;
-  private readonly toastElement: HTMLElement;
+  private readonly consentDialog: HTMLDialogElement;
+  private readonly cameraDock: HTMLElement;
+  private readonly cameraSourceElement: HTMLVideoElement;
+  private readonly perfPanel: HTMLElement;
+  private readonly toastLayer: HTMLElement;
   private readonly fallback: HTMLElement;
-  private readonly fallbackTitle: HTMLElement;
-  private readonly fallbackSettings: HTMLButtonElement;
-  private readonly cameraState: HTMLElement;
+  private readonly qualitySelect: HTMLSelectElement;
+  private readonly qualityWarning: HTMLElement;
+  private readonly perfToggle: HTMLInputElement;
   private readonly cameraToggle: HTMLButtonElement;
-  private readonly stageCameraToggle: HTMLButtonElement;
-  private readonly cameraDialog: HTMLDialogElement;
-  private readonly cameraDialogError: HTMLElement;
-  private readonly cameraAllow: HTMLButtonElement;
-  private readonly cameraCancelButtons: HTMLButtonElement[];
-  private readonly cameraIndicator: HTMLElement;
-  private readonly cameraTracking: HTMLElement;
-  private readonly cameraStopButton: HTMLButtonElement;
-  private readonly cameraVideoElement: HTMLVideoElement;
-  private readonly themeColorMeta: HTMLMetaElement | null;
-
+  private readonly cameraStop: HTMLButtonElement;
+  private readonly motionGroup: HTMLElement;
+  private readonly localeButtons: HTMLButtonElement[];
   private state: UIState;
-  private introVisible = false;
-  private introLeaving = false;
-  private introTimer: number | null = null;
-  private introFocusTimer: number | null = null;
-  private toastTimer: number | null = null;
-  private lastSettingsTrigger: HTMLElement | null = null;
-  private lastCameraStatus: CameraStatus;
+  private introVisible = true;
+  private messageTarget: AtelierTargetId | null = null;
+  private toastId = 0;
+  private disposed = false;
 
   constructor(root: HTMLElement, state: UIState, actions: UIActions) {
     this.root = root;
-    this.state = state;
     this.actions = actions;
-    this.lastCameraStatus = state.camera.status;
+    this.state = state;
 
-    this.root.innerHTML = `
-      <div class="app-shell">
-        <header class="topbar" data-ui="topbar" hidden>
-          <a class="skip-link" href="#main-stage" data-i18n="topbar.skip"></a>
-          <div class="brand-lockup">
-            <span class="brand-mark">${starMark}</span>
-            <span class="brand-name">NOËL</span>
-            <span class="brand-tagline" data-i18n="brand.tagline"></span>
-          </div>
-          <div class="topbar-actions">
-            <button class="pill-button" type="button" data-action="language" aria-label="">
-              <span data-locale-action>EN</span>
-            </button>
-            <button class="icon-button" type="button" data-action="settings" data-i18n-aria-label="topbar.settings" aria-label="">
-              ${settingsIcon}
-            </button>
-          </div>
-        </header>
+    root.innerHTML = template;
+    this.container = requireElement<HTMLElement>(root, '[data-atelier]');
+    this.targetLayer = requireElement<HTMLElement>(root, '[data-target-layer]');
+    this.messageCard = requireElement<HTMLElement>(root, '[data-message-card]');
+    this.messageKicker = requireElement<HTMLElement>(root, '[data-message-kicker]');
+    this.messageTitle = requireElement<HTMLElement>(root, '[data-message-title]');
+    this.messageBody = requireElement<HTMLElement>(root, '[data-message-body]');
+    this.messageHint = requireElement<HTMLElement>(root, '[data-message-hint]');
+    this.intro = requireElement<HTMLElement>(root, '.intro');
+    this.settingsDialog = requireElement<HTMLDialogElement>(root, '[data-settings]');
+    this.consentDialog = requireElement<HTMLDialogElement>(root, '[data-consent]');
+    this.cameraDock = requireElement<HTMLElement>(root, '[data-camera-dock]');
+    this.cameraSourceElement = requireElement<HTMLVideoElement>(root, '[data-camera-source]');
+    this.perfPanel = requireElement<HTMLElement>(root, '[data-perf-panel]');
+    this.toastLayer = requireElement<HTMLElement>(root, '[data-toasts]');
+    this.fallback = requireElement<HTMLElement>(root, '[data-fallback]');
+    this.qualitySelect = requireElement<HTMLSelectElement>(root, '[data-quality]');
+    this.qualityWarning = requireElement<HTMLElement>(root, '[data-quality-warning]');
+    this.perfToggle = requireElement<HTMLInputElement>(root, '[data-perf-toggle]');
+    this.cameraToggle = requireElement<HTMLButtonElement>(root, '[data-camera-toggle]');
+    this.cameraStop = requireElement<HTMLButtonElement>(root, '[data-camera-stop]');
+    this.motionGroup = requireElement<HTMLElement>(root, '[data-motion-group]');
+    this.localeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-locale]'));
 
-        <main class="stage" id="main-stage" data-ui="stage" hidden>
-          <div class="stage-caption">
-            <p class="stage-phase" data-stage-phase></p>
-            <h1 class="stage-title" data-state-title tabindex="-1"></h1>
-            <p class="stage-subtitle" data-stage-subtitle></p>
-            <p class="stage-hint" data-i18n="stage.pointerHint"></p>
-          </div>
-
-          <nav class="environment-rail" data-ui="environment-rail" aria-label="">
-            <div class="environment-group" data-environment-group role="group" aria-label="">
-              ${ENVIRONMENT_IDS.map(
-                (environment) => `
-                <button class="environment-button" type="button" data-world="${environment}" aria-pressed="false">
-                  <span class="environment-swatch" style="--swatch: ${ENVIRONMENT_PRESETS[environment].ui.accent}" aria-hidden="true"></span>
-                  <span class="environment-name" data-i18n="environment.${environment}"></span>
-                </button>
-              `,
-              ).join('')}
-            </div>
-            <p class="environment-hint" data-i18n="environment.hint"></p>
-          </nav>
-
-          <nav class="state-rail" data-ui="state-rail" aria-label="">
-            <div class="state-rail-track" data-state-group role="group" aria-label="">
-              ${PARTICLE_STATE_IDS.map(
-                (state, index) => `
-                <button class="state-button" type="button" data-state="${state}" aria-pressed="false">
-                  <span class="state-index" aria-hidden="true">${index + 1}</span>
-                  <span class="state-name" data-i18n="state.${state}"></span>
-                </button>
-              `,
-              ).join('')}
-            </div>
-            <p class="state-hint" data-i18n="state.hint"></p>
-          </nav>
-
-          <footer class="stage-footer">
-            <div class="status-pill">
-              <span class="status-dot" data-status-dot aria-hidden="true"></span>
-              <span data-status-text></span>
-            </div>
-            <div class="stage-meta">
-              <span class="journey-progress-label" data-stage-journey-progress hidden></span>
-              <button class="journey-mode-button" type="button" data-action="journey-mode" aria-pressed="false"></button>
-              <button class="stage-camera-button" type="button" data-action="stage-camera-toggle" aria-pressed="false"></button>
-            </div>
-          </footer>
-        </main>
-
-        <section class="intro" data-ui="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
-          <div class="intro-halo" aria-hidden="true"></div>
-          <div class="intro-content">
-            <header class="intro-header">
-              <p class="intro-eyebrow" data-i18n="intro.eyebrow"></p>
-              <div class="locale-switch" data-intro-language role="group">
-                <button type="button" data-locale="vi" data-i18n-aria-label="settings.languageVi" aria-label="">VI</button>
-                <button type="button" data-locale="en" data-i18n-aria-label="settings.languageEn" aria-label="">EN</button>
-              </div>
-            </header>
-
-            <div class="intro-main">
-              <p class="intro-kicker" data-i18n="intro.phase"></p>
-              <h1 class="intro-title" id="intro-title" data-i18n="intro.title"></h1>
-              <p class="intro-subtitle" data-i18n="intro.subtitle"></p>
-              <div class="intro-actions">
-                <button class="primary-button" type="button" data-action="enter">
-                  <span data-i18n="intro.enter"></span>
-                  <span class="button-icon">${arrowIcon}</span>
-                </button>
-              </div>
-              <p class="intro-hint" data-i18n="intro.hint"></p>
-            </div>
-
-            <footer class="intro-footer">
-              <p class="intro-privacy">
-                <span class="privacy-dot" aria-hidden="true"></span>
-                <span data-i18n="intro.privacy"></span>
-              </p>
-              <p class="intro-version">P2 · v${APP_VERSION}</p>
-            </footer>
-          </div>
-        </section>
-
-        <dialog class="settings-dialog" data-ui="settings" aria-labelledby="settings-title">
-          <div class="settings-panel">
-            <header class="settings-header">
-              <div>
-                <p class="settings-eyebrow">NOËL</p>
-                <h2 id="settings-title" data-i18n="settings.title"></h2>
-              </div>
-              <button class="icon-button" type="button" data-action="close-settings" data-i18n-aria-label="settings.close" aria-label="">
-                ${closeIcon}
-              </button>
-            </header>
-
-            <div class="settings-body">
-              <section class="setting-group">
-                <h3 data-i18n="settings.language"></h3>
-                <div class="segmented" data-group="language" role="group" aria-label="">
-                  <button type="button" data-locale="vi" data-i18n="settings.languageVi"></button>
-                  <button type="button" data-locale="en" data-i18n="settings.languageEn"></button>
-                </div>
-              </section>
-
-              <section class="setting-group">
-                <h3 data-i18n="settings.motion"></h3>
-                <div class="segmented" data-group="motion" role="group" aria-label="">
-                  <button type="button" data-motion="system" data-i18n="settings.motionSystem"></button>
-                  <button type="button" data-motion="reduce" data-i18n="settings.motionReduce"></button>
-                  <button type="button" data-motion="full" data-i18n="settings.motionFull"></button>
-                </div>
-                <p class="setting-hint" data-i18n="settings.motionHint"></p>
-              </section>
-
-              <section class="setting-group">
-                <div class="setting-label-row">
-                  <h3 data-i18n="settings.quality"></h3>
-                  <span class="tier-badge" data-tier-badge></span>
-                </div>
-                <select class="select-control" data-control="quality" aria-label=""></select>
-                <p class="setting-hint" data-i18n="settings.qualityHint"></p>
-                <p class="setting-budget" data-quality-budget></p>
-                <p class="setting-warning" data-cinematic-warning data-i18n="settings.cinematicWarning" hidden></p>
-              </section>
-
-              <section class="setting-group setting-row">
-                <div>
-                  <h3 data-i18n="settings.perf"></h3>
-                  <p class="setting-hint" id="perf-hint" data-i18n="settings.perfHint"></p>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" data-control="perf" aria-describedby="perf-hint" />
-                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-                </label>
-              </section>
-
-              <section class="setting-group camera-setting">
-                <div class="setting-label-row">
-                  <h3 data-i18n="camera.title"></h3>
-                  <span class="camera-state" data-camera-state></span>
-                </div>
-                <p class="setting-hint" data-i18n="camera.hint"></p>
-                <button class="secondary-button" type="button" data-action="camera-toggle" data-i18n="camera.enable"></button>
-              </section>
-
-              <section class="privacy-card">
-                <h3 data-i18n="settings.privacyTitle"></h3>
-                <p data-i18n="settings.privacyBody"></p>
-              </section>
-            </div>
-
-            <footer class="settings-footer">
-              <span data-version></span>
-              <span class="settings-phase">P2 · v${APP_VERSION}</span>
-            </footer>
-          </div>
-        </dialog>
-
-        <dialog class="settings-dialog camera-dialog" data-ui="camera-consent" aria-labelledby="camera-consent-title">
-          <div class="settings-panel">
-            <header class="settings-header">
-              <div>
-                <p class="settings-eyebrow" data-i18n="camera.eyebrow"></p>
-                <h2 id="camera-consent-title" data-i18n="camera.consentTitle"></h2>
-              </div>
-              <button class="icon-button" type="button" data-action="camera-cancel" data-i18n-aria-label="camera.close" aria-label="">
-                ${closeIcon}
-              </button>
-            </header>
-
-            <div class="settings-body">
-              <p class="camera-lede" data-i18n="camera.consentBody"></p>
-              <ul class="camera-points">
-                <li data-i18n="camera.pointLocal"></li>
-                <li data-i18n="camera.pointNoRecord"></li>
-                <li data-i18n="camera.pointStop"></li>
-              </ul>
-              <p class="camera-error" data-camera-error role="alert" hidden></p>
-            </div>
-
-            <footer class="settings-footer camera-actions">
-              <button class="secondary-button" type="button" data-action="camera-cancel" data-i18n="camera.cancel"></button>
-              <button class="primary-button camera-allow" type="button" data-action="camera-allow" data-i18n="camera.allow"></button>
-            </footer>
-          </div>
-        </dialog>
-
-        <aside class="perf-hud" data-ui="perf" hidden aria-hidden="true">
-          <p class="perf-title" data-i18n="perf.title"></p>
-          <dl class="perf-grid">
-            <div><dt data-i18n="perf.fps"></dt><dd data-perf="fps">—</dd></div>
-            <div><dt data-i18n="perf.frame"></dt><dd data-perf="frame">—</dd></div>
-            <div><dt data-i18n="perf.p95"></dt><dd data-perf="p95">—</dd></div>
-            <div><dt data-i18n="perf.drawCalls"></dt><dd data-perf="drawCalls">—</dd></div>
-            <div><dt data-i18n="perf.particles"></dt><dd data-perf="particles">—</dd></div>
-            <div><dt data-i18n="perf.state"></dt><dd data-perf="state">—</dd></div>
-            <div><dt data-i18n="perf.environment"></dt><dd data-perf="environment">—</dd></div>
-            <div><dt data-i18n="perf.tier"></dt><dd data-perf="tier">—</dd></div>
-            <div><dt data-i18n="perf.budget"></dt><dd data-perf="budget">—</dd></div>
-            <div><dt data-i18n="perf.dpr"></dt><dd data-perf="dpr">—</dd></div>
-          </dl>
-        </aside>
-
-        <div class="camera-indicator" data-ui="camera-indicator" role="status" hidden>
-          <span class="camera-dot" aria-hidden="true"></span>
-          <span class="camera-copy">
-            <span data-i18n="camera.active"></span>
-            <span class="camera-tracking" data-camera-tracking hidden></span>
-          </span>
-          <button class="camera-stop" type="button" data-action="camera-stop" data-i18n="camera.stop"></button>
-        </div>
-
-        <div class="toast" data-ui="toast" role="status" aria-live="polite" hidden></div>
-
-        <section class="fallback" data-ui="fallback" hidden aria-labelledby="fallback-title">
-          <div class="fallback-card">
-            <span class="fallback-mark">${starMark}</span>
-            <p class="fallback-eyebrow">NOËL</p>
-            <h1 id="fallback-title" data-i18n="fallback.title" tabindex="-1"></h1>
-            <p data-i18n="fallback.body"></p>
-            <button class="primary-button" type="button" data-action="fallback-settings" data-i18n="fallback.settings"></button>
-          </div>
-        </section>
-
-        <video class="camera-source" data-ui="camera-source" playsinline muted aria-hidden="true"></video>
-      </div>
-    `;
-
-    this.shell = requireElement<HTMLElement>(this.root, '.app-shell');
-    this.topbar = requireElement<HTMLElement>(this.root, '[data-ui="topbar"]');
-    this.topbarLanguage = requireElement<HTMLButtonElement>(this.root, '[data-action="language"]');
-    this.topbarLanguageText = requireElement<HTMLElement>(
-      this.topbarLanguage,
-      '[data-locale-action]',
-    );
-    this.settingsButton = requireElement<HTMLButtonElement>(this.root, '[data-action="settings"]');
-    this.stage = requireElement<HTMLElement>(this.root, '[data-ui="stage"]');
-    this.stagePhase = requireElement<HTMLElement>(this.stage, '[data-stage-phase]');
-    this.stageTitle = requireElement<HTMLElement>(this.stage, '[data-state-title]');
-    this.stageSubtitle = requireElement<HTMLElement>(this.stage, '[data-stage-subtitle]');
-    this.stateRail = requireElement<HTMLElement>(this.root, '[data-ui="state-rail"]');
-    this.stateGroup = requireElement<HTMLElement>(this.root, '[data-state-group]');
-    this.stateButtons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('[data-state]'));
-    this.environmentRail = requireElement<HTMLElement>(this.root, '[data-ui="environment-rail"]');
-    this.environmentGroup = requireElement<HTMLElement>(this.root, '[data-environment-group]');
-    this.environmentButtons = Array.from(
-      this.root.querySelectorAll<HTMLButtonElement>('[data-world]'),
-    );
-    this.journeyModeButton = requireElement<HTMLButtonElement>(
-      this.root,
-      '[data-action="journey-mode"]',
-    );
-    this.journeyProgressLabel = requireElement<HTMLElement>(
-      this.root,
-      '[data-stage-journey-progress]',
-    );
-    this.statusText = requireElement<HTMLElement>(this.root, '[data-status-text]');
-    this.statusDot = requireElement<HTMLElement>(this.root, '[data-status-dot]');
-    this.intro = requireElement<HTMLElement>(this.root, '[data-ui="intro"]');
-    this.introLanguageGroup = requireElement<HTMLElement>(this.intro, '[data-intro-language]');
-    this.enterButton = requireElement<HTMLButtonElement>(this.root, '[data-action="enter"]');
-    this.localeButtons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('[data-locale]'));
-    this.motionButtons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('[data-motion]'));
-    this.settingsDialog = requireElement<HTMLDialogElement>(this.root, '[data-ui="settings"]');
-    this.settingsClose = requireElement<HTMLButtonElement>(
-      this.settingsDialog,
-      '[data-action="close-settings"]',
-    );
-    this.settingsLanguageGroup = requireElement<HTMLElement>(
-      this.settingsDialog,
-      '[data-group="language"]',
-    );
-    this.settingsMotionGroup = requireElement<HTMLElement>(
-      this.settingsDialog,
-      '[data-group="motion"]',
-    );
-    this.qualitySelect = requireElement<HTMLSelectElement>(
-      this.settingsDialog,
-      '[data-control="quality"]',
-    );
-    this.qualityBudget = requireElement<HTMLElement>(this.settingsDialog, '[data-quality-budget]');
-    this.cinematicWarning = requireElement<HTMLElement>(
-      this.settingsDialog,
-      '[data-cinematic-warning]',
-    );
-    this.tierBadge = requireElement<HTMLElement>(this.settingsDialog, '[data-tier-badge]');
-    this.perfToggle = requireElement<HTMLInputElement>(
-      this.settingsDialog,
-      '[data-control="perf"]',
-    );
-    this.perfHud = requireElement<HTMLElement>(this.root, '[data-ui="perf"]');
-    this.perfFields = {
-      fps: requireElement<HTMLElement>(this.perfHud, '[data-perf="fps"]'),
-      frame: requireElement<HTMLElement>(this.perfHud, '[data-perf="frame"]'),
-      p95: requireElement<HTMLElement>(this.perfHud, '[data-perf="p95"]'),
-      drawCalls: requireElement<HTMLElement>(this.perfHud, '[data-perf="drawCalls"]'),
-      particles: requireElement<HTMLElement>(this.perfHud, '[data-perf="particles"]'),
-      state: requireElement<HTMLElement>(this.perfHud, '[data-perf="state"]'),
-      tier: requireElement<HTMLElement>(this.perfHud, '[data-perf="tier"]'),
-      budget: requireElement<HTMLElement>(this.perfHud, '[data-perf="budget"]'),
-      dpr: requireElement<HTMLElement>(this.perfHud, '[data-perf="dpr"]'),
-      environment: requireElement<HTMLElement>(this.perfHud, '[data-perf="environment"]'),
-    };
-    this.versionLabel = requireElement<HTMLElement>(this.settingsDialog, '[data-version]');
-    this.toastElement = requireElement<HTMLElement>(this.root, '[data-ui="toast"]');
-    this.fallback = requireElement<HTMLElement>(this.root, '[data-ui="fallback"]');
-    this.fallbackTitle = requireElement<HTMLElement>(this.fallback, '#fallback-title');
-    this.fallbackSettings = requireElement<HTMLButtonElement>(
-      this.fallback,
-      '[data-action="fallback-settings"]',
-    );
-    this.cameraState = requireElement<HTMLElement>(this.root, '[data-camera-state]');
-    this.cameraToggle = requireElement<HTMLButtonElement>(
-      this.root,
-      '[data-action="camera-toggle"]',
-    );
-    this.stageCameraToggle = requireElement<HTMLButtonElement>(
-      this.root,
-      '[data-action="stage-camera-toggle"]',
-    );
-    this.cameraDialog = requireElement<HTMLDialogElement>(this.root, '[data-ui="camera-consent"]');
-    this.cameraDialogError = requireElement<HTMLElement>(this.cameraDialog, '[data-camera-error]');
-    this.cameraAllow = requireElement<HTMLButtonElement>(
-      this.cameraDialog,
-      '[data-action="camera-allow"]',
-    );
-    this.cameraCancelButtons = Array.from(
-      this.cameraDialog.querySelectorAll<HTMLButtonElement>('[data-action="camera-cancel"]'),
-    );
-    this.cameraIndicator = requireElement<HTMLElement>(this.root, '[data-ui="camera-indicator"]');
-    this.cameraTracking = requireElement<HTMLElement>(this.root, '[data-camera-tracking]');
-    this.cameraStopButton = requireElement<HTMLButtonElement>(
-      this.root,
-      '[data-action="camera-stop"]',
-    );
-    this.cameraVideoElement = requireElement<HTMLVideoElement>(
-      this.root,
-      '[data-ui="camera-source"]',
-    );
-    this.themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-
-    this.bindEvents();
-    this.bindMagneticMotion(this.journeyModeButton);
-    this.applyTranslations();
-    this.renderQualityOptions();
-    this.syncControls();
-    this.syncState();
-    this.syncEnvironment();
-    this.syncJourneyMode();
-    this.syncCamera();
-    this.setPerfVisible(this.state.settings.showPerf);
-    this.showIntro();
-  }
-
-  update(next: UIState): void {
-    const localeChanged = next.locale !== this.state.locale;
-    this.state = next;
-
-    if (localeChanged) {
-      this.applyTranslations();
-    }
-
-    this.renderQualityOptions();
-    this.syncControls();
-    this.syncState();
-    this.syncEnvironment();
-    this.syncJourneyMode();
-    this.syncCamera();
-    this.setPerfVisible(next.settings.showPerf);
-  }
-
-  showIntro(): void {
-    this.clearIntroTimer();
-    this.introVisible = true;
-    this.introLeaving = false;
-    this.intro.hidden = false;
-    this.intro.classList.remove('is-leaving');
-    this.stage.hidden = true;
-    this.stage.inert = true;
-    this.topbar.hidden = true;
-    this.topbar.inert = true;
-    this.fallback.hidden = true;
-
-    requestAnimationFrame(() => {
-      if (this.introVisible) this.intro.classList.add('is-visible');
-    });
-
-    this.introFocusTimer = window.setTimeout(() => {
-      this.introFocusTimer = null;
-      if (this.introVisible) this.enterButton.focus({ preventScroll: true });
-    }, 80);
-  }
-
-  hideIntro(): void {
-    if (!this.introVisible || this.introLeaving) return;
-
-    this.introLeaving = true;
-    this.introVisible = false;
-    this.clearIntroFocusTimer();
-    this.intro.classList.remove('is-visible');
-    this.intro.classList.add('is-leaving');
-
-    const delay = this.state.resolvedMotion === 'reduce' ? 0 : 680;
-    this.introTimer = window.setTimeout(() => {
-      this.introTimer = null;
-      this.intro.hidden = true;
-      this.intro.classList.remove('is-leaving');
-      this.introLeaving = false;
-
-      if (!this.fallback.hidden) return;
-
-      this.stage.hidden = false;
-      this.topbar.hidden = false;
-      this.stage.inert = false;
-      this.topbar.inert = false;
-      this.topbar.classList.add('is-visible');
-      this.setPerfVisible(this.state.settings.showPerf);
-
-      requestAnimationFrame(() => {
-        this.stage.classList.add('is-visible');
-        this.stageTitle.focus({ preventScroll: true });
-      });
-    }, delay);
-  }
-
-  showFallback(): void {
-    this.clearIntroTimer();
-    this.clearIntroFocusTimer();
-    this.introVisible = false;
-    this.introLeaving = false;
-    this.intro.hidden = true;
-    this.intro.classList.remove('is-visible', 'is-leaving');
-
-    this.stage.hidden = true;
-    this.stage.inert = true;
-    this.topbar.hidden = false;
-    this.topbar.inert = false;
-    this.topbar.classList.add('is-visible');
-    this.perfHud.hidden = true;
-    this.fallback.hidden = false;
-
-    requestAnimationFrame(() => {
-      this.fallback.classList.add('is-visible');
-      this.fallbackTitle.focus({ preventScroll: true });
-    });
-  }
-
-  openSettings(trigger?: HTMLElement): void {
-    if (this.settingsDialog.open) return;
-
-    this.lastSettingsTrigger =
-      trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    this.settingsDialog.showModal();
-    this.actions.onSettingsOpen();
-  }
-
-  closeSettings(): void {
-    if (this.settingsDialog.open) {
-      this.settingsDialog.close();
-    }
-  }
-
-  setPerfVisible(visible: boolean): void {
-    this.perfHud.hidden =
-      !visible || !this.state.capabilities.webgl2 || this.introVisible || this.state.journeyMode;
-  }
-
-  setPerf(sample: PerfSample, quality: QualitySnapshot, dpr: number): void {
-    const { locale } = this.state;
-
-    this.perfFields.fps.textContent = sample.fps > 0 ? sample.fps.toFixed(0) : '—';
-    this.perfFields.frame.textContent =
-      sample.frameMs > 0 ? `${sample.frameMs.toFixed(1)} ms` : '—';
-    this.perfFields.p95.textContent =
-      sample.p95FrameMs > 0 ? `${sample.p95FrameMs.toFixed(1)} ms` : '—';
-    this.perfFields.drawCalls.textContent = String(sample.drawCalls);
-    this.perfFields.particles.textContent = formatNumber(locale, sample.points);
-    this.perfFields.state.textContent = t(locale, STATE_TRANSLATION_KEYS[sample.particleState]);
-    this.perfFields.environment.textContent = t(
-      locale,
-      ENVIRONMENT_LABEL_KEYS[this.state.environment],
-    );
-    this.perfFields.tier.textContent = QUALITY_LABELS[sample.tier];
-    this.perfFields.budget.textContent = formatNumber(locale, quality.maxParticles);
-    this.perfFields.dpr.textContent = dpr.toFixed(2);
-  }
-
-  toast(message: string, tone: 'neutral' | 'success' | 'warning' = 'neutral'): void {
-    if (this.toastTimer !== null) {
-      window.clearTimeout(this.toastTimer);
-      this.toastTimer = null;
-    }
-
-    this.toastElement.textContent = message;
-    this.toastElement.dataset.tone = tone;
-    this.toastElement.hidden = false;
-
-    requestAnimationFrame(() => {
-      this.toastElement.classList.add('is-visible');
-    });
-
-    this.toastTimer = window.setTimeout(() => {
-      this.toastElement.classList.remove('is-visible');
-      const hideDelay = this.state.resolvedMotion === 'reduce' ? 0 : 240;
-
-      this.toastTimer = window.setTimeout(() => {
-        this.toastElement.hidden = true;
-        this.toastTimer = null;
-      }, hideDelay);
-    }, 4200);
+    this.buildTargets();
+    this.bind();
+    this.update(state);
   }
 
   get isIntroVisible(): boolean {
     return this.introVisible;
   }
 
-  get isSettingsOpen(): boolean {
-    return this.settingsDialog.open;
+  get cameraSource(): HTMLVideoElement {
+    return this.cameraSourceElement;
   }
 
-  get cameraSource(): HTMLVideoElement {
-    return this.cameraVideoElement;
+  hideIntro(): void {
+    if (!this.introVisible) return;
+    this.introVisible = false;
+    this.container.dataset.intro = 'false';
+    this.intro.classList.add('is-leaving');
+    window.setTimeout(() => {
+      if (!this.disposed) this.intro.hidden = true;
+    }, 900);
+  }
+
+  showIntro(): void {
+    this.introVisible = true;
+    this.intro.hidden = false;
+    this.intro.classList.remove('is-leaving');
+    this.container.dataset.intro = 'true';
+  }
+
+  update(state: UIState): void {
+    this.state = state;
+    const locale = state.locale;
+    document.documentElement.lang = locale;
+
+    this.setText('[data-intro-eyebrow]', t(locale, 'atelier.intro.eyebrow'));
+    this.setText('[data-intro-title]', t(locale, 'atelier.intro.title'));
+    this.setText('[data-intro-subtitle]', t(locale, 'atelier.intro.subtitle'));
+    this.setText('[data-enter-label]', t(locale, 'atelier.intro.enter'));
+    this.setText('[data-intro-hint]', t(locale, 'atelier.intro.hint'));
+    this.setText('[data-intro-privacy]', t(locale, 'atelier.intro.privacy'));
+    this.setText(
+      '[data-intro-language]',
+      `${t(locale, 'atelier.intro.language')} · ${getLocaleActionLabel(locale)}`,
+    );
+    this.setText('[data-scene-eyebrow]', t(locale, 'atelier.scene.eyebrow'));
+    this.setText('[data-scene-title]', t(locale, 'atelier.scene.title'));
+    this.setText('[data-scene-subtitle]', t(locale, 'atelier.scene.subtitle'));
+    this.setText('[data-hint]', t(locale, 'atelier.hint'));
+    this.setText('[data-settings-label]', t(locale, 'topbar.settings'));
+    this.setAttribute('[data-action="language"]', 'aria-label', t(locale, 'topbar.language'));
+    this.setAttribute('[data-action="settings"]', 'aria-label', t(locale, 'topbar.settings'));
+    this.setText('[data-action="language"]', getLocaleActionLabel(locale));
+    this.setText('[data-skip]', t(locale, 'topbar.skip'));
+    this.setText('[data-settings-title]', t(locale, 'settings.title'));
+    this.setAttribute('[data-settings-close]', 'aria-label', t(locale, 'settings.close'));
+    this.setText('[data-settings-language]', t(locale, 'settings.language'));
+    this.setText('[data-settings-motion]', t(locale, 'settings.motion'));
+    this.setText('[data-motion-hint]', t(locale, 'settings.motionHint'));
+    this.setText('[data-settings-quality]', t(locale, 'settings.quality'));
+    this.setText('[data-quality-hint]', t(locale, 'atelier.qualityHint'));
+    this.setText('[data-settings-perf]', t(locale, 'settings.perf'));
+    this.setText('[data-settings-perf-hint]', t(locale, 'settings.perfHint'));
+    this.setText('[data-camera-title]', t(locale, 'camera.title'));
+    this.setText('[data-camera-hint]', t(locale, 'atelier.settings.cameraHint'));
+    this.setText('[data-privacy-title]', t(locale, 'settings.privacyTitle'));
+    this.setText('[data-privacy-body]', t(locale, 'settings.privacyBody'));
+    this.setText('[data-version]', t(locale, 'settings.version', { version: APP_VERSION }));
+    this.setText('[data-camera-dock-label]', t(locale, 'camera.active'));
+    this.setText('[data-camera-stop]', t(locale, 'camera.stop'));
+    this.setText('[data-camera-dock-stop]', t(locale, 'camera.stop'));
+    this.setText('[data-fallback-title]', t(locale, 'fallback.title'));
+    this.setText('[data-fallback-body]', t(locale, 'fallback.body'));
+    this.setText('[data-fallback-settings]', t(locale, 'fallback.settings'));
+    this.setText('[data-consent-eyebrow]', t(locale, 'camera.eyebrow'));
+    this.setText('[data-consent-title]', t(locale, 'camera.consentTitle'));
+    this.setText('[data-consent-body]', t(locale, 'camera.consentBody'));
+    this.setText('[data-consent-point-local]', t(locale, 'camera.pointLocal'));
+    this.setText('[data-consent-point-record]', t(locale, 'camera.pointNoRecord'));
+    this.setText('[data-consent-point-stop]', t(locale, 'camera.pointStop'));
+    this.setText('[data-consent-allow]', t(locale, 'camera.allow'));
+    this.setText('[data-consent-cancel]', t(locale, 'camera.cancel'));
+    this.setAttribute('[data-camera-source]', 'aria-label', t(locale, 'atelier.camera.preview'));
+    this.setAttribute('[data-target-layer]', 'aria-label', t(locale, 'atelier.targets.label'));
+    this.setAttribute('[data-perf-panel]', 'aria-label', t(locale, 'perf.title'));
+    this.setText('[data-perf-focus-label]', t(locale, 'atelier.perf.focus'));
+
+    this.renderLocaleButtons(locale);
+    this.renderMotionOptions(locale);
+    this.renderQualityOptions(locale);
+    this.renderTargets(locale);
+    this.perfToggle.checked = state.settings.showPerf;
+    this.renderCamera(locale);
+
+    // Mirror the in-app motion setting onto the document so CSS-only motion
+    // honours it exactly like the OS `prefers-reduced-motion` query.
+    const reducedMotion =
+      state.settings.motion === 'reduce' ||
+      (state.settings.motion === 'system' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    document.documentElement.dataset.motion = reducedMotion ? 'reduce' : 'full';
+
+    if (state.selected) {
+      this.renderMessage(state.selected, locale);
+      this.openMessageCard();
+    } else {
+      this.closeMessageCard();
+    }
+  }
+
+  setAnchors(anchors: readonly AtelierAnchor[]): void {
+    for (const anchor of anchors) {
+      const button = this.targetButtons.get(anchor.id);
+      if (!button) continue;
+      button.hidden = !anchor.visible;
+      if (!anchor.visible) continue;
+      button.style.transform = `translate3d(${Math.round(anchor.x)}px, ${Math.round(anchor.y)}px, 0) translate(-50%, -100%)`;
+    }
+  }
+
+  setPerf(sample: PerfSample, quality: QualitySnapshot, pixelRatio: number): void {
+    const locale = this.state.locale;
+    this.setText(
+      '[data-perf="fps"]',
+      formatNumber(locale, sample.fps, { maximumFractionDigits: 0 }),
+    );
+    this.setText(
+      '[data-perf="p95"]',
+      `${formatNumber(locale, sample.p95FrameMs, { maximumFractionDigits: 1 })} ms`,
+    );
+    this.setText('[data-perf="draws"]', formatNumber(locale, sample.drawCalls));
+    this.setText(
+      '[data-perf="focus"]',
+      `${formatNumber(locale, sample.focusDistance, { maximumFractionDigits: 1 })} m`,
+    );
+    this.setText('[data-perf="triangles"]', formatNumber(locale, sample.triangles));
+    this.setText('[data-perf-tier]', QUALITY_LABELS[quality.tier]);
+    this.setText(
+      '[data-perf-dpr]',
+      `DPR ${formatNumber(locale, pixelRatio, { maximumFractionDigits: 2 })}`,
+    );
+  }
+
+  setPerfVisible(visible: boolean): void {
+    this.perfPanel.hidden = !visible;
+  }
+
+  toast(message: string, tone: 'neutral' | 'success' | 'warning' = 'neutral'): void {
+    const element = document.createElement('div');
+    element.className = `toast toast--${tone}`;
+    element.dataset.toast = String(++this.toastId);
+    element.dataset.ui = 'toast';
+    element.textContent = message;
+    this.toastLayer.append(element);
+    window.setTimeout(() => element.classList.add('is-visible'), 20);
+    window.setTimeout(() => {
+      element.classList.remove('is-visible');
+      window.setTimeout(() => element.remove(), 320);
+    }, 4200);
+  }
+
+  showFallback(): void {
+    this.fallback.hidden = false;
+    this.fallback.classList.add('is-visible');
+  }
+
+  openSettings(): void {
+    if (!this.settingsDialog.open) this.settingsDialog.showModal();
+    this.actions.onSettingsOpen();
+  }
+
+  closeSettings(): void {
+    if (this.settingsDialog.open) this.settingsDialog.close();
   }
 
   dispose(): void {
-    this.clearIntroTimer();
-    this.clearIntroFocusTimer();
-    if (this.toastTimer !== null) {
-      window.clearTimeout(this.toastTimer);
-      this.toastTimer = null;
-    }
-
-    document.removeEventListener('keydown', this.handleDocumentKeydown);
-    this.settingsDialog.removeEventListener('close', this.handleSettingsClose);
-    this.settingsDialog.removeEventListener('click', this.handleSettingsBackdropClick);
-    this.cameraDialog.removeEventListener('close', this.handleCameraDialogClose);
-    this.cameraDialog.removeEventListener('click', this.handleCameraBackdropClick);
-
-    if (this.settingsDialog.open) {
-      this.settingsDialog.close();
-    }
-
-    if (this.cameraDialog.open) {
-      this.cameraDialog.close();
-    }
-
-    this.root.replaceChildren();
+    if (this.disposed) return;
+    this.disposed = true;
+    this.root.innerHTML = '';
   }
 
-  private clearIntroTimer(): void {
-    if (this.introTimer !== null) {
-      window.clearTimeout(this.introTimer);
-      this.introTimer = null;
+  private buildTargets(): void {
+    for (const id of ATELIER_TARGET_IDS) {
+      const message = getMessage(id);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `target${id === 'star' ? ' target--star' : ''}`;
+      button.dataset.target = id;
+      button.hidden = true;
+      button.innerHTML = `
+        <span class="target-ring" aria-hidden="true"><span class="target-index">${message.index}</span></span>
+        <span class="target-name"></span>
+      `;
+      button.addEventListener('click', () => {
+        this.actions.onGiftSelect(id);
+      });
+      this.targetLayer.append(button);
+      this.targetButtons.set(id, button);
     }
   }
 
-  private clearIntroFocusTimer(): void {
-    if (this.introFocusTimer !== null) {
-      window.clearTimeout(this.introFocusTimer);
-      this.introFocusTimer = null;
-    }
-  }
-
-  private bindEvents(): void {
-    this.enterButton.addEventListener('click', () => this.requestEnter());
-    this.topbarLanguage.addEventListener('click', () => {
-      this.actions.onLocaleChange(this.state.locale === 'vi' ? 'en' : 'vi');
+  private bind(): void {
+    requireElement<HTMLButtonElement>(this.root, '[data-enter]').addEventListener('click', () => {
+      this.actions.onEnter();
     });
-    this.settingsButton.addEventListener('click', () => this.openSettings(this.settingsButton));
-    this.journeyModeButton.addEventListener('click', () => this.actions.onJourneyModeToggle());
-    this.stageCameraToggle.addEventListener('click', () => this.actions.onCameraToggle());
-    this.settingsClose.addEventListener('click', () => this.closeSettings());
-    this.fallbackSettings.addEventListener('click', () => this.openSettings(this.fallbackSettings));
+    requireElement<HTMLButtonElement>(this.root, '[data-intro-language]').addEventListener(
+      'click',
+      () => this.actions.onLocaleChange(this.nextLocale()),
+    );
+    requireElement<HTMLButtonElement>(this.root, '[data-action="language"]').addEventListener(
+      'click',
+      () => this.actions.onLocaleChange(this.nextLocale()),
+    );
+    requireElement<HTMLButtonElement>(this.root, '[data-action="settings"]').addEventListener(
+      'click',
+      () => this.openSettings(),
+    );
+    requireElement<HTMLButtonElement>(this.root, '[data-settings-close]').addEventListener(
+      'click',
+      () => this.closeSettings(),
+    );
+    requireElement<HTMLButtonElement>(this.root, '[data-message-close]').addEventListener(
+      'click',
+      () => this.actions.onMessageClose(),
+    );
+    requireElement<HTMLButtonElement>(this.root, '[data-consent-allow]').addEventListener(
+      'click',
+      () => this.actions.onCameraToggle(),
+    );
+    requireElement<HTMLButtonElement>(this.root, '[data-consent-cancel]').addEventListener(
+      'click',
+      () => this.actions.onCameraCancel(),
+    );
+    requireElement<HTMLButtonElement>(this.root, '[data-camera-dock-stop]').addEventListener(
+      'click',
+      () => this.actions.onCameraStop(),
+    );
+    requireElement<HTMLButtonElement>(this.root, '[data-fallback-settings]').addEventListener(
+      'click',
+      () => this.openSettings(),
+    );
     this.cameraToggle.addEventListener('click', () => this.actions.onCameraToggle());
-    this.cameraAllow.addEventListener('click', () => this.actions.onCameraToggle());
-    this.cameraStopButton.addEventListener('click', () => this.actions.onCameraStop());
-
-    for (const button of this.cameraCancelButtons) {
-      button.addEventListener('click', () => this.cameraDialog.close());
-    }
-
-    for (const button of this.localeButtons) {
-      button.addEventListener('click', () => {
-        if (isLocale(button.dataset.locale)) {
-          this.actions.onLocaleChange(button.dataset.locale);
-        }
-      });
-    }
-
-    for (const button of this.motionButtons) {
-      button.addEventListener('click', () => {
-        if (isMotion(button.dataset.motion)) {
-          this.actions.onMotionChange(button.dataset.motion);
-        }
-      });
-    }
-
-    for (const button of this.stateButtons) {
-      button.addEventListener('click', () => {
-        if (isParticleState(button.dataset.state)) {
-          this.actions.onParticleStateChange(button.dataset.state);
-        }
-      });
-    }
-
-    for (const button of this.environmentButtons) {
-      button.addEventListener('click', () => {
-        if (isEnvironment(button.dataset.world)) {
-          this.actions.onEnvironmentChange(button.dataset.world);
-        }
-      });
-    }
-
+    this.cameraStop.addEventListener('click', () => this.actions.onCameraStop());
     this.qualitySelect.addEventListener('change', () => {
-      if (isQualityMode(this.qualitySelect.value)) {
-        this.actions.onQualityChange(this.qualitySelect.value);
-      }
+      this.actions.onQualityChange(this.qualitySelect.value as QualityMode);
     });
-
     this.perfToggle.addEventListener('change', () => {
       this.actions.onPerfToggle(this.perfToggle.checked);
     });
-
-    this.settingsDialog.addEventListener('close', this.handleSettingsClose);
-    this.settingsDialog.addEventListener('click', this.handleSettingsBackdropClick);
-    this.cameraDialog.addEventListener('close', this.handleCameraDialogClose);
-    this.cameraDialog.addEventListener('click', this.handleCameraBackdropClick);
-    document.addEventListener('keydown', this.handleDocumentKeydown);
-  }
-
-  private bindMagneticMotion(button: HTMLButtonElement): void {
-    button.addEventListener('pointermove', (event) => {
-      if (
-        event.pointerType === 'touch' ||
-        document.documentElement.classList.contains('is-reduced-motion')
-      ) {
-        return;
+    for (const button of this.localeButtons) {
+      button.addEventListener('click', () => {
+        const locale = button.dataset.locale;
+        if (locale === 'vi' || locale === 'en') this.actions.onLocaleChange(locale);
+      });
+    }
+    this.motionGroup.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const button = target.closest<HTMLButtonElement>('[data-motion]');
+      const motion = button?.dataset.motion;
+      if (motion === 'system' || motion === 'reduce' || motion === 'full') {
+        this.actions.onMotionChange(motion);
       }
-      const bounds = button.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-      button.style.setProperty('--magnet-x', `${Math.max(-1, Math.min(1, x)) * 6}px`);
-      button.style.setProperty('--magnet-y', `${Math.max(-1, Math.min(1, y)) * 4}px`);
     });
-    button.addEventListener('pointerleave', () => {
-      button.style.removeProperty('--magnet-x');
-      button.style.removeProperty('--magnet-y');
+    this.settingsDialog.addEventListener('close', () => this.actions.onSettingsClose());
+    this.consentDialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      this.actions.onCameraCancel();
     });
+    document.addEventListener('keydown', this.handleKeyDown);
   }
 
-  private readonly handleSettingsClose = (): void => {
-    this.actions.onSettingsClose();
-    const trigger = this.lastSettingsTrigger;
-    this.lastSettingsTrigger = null;
-    trigger?.focus({ preventScroll: true });
-  };
-
-  private readonly handleSettingsBackdropClick = (event: MouseEvent): void => {
-    if (event.target === this.settingsDialog) {
-      this.closeSettings();
+  private readonly handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.matches('input, select, textarea') || target.isContentEditable)
+    ) {
+      return;
     }
-  };
 
-  private readonly handleCameraDialogClose = (): void => {
-    this.actions.onCameraCancel();
-  };
-
-  private readonly handleCameraBackdropClick = (event: MouseEvent): void => {
-    if (event.target === this.cameraDialog) {
-      this.cameraDialog.close();
-    }
-  };
-
-  private readonly handleDocumentKeydown = (event: KeyboardEvent): void => {
-    if (!this.introVisible) {
-      this.handleStageShortcut(event);
+    if (this.introVisible) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.actions.onEnter();
+      } else if (event.key === 'Tab') {
+        this.trapIntroFocus(event);
+      }
       return;
     }
 
     if (event.key === 'Escape') {
-      event.preventDefault();
-      this.requestEnter();
+      if (this.messageTarget) {
+        event.preventDefault();
+        this.actions.onMessageClose();
+      } else if (this.settingsDialog.open) {
+        this.closeSettings();
+      }
       return;
     }
 
-    if (event.key !== 'Tab') return;
-
-    const focusable = Array.from(
-      this.intro.querySelectorAll<HTMLElement>(focusableSelector),
-    ).filter((element) => element.getClientRects().length > 0);
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (!first || !last) return;
-
-    if (!this.intro.contains(document.activeElement)) {
+    if (event.key >= '1' && event.key <= '7') {
+      const id = ATELIER_TARGET_IDS[Number(event.key) - 1];
+      if (id) {
+        event.preventDefault();
+        this.actions.onGiftSelect(id);
+      }
+    } else if (event.key === '0') {
       event.preventDefault();
-      first.focus();
-      return;
-    }
-
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
+      this.actions.onGiftSelect('star');
     }
   };
 
-  private handleStageShortcut(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (this.settingsDialog.open || this.cameraDialog.open || this.stage.hidden) return;
-    if (this.state.journeyMode) return;
+  private trapIntroFocus(event: KeyboardEvent): void {
+    const focusable = Array.from(
+      this.intro.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])'),
+    ).filter((element) => !element.hidden && element.tabIndex >= 0);
+    if (focusable.length === 0) return;
 
-    const target = event.target;
-    if (
-      target instanceof HTMLElement &&
-      (target.isContentEditable ||
-        target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.tagName === 'SELECT')
-    ) {
-      return;
-    }
+    const first = focusable[0]!;
+    const last = focusable[focusable.length - 1]!;
+    const active = document.activeElement;
 
-    if (event.key.toLowerCase() === 'e') {
+    if (!this.intro.contains(active)) {
       event.preventDefault();
-      this.actions.onEnvironmentChange(nextEnvironmentId(this.state.environment));
+      first.focus();
       return;
     }
-
-    const index = Number.parseInt(event.key, 10) - 1;
-    if (!Number.isInteger(index) || index < 0 || index >= PARTICLE_STATE_IDS.length) return;
-
-    const state = PARTICLE_STATE_IDS[index];
-    if (!state) return;
-
-    event.preventDefault();
-    this.actions.onParticleStateChange(state);
-  }
-
-  private requestEnter(): void {
-    if (!this.introVisible || this.introLeaving) return;
-    this.actions.onEnter();
-  }
-
-  private syncState(): void {
-    const { locale, particleState } = this.state;
-    const titleKey = STATE_TITLE_KEYS[particleState];
-
-    this.stageTitle.textContent = t(locale, titleKey);
-    this.stateRail.setAttribute('aria-label', t(locale, 'state.rail'));
-    this.stateGroup.setAttribute('aria-label', t(locale, 'state.rail'));
-
-    for (const button of this.stateButtons) {
-      const active = button.dataset.state === particleState;
-      button.setAttribute('aria-pressed', String(active));
-      button.classList.toggle('is-active', active);
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
     }
   }
 
-  private syncCamera(): void {
-    const { camera, locale } = this.state;
-    const busy = camera.status === 'requesting';
-    const retry = camera.status === 'denied' || camera.status === 'error';
-    const toggleKey: TranslationKey =
-      camera.status === 'active'
-        ? 'camera.disable'
-        : retry
-          ? 'camera.retry'
-          : busy
-            ? 'camera.requesting'
-            : 'camera.enable';
-
-    this.cameraState.textContent = t(locale, CAMERA_STATUS_KEYS[camera.status]);
-    this.cameraState.dataset.status = camera.status;
-    this.cameraToggle.textContent = t(locale, toggleKey);
-    this.cameraToggle.disabled = busy;
-    this.cameraToggle.dataset.status = camera.status;
-    this.stageCameraToggle.textContent = t(locale, toggleKey);
-    this.stageCameraToggle.disabled = busy;
-    this.stageCameraToggle.dataset.status = camera.status;
-    this.stageCameraToggle.setAttribute('aria-pressed', String(camera.status === 'active'));
-
-    this.cameraIndicator.hidden = camera.status !== 'active';
-    this.cameraIndicator.dataset.tracking = this.state.gesture.hands > 0 ? 'true' : 'false';
-    this.cameraIndicator.dataset.hands = String(this.state.gesture.hands);
-
-    const trackingKey: TranslationKey | null =
-      camera.status !== 'active'
-        ? null
-        : this.state.gesture.tracker === 'loading'
-          ? 'camera.trackerLoading'
-          : this.state.gesture.tracker === 'error'
-            ? 'camera.trackerError'
-            : this.state.gesture.hands > 0
-              ? 'camera.tracking'
-              : this.state.gesture.tracker === 'ready'
-                ? 'camera.waiting'
-                : null;
-    this.cameraTracking.hidden = trackingKey === null;
-    this.cameraTracking.textContent = trackingKey ? t(locale, trackingKey) : '';
-
-    this.cameraAllow.disabled = busy;
-    this.cameraAllow.textContent = t(
-      locale,
-      busy ? 'camera.requesting' : retry ? 'camera.retry' : 'camera.allow',
-    );
-
-    this.cameraDialogError.hidden = camera.error === null;
-    this.cameraDialogError.textContent = camera.error
-      ? t(locale, CAMERA_ERROR_KEYS[camera.error])
-      : '';
-
-    if (camera.status === 'consent' && !this.cameraDialog.open) {
-      this.cameraDialog.showModal();
-    } else if (
-      this.cameraDialog.open &&
-      (camera.status === 'active' || camera.status === 'idle' || camera.status === 'stopped')
-    ) {
-      this.cameraDialog.close();
-    }
-
-    // The stage indicator and stop control live behind the settings modal.
-    // Close settings once when the camera becomes active so the user can see
-    // that the camera is on and stop it immediately. Reopening settings while
-    // active is allowed and no longer auto-closes.
-    if (
-      camera.status === 'active' &&
-      this.lastCameraStatus !== 'active' &&
-      this.settingsDialog.open
-    ) {
-      this.closeSettings();
-    }
-    this.lastCameraStatus = camera.status;
-  }
-
-  private syncEnvironment(): void {
-    const { locale, environment } = this.state;
-    const preset = ENVIRONMENT_PRESETS[environment];
-    const label = t(locale, ENVIRONMENT_LABEL_KEYS[environment]);
-
-    this.stagePhase.textContent = t(locale, 'stage.phase', { environment: label });
-    this.stageSubtitle.textContent = t(locale, ENVIRONMENT_DESCRIPTION_KEYS[environment]);
-    this.environmentRail.setAttribute('aria-label', t(locale, 'environment.rail'));
-    this.environmentGroup.setAttribute('aria-label', t(locale, 'environment.rail'));
-
-    for (const button of this.environmentButtons) {
-      const active = button.dataset.world === environment;
-      button.setAttribute('aria-pressed', String(active));
-      button.classList.toggle('is-active', active);
-    }
-
-    this.applyEnvironmentTokens(preset);
-  }
-
-  private syncJourneyMode(): void {
-    const { locale, journeyMode, journeyProgress } = this.state;
-    this.shell.dataset.journey = String(journeyMode);
-    this.stage.dataset.journey = String(journeyMode);
-    this.journeyModeButton.textContent = t(
-      locale,
-      journeyMode ? 'journey.modeSandbox' : 'journey.modeStart',
-    );
-    this.journeyModeButton.setAttribute(
-      'aria-label',
-      t(locale, journeyMode ? 'journey.modeSandbox' : 'journey.modeStart'),
-    );
-    this.journeyModeButton.setAttribute('aria-pressed', String(journeyMode));
-    this.journeyProgressLabel.hidden = !journeyMode;
-    this.journeyProgressLabel.textContent = t(locale, 'journey.progress', {
-      count: formatNumber(locale, journeyProgress),
-    });
-    this.journeyProgressLabel.setAttribute(
-      'aria-label',
-      t(locale, 'journey.progressLabel', { count: journeyProgress }),
-    );
-    this.stateRail.hidden = journeyMode;
-    this.environmentRail.hidden = journeyMode;
-
-    for (const button of this.stateButtons) {
-      button.disabled = journeyMode;
-    }
-    for (const button of this.environmentButtons) {
-      button.disabled = journeyMode;
-    }
-  }
-
-  private applyEnvironmentTokens(preset: (typeof ENVIRONMENT_PRESETS)[EnvironmentId]): void {
-    const style = document.documentElement.style;
-
-    document.documentElement.dataset.environment = preset.id;
-    document.documentElement.classList.toggle(
-      'is-reduced-motion',
-      this.state.resolvedMotion === 'reduce',
-    );
-    style.setProperty('--gold', preset.ui.accent);
-    style.setProperty('--gold-bright', preset.ui.accentBright);
-    style.setProperty('--teal', preset.ui.secondary);
-    style.setProperty('--bg', preset.ui.background);
-    style.setProperty('--bg-soft', preset.ui.backgroundSoft);
-    this.themeColorMeta?.setAttribute('content', preset.ui.background);
-  }
-
-  private applyTranslations(): void {
-    const { locale } = this.state;
-
-    document.documentElement.lang = locale;
-    document.title = `${t(locale, 'brand.name')} — ${t(locale, 'brand.tagline')}`;
-
-    for (const element of this.root.querySelectorAll<HTMLElement>('[data-i18n]')) {
-      const key = element.dataset.i18n;
-      if (isTranslationKey(key)) {
-        element.textContent = t(locale, key);
-      }
-    }
-
-    for (const element of this.root.querySelectorAll<HTMLElement>('[data-i18n-aria-label]')) {
-      const key = element.dataset.i18nAriaLabel;
-      if (isTranslationKey(key)) {
-        element.setAttribute('aria-label', t(locale, key));
-      }
-    }
-
-    this.topbarLanguage.setAttribute('aria-label', t(locale, 'topbar.language'));
-    this.topbarLanguageText.textContent = getLocaleActionLabel(locale);
-    this.introLanguageGroup.setAttribute('aria-label', t(locale, 'intro.language'));
-    this.settingsLanguageGroup.setAttribute('aria-label', t(locale, 'settings.language'));
-    this.settingsMotionGroup.setAttribute('aria-label', t(locale, 'settings.motion'));
-    this.qualitySelect.setAttribute('aria-label', t(locale, 'settings.quality'));
-    this.perfToggle.setAttribute('aria-label', t(locale, 'settings.perf'));
-    this.versionLabel.textContent = t(locale, 'settings.version', { version: APP_VERSION });
-
-    document.getElementById('scene')?.setAttribute('aria-label', t(locale, 'a11y.canvas'));
-  }
-
-  private renderQualityOptions(): void {
-    const { locale, settings, quality, capabilities } = this.state;
-    const recommended = recommendTier(capabilities);
-    const options: HTMLOptionElement[] = [
-      new Option(
-        t(locale, 'settings.qualityAutoOption', { tier: QUALITY_LABELS[recommended] }),
-        'auto',
-      ),
-    ];
-
-    for (const spec of QUALITY_TIER_SPECS) {
-      const supported = isTierSupported(spec.id, capabilities);
-      const label = t(locale, 'settings.qualityOption', {
-        tier: QUALITY_LABELS[spec.id],
-        count: formatNumber(locale, spec.maxParticles),
-      });
-      const option = new Option(
-        supported ? label : `${label} — ${t(locale, 'settings.qualityUnsupported')}`,
-        spec.id,
+  private renderTargets(locale: Locale): void {
+    for (const [id, button] of this.targetButtons) {
+      const message = getMessage(id);
+      const name = t(locale, message.nameKey);
+      const label = button.querySelector<HTMLElement>('.target-name');
+      if (label) label.textContent = name;
+      button.setAttribute(
+        'aria-label',
+        id === 'star'
+          ? t(locale, 'atelier.target.star')
+          : t(locale, 'atelier.target.gift', { index: message.index, name }),
       );
-      option.disabled = !supported;
-      options.push(option);
+      button.classList.toggle('is-selected', this.state.selected === id);
+      button.classList.toggle('is-hovered', this.state.hovered === id);
+      button.setAttribute('aria-pressed', String(this.state.selected === id));
     }
-
-    this.qualitySelect.replaceChildren(...options);
-    this.qualitySelect.value = settings.quality;
-
-    if (this.qualitySelect.value !== settings.quality) {
-      this.qualitySelect.value = quality.mode === 'auto' ? 'auto' : quality.tier;
-    }
-
-    this.qualityBudget.textContent = t(locale, 'settings.qualityBudget', {
-      count: formatNumber(locale, quality.maxParticles),
-    });
-    this.cinematicWarning.hidden = settings.quality !== 'cinematic';
-    this.tierBadge.textContent = QUALITY_LABELS[quality.tier];
   }
 
-  private syncControls(): void {
-    const { locale, settings, quality, capabilities, resolvedMotion } = this.state;
+  private renderMessage(id: AtelierTargetId, locale: Locale): void {
+    const message = getMessage(id);
+    this.messageTarget = id;
+    this.messageKicker.textContent = t(locale, message.kickerKey);
+    this.messageTitle.textContent = t(locale, message.titleKey);
+    this.messageBody.textContent = t(locale, message.bodyKey);
+    this.messageHint.textContent = t(
+      locale,
+      id === 'star' ? 'atelier.card.starHint' : 'atelier.card.hint',
+    );
+    this.setText('[data-message-signature]', t(locale, 'atelier.card.signature'));
+    this.setAttribute('[data-message-card]', 'aria-label', t(locale, 'atelier.card.label'));
+    this.setAttribute('[data-message-close]', 'aria-label', t(locale, 'atelier.card.close'));
+  }
 
+  private openMessageCard(): void {
+    this.messageCard.hidden = false;
+    this.container.dataset.card = 'open';
+    window.requestAnimationFrame(() => {
+      if (!this.disposed) this.messageCard.classList.add('is-open');
+    });
+  }
+
+  private closeMessageCard(): void {
+    if (this.messageTarget === null && this.messageCard.hidden) return;
+    this.messageTarget = null;
+    this.messageCard.classList.remove('is-open');
+    this.container.dataset.card = 'closed';
+    window.setTimeout(() => {
+      if (!this.disposed && this.messageTarget === null) this.messageCard.hidden = true;
+    }, 360);
+  }
+
+  private renderLocaleButtons(locale: Locale): void {
     for (const button of this.localeButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.locale === locale));
     }
+  }
 
-    for (const button of this.motionButtons) {
-      button.setAttribute('aria-pressed', String(button.dataset.motion === settings.motion));
+  private renderMotionOptions(locale: Locale): void {
+    this.motionGroup.innerHTML = '';
+    for (const option of MOTION_OPTIONS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.motion = option.id;
+      button.textContent = t(locale, option.key);
+      button.setAttribute('aria-pressed', String(this.state.settings.motion === option.id));
+      this.motionGroup.append(button);
+    }
+  }
+
+  private renderQualityOptions(locale: Locale): void {
+    const supported = new Set(availableTiers(this.state.capabilities));
+    this.qualitySelect.innerHTML = '';
+
+    const autoOption = document.createElement('option');
+    autoOption.value = 'auto';
+    autoOption.textContent = t(locale, 'settings.qualityAutoOption', {
+      tier: QUALITY_LABELS[this.state.quality.tier],
+    });
+    this.qualitySelect.append(autoOption);
+
+    for (const tier of QUALITY_TIERS) {
+      const option = document.createElement('option');
+      option.value = tier;
+      const detail = getAtelierDetail(tier);
+      option.textContent = t(locale, 'atelier.qualityOption', {
+        tier: QUALITY_LABELS[tier],
+        count: formatNumber(locale, detail.needleTufts),
+      });
+      option.disabled = !supported.has(tier);
+      this.qualitySelect.append(option);
     }
 
-    this.perfToggle.checked = settings.showPerf;
-    this.perfToggle.disabled = !capabilities.webgl2;
-    this.statusText.textContent = t(locale, 'stage.status', {
-      tier: QUALITY_LABELS[quality.tier],
-    });
-    this.statusDot.dataset.state = capabilities.webgl2 ? 'ready' : 'off';
-    this.shell.classList.toggle('is-reduced-motion', resolvedMotion === 'reduce');
-    this.shell.dataset.motion = resolvedMotion;
+    this.qualitySelect.value = this.state.settings.quality;
+    const cinematic = this.state.quality.tier === 'cinematic';
+    this.qualityWarning.hidden = !cinematic;
+    this.qualityWarning.textContent = cinematic ? t(locale, 'settings.cinematicWarning') : '';
+  }
+
+  private renderCamera(locale: Locale): void {
+    const camera = this.state.camera;
+    const status = camera.status;
+    const label = t(locale, `camera.status.${status}` as Parameters<typeof t>[1]);
+    this.setText('[data-camera-status]', label);
+
+    const active = status === 'active';
+    this.cameraToggle.hidden = active || status === 'requesting';
+    this.cameraToggle.disabled = status === 'requesting';
+    this.cameraToggle.textContent =
+      status === 'denied' || status === 'error'
+        ? t(locale, 'camera.retry')
+        : t(locale, 'camera.enable');
+    this.cameraStop.hidden = !active;
+    this.cameraDock.hidden = !active;
+    this.cameraSourceElement.controls = false;
+
+    const errorElement = this.root.querySelector<HTMLElement>('[data-camera-error]');
+    if (errorElement) {
+      const message = camera.error ? t(locale, cameraErrorKey(camera.error)) : '';
+      errorElement.textContent = message;
+      errorElement.hidden = message.length === 0;
+    }
+
+    const wantsConsent =
+      status === 'consent' ||
+      status === 'requesting' ||
+      ((status === 'denied' || status === 'error') && camera.error !== null);
+
+    if (wantsConsent) {
+      if (this.settingsDialog.open) this.closeSettings();
+      if (!this.consentDialog.open) this.consentDialog.showModal();
+    } else if (this.consentDialog.open) {
+      this.consentDialog.close();
+    }
+
+    if (active && this.settingsDialog.open) this.closeSettings();
+  }
+
+  private nextLocale(): Locale {
+    return this.state.locale === 'vi' ? 'en' : 'vi';
+  }
+
+  private setText(selector: string, value: string): void {
+    const element = this.root.querySelector<HTMLElement>(selector);
+    if (element) element.textContent = value;
+  }
+
+  private setAttribute(selector: string, name: string, value: string): void {
+    const element = this.root.querySelector<HTMLElement>(selector);
+    if (element) element.setAttribute(name, value);
   }
 }
