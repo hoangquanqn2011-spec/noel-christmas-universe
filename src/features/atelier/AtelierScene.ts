@@ -9,7 +9,9 @@ import type {
   AtelierSnapshot,
   AtelierTargetId,
   Capabilities,
+  FocusSource,
   GiftId,
+  HandTrack,
   QualityTier,
 } from '@/contracts';
 import { ATELIER_TARGET_IDS, GIFT_IDS } from '@/contracts';
@@ -22,6 +24,7 @@ import {
 } from './atmosphere';
 import { GIFT_BY_ID, buildGiftField, type GiftFieldHandles } from './gifts';
 import { createGradePass } from './grade';
+import { mapHandCamera, NEUTRAL_HAND_CAMERA, type HandCameraState } from './handCamera';
 import { buildSnowfall, type SnowfallHandles } from './snow';
 import { ChristmasTree } from './tree';
 import { getAtelierDetail, TREE_BASE_Y, type AtelierDetail } from './detail';
@@ -81,6 +84,7 @@ export class AtelierScene {
     dispose: () => void;
   };
   private readonly starHit: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+  private readonly focusMeshes: THREE.Object3D[];
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer: PointerState = {
     ndc: new THREE.Vector2(),
@@ -100,6 +104,7 @@ export class AtelierScene {
   private readonly focusPoint = new THREE.Vector3();
   private readonly lookTarget = new THREE.Vector3();
   private readonly cameraTarget = new THREE.Vector3();
+  private readonly handNdc = new THREE.Vector2();
   private readonly giftAnchor = new THREE.Vector3();
   private readonly starAnchor = new THREE.Vector3();
   private readonly starWorld = new THREE.Vector3();
@@ -114,6 +119,14 @@ export class AtelierScene {
   private focusDistance = MIN_DISTANCE;
   private aperture = 0.001;
   private baseDistance = MIN_DISTANCE;
+  private hands: readonly HandTrack[] = [];
+  private handState: HandCameraState = NEUTRAL_HAND_CAMERA;
+  private handAzimuth = 0;
+  private handHeight = 0;
+  private handShift = 0;
+  private handDolly = 0;
+  private handPinch = 0;
+  private focusSource: FocusSource = 'tree';
   private width = 1;
   private height = 1;
   private pixelRatio = 1;
@@ -170,6 +183,7 @@ export class AtelierScene {
     );
     this.starHit.userData.target = 'star';
     this.tree.star.add(this.starHit);
+    this.focusMeshes = [this.tree.focusMesh, ...this.gifts.hitMeshes, this.starHit];
 
     const samples =
       this.detail.tier === 'low' ? 0 : Math.min(4, Math.max(0, options.capabilities.maxSamples));
@@ -285,6 +299,14 @@ export class AtelierScene {
     this.presence = clamp(strength, 0, 1);
   }
 
+  /**
+   * Tracked hands steer the camera and rack the focus. An empty array eases the
+   * camera back to its authored framing; the scene never requires hands.
+   */
+  setHands(hands: readonly HandTrack[]): void {
+    this.hands = hands.slice(0, 2);
+  }
+
   getSnapshot(): AtelierSnapshot {
     const info = this.renderer.info.render;
     return {
@@ -296,6 +318,20 @@ export class AtelierScene {
       gifts: GIFT_IDS.length,
       needleTufts: this.detail.needleTufts,
       tier: this.detail.tier,
+      hands: this.hands.length,
+      handFraming: {
+        x: this.handState.x,
+        y: this.handState.y,
+        spread: this.handState.spread,
+      },
+      handDolly: this.handDolly,
+      handOffsets: {
+        azimuth: this.handAzimuth,
+        height: this.handHeight,
+        shift: this.handShift,
+      },
+      aperture: this.aperture,
+      focusSource: this.focusSource,
     };
   }
 
@@ -394,6 +430,15 @@ export class AtelierScene {
     const pointerX = reduced ? 0 : this.pointer.ndc.x;
     const pointerY = reduced ? 0 : this.pointer.ndc.y;
 
+    const hand = mapHandCamera(this.hands, reduced);
+    this.handState = hand;
+    const pinching = clamp((hand.aperture - 1) / 0.8, 0, 1);
+    this.handAzimuth = snap ? hand.azimuth : damp(this.handAzimuth, hand.azimuth, 2.8, delta);
+    this.handHeight = snap ? hand.height : damp(this.handHeight, hand.height, 3, delta);
+    this.handShift = snap ? hand.shift : damp(this.handShift, hand.shift, 3.4, delta);
+    this.handDolly = snap ? hand.dolly : damp(this.handDolly, hand.dolly, 3, delta);
+    this.handPinch = snap ? pinching : damp(this.handPinch, pinching, 4.2, delta);
+
     const targetX = gift ? gift.position[0] * 0.34 : 0;
     const targetY = gift ? gift.size[1] * 0.72 + 1.15 : this.selected === 'star' ? 3.1 : 2.42;
     const pull = gift ? 0.55 : this.selected === 'star' ? 0.85 : 0;
@@ -402,15 +447,25 @@ export class AtelierScene {
       this.baseDistance +
       (1 - introEase) * 4.2 -
       pull +
+      this.handDolly +
       Math.sin(drift * 0.19) * 0.07 +
       Math.abs(pointerX) * 0.04;
-    const azimuth = Math.sin(drift * 0.052) * 0.075 + pointerX * 0.05;
-    const height = 2.86 + (1 - introEase) * 1.5 + Math.sin(drift * 0.23) * 0.05 + pointerY * 0.16;
+    const azimuth = Math.sin(drift * 0.052) * 0.075 + pointerX * 0.05 + this.handAzimuth;
+    const height =
+      2.86 +
+      (1 - introEase) * 1.5 +
+      Math.sin(drift * 0.23) * 0.05 +
+      pointerY * 0.16 +
+      this.handHeight;
 
     const x = Math.sin(azimuth) * distance;
     const z = Math.cos(azimuth) * distance;
 
-    this.cameraTarget.set(targetX * 0.5 + pointerX * 0.18, targetY + pointerY * 0.1, 0);
+    this.cameraTarget.set(
+      targetX * 0.5 + pointerX * 0.18 + this.handShift,
+      targetY + pointerY * 0.1,
+      0,
+    );
 
     if (snap) {
       this.camera.position.set(x, height, z);
@@ -434,24 +489,50 @@ export class AtelierScene {
     this.depthCamera.updateProjectionMatrix();
     this.depthCamera.updateMatrixWorld();
 
+    this.focusSource = 'tree';
     this.focusPoint.copy(TREE_FOCUS);
     if (gift) {
       this.gifts.getAnchor(gift.id, this.giftAnchor);
       this.focusPoint.copy(this.giftAnchor);
+      this.focusSource = 'selection';
     } else if (this.selected === 'star') {
       this.tree.star.getWorldPosition(this.starWorld);
       this.focusPoint.copy(this.starWorld);
+      this.focusSource = 'selection';
+    } else if (this.hands.length > 0 && this.pickHandFocus()) {
+      this.focusSource = 'hand';
     }
+  }
+
+  /** Rack focus to whatever the hands point at, ignoring empty sky. */
+  private pickHandFocus(): boolean {
+    const framing = this.handState;
+    this.handNdc.set(framing.x * 2 - 1, -(framing.y * 2 - 1));
+    this.raycaster.setFromCamera(this.handNdc, this.camera);
+
+    const hits = this.raycaster.intersectObjects(this.focusMeshes, false);
+    const hit = hits[0];
+    if (!hit) return false;
+
+    this.focusPoint.copy(hit.point);
+    return true;
   }
 
   private updateFocus(delta: number): void {
     this.focusPoint.applyMatrix4(this.camera.matrixWorldInverse);
     const distance = Math.max(1, -this.focusPoint.z);
 
-    this.focusDistance = damp(this.focusDistance, distance, 5.2, delta);
+    this.focusDistance = damp(
+      this.focusDistance,
+      distance,
+      this.focusSource === 'hand' ? 6.4 : 5.2,
+      delta,
+    );
     const selected = this.selected !== null;
-    const apertureTarget = this.detail.aperture * (selected ? 1.75 : 0.62);
-    this.aperture = damp(this.aperture, apertureTarget, 3.4, delta);
+    const handActive = this.hands.length > 0 && !selected;
+    const apertureBase = selected ? 1.75 : handActive ? 0.62 + this.handPinch * 0.75 : 0.62;
+    const apertureTarget = this.detail.aperture * apertureBase;
+    this.aperture = damp(this.aperture, apertureTarget, handActive ? 4 : 3.4, delta);
 
     if (this.bokeh) {
       const uniforms = this.bokeh.uniforms as Record<string, { value: unknown }>;

@@ -180,6 +180,9 @@ export const vi = {
   'atelier.qualityHint':
     'Cấp chi tiết điều khiển số kim, quả cầu, tuyết và hiệu ứng hậu kỳ. Tự động không bao giờ vượt ULTRA.',
   'atelier.perf.focus': 'Lấy nét',
+  'atelier.hands.one': 'Tay 1',
+  'atelier.hands.two': 'Tay 2',
+  'atelier.hands.pinch': 'Chụm',
   'atelier.settings.cameraHint':
     'Tùy chọn. Camera chỉ bật khi bạn bấm, xử lý trên thiết bị và tắt ngay khi bạn dừng.',
   'atelier.camera.preview': 'Xem trước camera',

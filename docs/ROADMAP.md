@@ -72,7 +72,7 @@ deferred to P4.
 fully usable; the privacy page is updated. Real-webcam accuracy and end-to-end
 latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
 
-## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0)
+## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0; v4.1.0 hand camera)
 
 **Theme:** one scene, art-directed to the last needle.
 
@@ -86,6 +86,9 @@ latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
   messages, `1`–`7` / `0` shortcuts and axe checks.
 - `npm run benchmark:atelier`: frame-time percentiles per tier, draw calls,
   triangles and the measured focus-pull settle time.
+- **v4.1.0:** tracked hands frame the camera (orbit, height, spread dolly, pinch
+  aperture), rack focus by raycast, and draw two responsive tracking frames.
+  Evidence is synthetic only; real-webcam calibration stays in P5.
 
 **Gate:** `verify`, browser tests and the atelier benchmark are green; the
 evidence is recorded in [`P4-GATE.md`](P4-GATE.md); the particle stage, state

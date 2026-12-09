@@ -1,6 +1,6 @@
 # Architecture — the Atelier
 
-Status: **P4 / v4.0.0**. This document describes what ships today, which modules
+Status: **P4 / v4.1.0**. This document describes what ships today, which modules
 are legacy, and which decisions are intentionally deferred. It is updated at
 every phase gate.
 
@@ -46,9 +46,12 @@ access before an explicit user action.
        tree.ts    gifts.ts   atmosphere   snow.ts
     fir, lights,  seven boxes,  sky, ground,  point
     baubles, star ribbons      distant pines  snowfall
-                           │
-                     grade.ts + textures.ts
-                  film grade · procedural maps
+          │
+     handCamera.ts
+  hand offsets · dolly · pinch
+          │
+     grade.ts + textures.ts
+  film grade · procedural maps
 ```
 
 `App` is the only place that coordinates state. The UI never touches the
@@ -95,6 +98,7 @@ repository but are not constructed by the shipped runtime.
 | `src/core/capabilities.ts`             | One-shot WebGL2 and device probe                                     |
 | `src/core/settings-store.ts`           | Persistence, subscriptions, resolved motion                          |
 | `src/features/atelier/AtelierScene.ts` | Scene, camera, composer, raycasting, anchors, focus spring, disposal |
+| `src/features/atelier/handCamera.ts`   | Pure hand → orbit/height/shift/dolly/aperture mapping                |
 | `src/features/atelier/tree.ts`         | Procedural fir, needle tufts, baubles, fairy lights, star, skirt     |
 | `src/features/atelier/gifts.ts`        | Seven authored gifts, satin ribbons, snow caps, contact shadows      |
 | `src/features/atelier/atmosphere.ts`   | Sky dome, snow ground, distant pine silhouettes, environment map     |
@@ -142,8 +146,11 @@ requestAnimationFrame
   ├─ FrameMonitor.add(frameMs)
   ├─ InputRouter.sample(now) → GestureControl
   ├─ AtelierScene.setPresence(control.strength)   (optional camera channel)
+  ├─ AtelierScene.setHands(control.hands)
   ├─ AtelierScene.update(delta, elapsed, pointer)
   │    ├─ intro dolly + orbital drift + pointer parallax
+  │    ├─ hand offsets → orbit, height, look shift, dolly
+  │    ├─ hand raycast → focus target when nothing is selected
   │    ├─ focus spring → view-space focus distance
   │    ├─ gift lift, ribbon warmth, hover easing
   │    ├─ snowfall and atmosphere uniforms
@@ -184,10 +191,18 @@ additive objects — fairy lights, snowfall, glows and contact shadows — live 
 layer 1, so they never write depth and never create dark halos in the blur.
 
 Focus is a positive view-space distance. The scene keeps a spring-driven
-`focusDistance` that targets the selected gift, the star, or the tree when
-nothing is selected. `BokehPass.uniforms.focus` is updated every frame. On
-`LOW`, depth effects are skipped entirely; `BALANCED` and above use the tier's
-aperture and max blur.
+`focusDistance` that targets the selected gift, the star, the tracked hands, or
+the tree when nothing is selected. `BokehPass.uniforms.focus` is updated every
+frame. On `LOW`, depth effects are skipped entirely; `BALANCED` and above use the
+tier's aperture and max blur.
+
+Hand focus is a raycast from the mirrored hand midpoint against the opaque tree
+core, the seven gift hit meshes and the star sphere. A hit racks focus to the
+intersection; empty sky leaves the tree focus intact. Selection has priority and
+hand focus is skipped while a gift or the star is selected. Hand focus uses a
+faster spring (`6.4`) than selection (`5.2`), and a pinch adds a short dolly and
+opens the bokeh aperture (a shallower plane). See
+[`HAND-CAMERA.md`](HAND-CAMERA.md) for the full mapping.
 
 The benchmark measures how long the spring takes to settle within 0.02 world
 units after a selection. That number is a property of this implementation on
@@ -225,8 +240,10 @@ dragging is reserved for parallax.
   message card or the open dialog. Target buttons are in the tab order and
   expose `aria-pressed`.
 - **Camera:** optional MediaPipe pipeline from P3. It feeds presence and
-  gesture strength into the scene; it is never required. Consent, a visible
-  stop control and local-only processing are unchanged.
+  gesture strength into the scene, and since v4.1 it also carries hand tracks
+  that steer the camera offsets and rack focus. It is never required. Consent,
+  a visible stop control and local-only processing are unchanged. Two
+  `aria-hidden` frames follow the palms; they are decoration, not controls.
 
 ## 7. Quality model
 
@@ -300,7 +317,9 @@ interface AppEventMap {
 - `window.__NOEL__.selectGift(id)` drives the same path as a click and the
   `1`–`7` / `0` keys. `setQuality`, `setLocale`, `setMotion`, `dismissIntro`,
   `openSettings`, `closeSettings`, `closeMessage` and `injectHands` exist for
-  tests and diagnostics.
+  tests and diagnostics. `handCamera()` returns the hand count, aggregate
+  framing, dolly, damped offsets, aperture and focus source without exposing
+  landmark coordinates.
 
 ## 9. Settings and i18n
 
@@ -329,6 +348,7 @@ interface AppEventMap {
 | Camera denied          | Stays recoverable; pointer, keyboard and touch keep working            |
 | MediaPipe unavailable  | Tracker error toast; camera stays active; fallback inputs work         |
 | Hand lost              | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade            |
+| Hand camera absent     | Authored framing, tree focus; offsets ease back as the hands decay     |
 | Unknown locale/quality | Zod rejects the payload; defaults are used                             |
 
 ## 11. Test strategy
@@ -338,15 +358,16 @@ interface AppEventMap {
   particle determinism and wrap volumes, environment schema validity, palette
   contrast, mixer behavior, camera lifecycle and asset validation, one-euro
   smoothing, hand identity, metric features, gesture hysteresis and decay,
-  input arbitration, tracker delegate/loop behavior, atelier detail budgets and
-  gift layout invariants.
+  hand-camera offsets and reduced-motion guards, input arbitration, tracker
+  delegate/loop behavior, atelier detail budgets and gift layout invariants.
 - **Browser (Playwright):** intro copy and locale, entry into the clearing,
   WebGL2 status, language persistence across reload, settings changes, gift and
   star selection from pointer and keyboard, projected target reachability,
   message card focus, mobile layout, quality rebuild, reduced motion, camera
   consent/deny/stop/hide, synthetic gesture injection, pinch and two-hand
-  shaping, tracker-failure fallback, and axe checks for the intro, stage,
-  message card, settings dialog and camera consent.
+  shaping, hand-camera focus/dolly/frame bounds/selection priority/clearing,
+  tracker-failure fallback, and axe checks for the intro, stage, message card,
+  settings dialog and camera consent.
 - **Atelier benchmark (`npm run benchmark:atelier`):** production build, Chrome
   at 1440 × 900, per-tier rAF percentiles, draw calls, triangles, points and the
   focus-pull settle time. Writes `docs/benchmarks/p4-atelier.json`.

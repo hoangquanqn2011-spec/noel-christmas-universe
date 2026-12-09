@@ -45,6 +45,24 @@ export interface HandFeatures {
   readonly velocity: Point3D;
 }
 
+/**
+ * One tracked hand, reduced to what the camera and the on-screen frame need.
+ * Screen space is mirrored so "move right" moves the frame right.
+ */
+export interface HandTrack {
+  readonly id: string;
+  readonly handedness: Handedness;
+  /** Mirrored normalized screen space in [0, 1], origin at the top-left. */
+  readonly x: number;
+  readonly y: number;
+  /** [0, 1], hysteretic. */
+  readonly pinch: number;
+  readonly isPinching: boolean;
+  /** Wrist to middle MCP, in metres. Used to scale the frame. */
+  readonly span: number;
+  readonly confidence: number;
+}
+
 export type GestureSource = 'gesture' | 'pointer' | 'keyboard' | 'touch';
 
 export interface GestureEffector {
@@ -69,6 +87,8 @@ export interface GestureControl {
   readonly confidence: number;
   readonly source: GestureSource;
   readonly effectors?: readonly GestureEffector[];
+  /** Up to two tracked hands; empty for pointer, keyboard and touch. */
+  readonly hands?: readonly HandTrack[];
 }
 
 export type TrackerStatus = 'idle' | 'loading' | 'ready' | 'error';

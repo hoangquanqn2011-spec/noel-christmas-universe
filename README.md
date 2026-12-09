@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.0.0" src="https://img.shields.io/badge/live-v4.0.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.1.0" src="https://img.shields.io/badge/live-v4.1.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P4-GATE.md"><img alt="P4 shipped" src="https://img.shields.io/badge/P4-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
@@ -32,9 +32,10 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v4.0.0` (P4) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v4.1.0` (P4) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
-> bảy món quà và một ngôi sao. Mọi con số hiệu năng nằm trong
+> bảy món quà và một ngôi sao. Bật camera (tùy chọn) để bàn tay dẫn camera và
+> lấy nét; mọi con số hiệu năng nằm trong
 > [`docs/P4-GATE.md`](docs/P4-GATE.md) và không phải lời hứa cho thiết bị của bạn.
 
 ---
@@ -58,6 +59,7 @@ ra bằng code lúc chạy; không có texture, model hay request mạng nào.
 | **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Không asset ngoài. |
 | **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                   |
 | **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần. Đo được 1,1 giây để ổn định.         |
+| **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ. Khung theo tay trên cả màn hình nhỏ.   |
 | **Ánh sáng có tầng**          | Bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim. Vật phát sáng nằm trên layer riêng để không phá độ sâu.   |
 | **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                               |
 | **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.       |
@@ -88,17 +90,18 @@ thu hẹp theo viewport để cả bảy món vẫn nằm trong khung hình trê
 
 ## Điều khiển
 
-| Đầu vào              | Bạn có thể làm                                                                            |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| **Con trỏ / chạm**   | Rê để thấy nhãn từng món quà; click hoặc chạm để mở lời nhắn và lấy nét.                  |
-| **Bàn phím**         | `1`–`7` mở quà, `0` mở ngôi sao, `Esc` đóng lời nhắn, đầy đủ đường dẫn focus.             |
-| **Camera + bàn tay** | P3: một tay điều khiển con trỏ, pinch tạo burst, xòe tay tạo push, hai tay scale và xoay. |
+| Đầu vào              | Bạn có thể làm                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| **Con trỏ / chạm**   | Rê để thấy nhãn từng món quà; click hoặc chạm để mở lời nhắn và lấy nét.                       |
+| **Bàn phím**         | `1`–`7` mở quà, `0` mở ngôi sao, `Esc` đóng lời nhắn, đầy đủ đường dẫn focus.                  |
+| **Camera + bàn tay** | Một tay dẫn camera và con trỏ, pinch tạo burst và mở khẩu độ, hai tay kéo gần; khung theo tay. |
 
 > **Camera chỉ bật sau khi bạn đồng ý.** Không có auto-start, không có micro, không
 > ghi hình và không upload. Frame chỉ tồn tại trong phần tử video ẩn và được xử lý
-> cục bộ bởi MediaPipe; nút dừng luôn hiện trên sân khấu. P3 chưa được đo trên
-> webcam thật, nên chưa có tuyên bố về độ chính xác hay độ trễ — xem
-> [`docs/P3-GATE.md`](docs/P3-GATE.md).
+> cục bộ bởi MediaPipe; nút dừng luôn hiện trên sân khấu. Hand camera chạy bằng
+> khung hình tổng hợp trong test; chưa có phép đo trên webcam thật, nên chưa có
+> tuyên bố về độ chính xác hay độ trễ — xem
+> [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md) và [`docs/P3-GATE.md`](docs/P3-GATE.md).
 
 ## Bên trong cỗ máy
 
@@ -116,6 +119,8 @@ flowchart LR
 
 - **WebGL2 + Three.js** — một scene, một camera, một composer; DOF, bloom và
   grade chạy trên cùng một đường render.
+- **Hand camera** — bàn tay dẫn orbit, độ cao, dolly và khẩu độ; tia raycast
+  chọn điểm lấy nét. Offset là hàm thuần, không thêm request mạng.
 - **Hình học thủ tục** — cây, quà, tuyết, bầu trời và texture đều sinh lúc chạy;
   không asset ngoài, không request mạng.
 - **TypeScript thuần** — UI DOM không framework, design system bằng CSS token.
@@ -220,21 +225,23 @@ Playwright Chromium.
 | P5    | Hiệu năng, accessibility, polish  | kế hoạch   |
 | P6    | Release hardening và handover     | kế hoạch   |
 
-P4 đã ship dưới dạng `v4.0.0`: trải nghiệm chính là một khoảng rừng 3D dựng thủ
-công bằng code. Bằng chứng và phần chưa đo nằm trong [`docs/P4-GATE.md`](docs/P4-GATE.md).
+P4 đã ship dưới dạng `v4.0.0`; `v4.1.0` thêm hand camera. Trải nghiệm chính là
+một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
+[`docs/P4-GATE.md`](docs/P4-GATE.md) và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md).
 Chi tiết phase: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Tài liệu
 
-| Tài liệu                                             | Nội dung                                     |
-| ---------------------------------------------------- | -------------------------------------------- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)       | Luồng render, simulation, input và lifecycle |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md)             | ADR: những lựa chọn và cái giá của chúng     |
-| [`docs/P0`](docs/P0-GATE.md)…[`P4`](docs/P4-GATE.md) | Gate criteria và bằng chứng từng phase       |
-| [`docs/PRIVACY.md`](docs/PRIVACY.md)                 | Data inventory và chính sách camera          |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md)                 | Bảy phase và điều kiện đóng gate             |
-| [`CHANGELOG.md`](CHANGELOG.md)                       | Mọi thay đổi người dùng nhìn thấy            |
-| [`AGENTS.md`](AGENTS.md)                             | Hợp đồng cho contributor người và AI         |
+| Tài liệu                                             | Nội dung                                      |
+| ---------------------------------------------------- | --------------------------------------------- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)       | Luồng render, simulation, input và lifecycle  |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)             | ADR: những lựa chọn và cái giá của chúng      |
+| [`docs/P0`](docs/P0-GATE.md)…[`P4`](docs/P4-GATE.md) | Gate criteria và bằng chứng từng phase        |
+| [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md)         | Mapping tay → camera, focus và khung theo tay |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md)                 | Data inventory và chính sách camera           |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md)                 | Bảy phase và điều kiện đóng gate              |
+| [`CHANGELOG.md`](CHANGELOG.md)                       | Mọi thay đổi người dùng nhìn thấy             |
+| [`AGENTS.md`](AGENTS.md)                             | Hợp đồng cho contributor người và AI          |
 
 ## Đóng góp
 
@@ -253,8 +260,12 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P4 is live:** `v4.0.0` at
+- **P4 is live:** `v4.1.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+- **Hand camera:** with the optional camera on, one hand frames the orbit and
+  height, two hands dolly by spread, and a pinch opens the bokeh aperture. The
+  hand midpoint racks focus to the tree, a gift or the star; a selection keeps
+  priority. Two on-screen frames follow the palms and stay on small screens.
 - **Everything is procedural:** tree, gifts, sky, snow, light and textures are
   generated at runtime. No external models, textures or network requests.
 - **P3 is shipped:** consent-gated MediaPipe tracking, one-hand pointer, pinch
@@ -278,7 +289,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v4.0.0`) kèm GitHub Release.
+- Release là annotated tag (`v0.1.0` … `v4.1.0`) kèm GitHub Release.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
   commit. Không xóa tag đã release; ghi lại sự cố.

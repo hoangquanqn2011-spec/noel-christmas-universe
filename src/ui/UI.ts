@@ -5,6 +5,7 @@ import type {
   CameraSnapshot,
   Capabilities,
   GestureSnapshot,
+  HandTrack,
   Locale,
   MotionPreference,
   PerfSample,
@@ -18,6 +19,7 @@ import { getAtelierDetail } from '@/features/atelier/detail';
 import { getMessage } from '@/features/atelier/messages';
 import { APP_VERSION } from '@/config/app';
 import { formatNumber, getLocaleActionLabel, t } from '@/i18n';
+import { clamp } from '@/shared/math';
 
 export interface UIState {
   readonly locale: Locale;
@@ -99,6 +101,21 @@ const template = `
 
       <div class="target-layer" data-target-layer role="group" aria-label="">
         <p class="target-hint" data-hint></p>
+      </div>
+
+      <div class="hand-layer" data-hand-layer data-ui="hands" aria-hidden="true">
+        <div class="hand-frame" data-hand-frame hidden>
+          <span class="hand-frame-inner"></span>
+          <span class="hand-frame-label"
+            ><span data-hand-name></span><span class="hand-frame-pinch" data-hand-pinch></span
+          ></span>
+        </div>
+        <div class="hand-frame" data-hand-frame hidden>
+          <span class="hand-frame-inner"></span>
+          <span class="hand-frame-label"
+            ><span data-hand-name></span><span class="hand-frame-pinch" data-hand-pinch></span
+          ></span>
+        </div>
       </div>
 
       <aside class="message-card" data-message-card hidden aria-label="">
@@ -257,6 +274,9 @@ export class UI {
   private readonly container: HTMLElement;
   private readonly targetLayer: HTMLElement;
   private readonly targetButtons = new Map<AtelierTargetId, HTMLButtonElement>();
+  private readonly handFrames: HTMLElement[];
+  private readonly handNames: HTMLElement[];
+  private readonly handPinches: HTMLElement[];
   private readonly messageCard: HTMLElement;
   private readonly messageKicker: HTMLElement;
   private readonly messageTitle: HTMLElement;
@@ -291,6 +311,9 @@ export class UI {
     root.innerHTML = template;
     this.container = requireElement<HTMLElement>(root, '[data-atelier]');
     this.targetLayer = requireElement<HTMLElement>(root, '[data-target-layer]');
+    this.handFrames = Array.from(root.querySelectorAll<HTMLElement>('[data-hand-frame]'));
+    this.handNames = Array.from(root.querySelectorAll<HTMLElement>('[data-hand-name]'));
+    this.handPinches = Array.from(root.querySelectorAll<HTMLElement>('[data-hand-pinch]'));
     this.messageCard = requireElement<HTMLElement>(root, '[data-message-card]');
     this.messageKicker = requireElement<HTMLElement>(root, '[data-message-kicker]');
     this.messageTitle = requireElement<HTMLElement>(root, '[data-message-title]');
@@ -403,6 +426,7 @@ export class UI {
     this.renderMotionOptions(locale);
     this.renderQualityOptions(locale);
     this.renderTargets(locale);
+    this.renderHandLabels(locale);
     this.perfToggle.checked = state.settings.showPerf;
     this.renderCamera(locale);
 
@@ -430,6 +454,58 @@ export class UI {
       button.hidden = !anchor.visible;
       if (!anchor.visible) continue;
       button.style.transform = `translate3d(${Math.round(anchor.x)}px, ${Math.round(anchor.y)}px, 0) translate(-50%, -100%)`;
+    }
+  }
+
+  /**
+   * Positions the two tracking frames. Called at tracker rate, so it only
+   * writes transforms and cached labels; unused frames are removed from layout.
+   */
+  setHands(hands: readonly HandTrack[]): void {
+    if (this.disposed) return;
+
+    const rect = this.container.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    const compact = width < 700;
+
+    for (let index = 0; index < this.handFrames.length; index += 1) {
+      const frame = this.handFrames[index];
+      if (!frame) continue;
+      const hand = hands[index];
+
+      if (!hand) {
+        frame.hidden = true;
+        frame.dataset.visible = 'false';
+        continue;
+      }
+
+      const size = clamp(
+        hand.span * (compact ? 860 : 1080),
+        compact ? 48 : 56,
+        compact ? 118 : 152,
+      );
+      const margin = size / 2 + 8;
+      const x = clamp(hand.x * width, margin, width - margin);
+      const y = clamp(hand.y * height, margin, height - margin);
+
+      frame.hidden = false;
+      frame.dataset.visible = 'true';
+      frame.dataset.pinching = hand.isPinching ? 'true' : 'false';
+      frame.style.width = `${size.toFixed(1)}px`;
+      frame.style.height = `${size.toFixed(1)}px`;
+      frame.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+
+      const name = this.handNames[index];
+      const nameText = t(
+        this.state.locale,
+        index === 0 ? 'atelier.hands.one' : 'atelier.hands.two',
+      );
+      if (name && name.textContent !== nameText) name.textContent = nameText;
+
+      const pinch = this.handPinches[index];
+      const pinchText = hand.isPinching ? t(this.state.locale, 'atelier.hands.pinch') : '';
+      if (pinch && pinch.textContent !== pinchText) pinch.textContent = pinchText;
     }
   }
 
@@ -667,6 +743,21 @@ export class UI {
       button.classList.toggle('is-hovered', this.state.hovered === id);
       button.setAttribute('aria-pressed', String(this.state.selected === id));
     }
+  }
+
+  private renderHandLabels(locale: Locale): void {
+    this.handFrames.forEach((frame, index) => {
+      if (frame.hidden) return;
+      const name = this.handNames[index];
+      if (name) {
+        name.textContent = t(locale, index === 0 ? 'atelier.hands.one' : 'atelier.hands.two');
+      }
+      const pinch = this.handPinches[index];
+      if (pinch) {
+        pinch.textContent =
+          frame.dataset.pinching === 'true' ? t(locale, 'atelier.hands.pinch') : '';
+      }
+    });
   }
 
   private renderMessage(id: AtelierTargetId, locale: Locale): void {

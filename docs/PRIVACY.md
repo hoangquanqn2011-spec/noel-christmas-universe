@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-07 · Version: 4.0.0 (P4)
+Effective: 2026-12-08 · Version: 4.1.0 (P4)
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -8,11 +8,11 @@ remains gated behind explicit consent.
 
 ## 1. What NOËL collects
 
-| Data                                                                                 | Where                                 | Why                                        | Retention                       |
-| ------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------ | ------------------------------- |
-| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1` | Remember the user's choices on this device | Until the user clears site data |
-| Camera frames, only after the user enables gestures (P3)                             | In-memory video element               | Locate hands on this device                | Discarded when the stream stops |
-| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                     | Drive the pointer and gesture state        | Discarded when tracking stops   |
+| Data                                                                                 | Where                                 | Why                                              | Retention                       |
+| ------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------------ | ------------------------------- |
+| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1` | Remember the user's choices on this device       | Until the user clears site data |
+| Camera frames, only after the user enables gestures (P3)                             | In-memory video element               | Locate hands on this device                      | Discarded when the stream stops |
+| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                     | Drive the pointer, gesture state and hand camera | Discarded when tracking stops   |
 
 That is the complete list. No value is sent to a server. Camera frames are never
 recorded, stored, uploaded or turned into an image file; only derived hand
@@ -105,8 +105,9 @@ Camera access is optional and consent-gated:
    shows a recoverable explanation.
 6. Hand landmarks exist only in memory while the camera is active. They are
    never stored in `localStorage`, sent over the network or attached to a
-   recording. Only aggregate counts and confidence appear in the debug
-   snapshot; landmark coordinates do not.
+   recording. The debug snapshot exposes only an aggregate hand count,
+   confidence, a mirrored midpoint, palm spread, camera offsets and a focus
+   source; landmark coordinates do not appear.
 7. The MediaPipe runtime and model are same-origin static files. No CDN,
    third-party host or remote API is contacted. The JavaScript bundle is
    imported lazily only after the camera becomes active, so opening the app or
@@ -114,6 +115,11 @@ Camera access is optional and consent-gated:
 8. Enabling reduced motion stops inference and discards the per-hand filter
    state. The camera stays on until the user presses **Stop** or the page is
    hidden, so the user keeps the final control over the device.
+
+Since v4.1, the same in-memory features also drive the hand camera: a mirrored
+aggregate midpoint, palm spread and pinch are used for framing and focus. They
+follow the same retention rules and are never stored or sent. The debug API adds
+only the aggregate framing and camera offsets, not landmarks.
 
 The camera stream is not started by the app until the user completes the two
 explicit actions above; the debug API reports the lifecycle state but cannot
