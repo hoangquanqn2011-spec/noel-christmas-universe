@@ -32,27 +32,47 @@ interface Injection {
 
 let timestamp = 5000;
 
-/** Sends synthetic frames through the real feature, gesture and router pipeline. */
-const injectHands = async (page: Page, hands: readonly Injection[]): Promise<void> => {
-  const frames = hands.map((hand) =>
+/**
+ * Sends synthetic frames through the real feature, gesture and router pipeline
+ * and returns the hand-camera snapshot at the end of the same loop.
+ *
+ * The tracker sends a frame every inference tick, so a synthetic hand must be
+ * refreshed every animation frame too. Injecting once and then waiting several
+ * frames works on a fast machine but lets the router decay the hands on the
+ * software-WebGL CI runner, where one frame can take a second.
+ */
+const injectHands = async (page: Page, hands: readonly Injection[], frames = 10) => {
+  timestamp += 33;
+  const start = timestamp;
+  timestamp += frames * 33;
+
+  const payload = hands.map((hand) =>
     makeHandFrame({
       id: hand.id ?? 'hand-1',
       x: hand.x,
       y: hand.y,
       pinch: hand.pinch ?? 0,
-      timestampMs: (timestamp += 33),
+      timestampMs: start,
     }),
   );
 
-  await page.evaluate(
-    async ({ payload }) => {
-      const timestampMs = payload[payload.length - 1]?.timestampMs ?? 0;
-      window.__NOEL__?.injectHands(payload, timestampMs);
-      for (let frame = 0; frame < 12; frame += 1) {
+  return page.evaluate(
+    async ({ initial, startMs, ticks }) => {
+      const noel = window.__NOEL__;
+      if (!noel) return null;
+
+      for (let tick = 0; tick < ticks; tick += 1) {
+        const nowMs = startMs + tick * 33;
+        noel.injectHands(
+          initial.map((frame) => ({ ...frame, timestampMs: nowMs })),
+          nowMs,
+        );
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       }
+
+      return noel.handCamera();
     },
-    { payload: frames },
+    { initial: payload, startMs: start, ticks: frames },
   );
 };
 
@@ -72,12 +92,7 @@ test('racks focus to the tracked hand and shows a frame on it', async ({ page })
   const before = await readHandCamera(page);
   expect(before?.hands).toBe(0);
 
-  for (let round = 0; round < 4; round += 1) {
-    await injectHands(page, [{ x: 0.5, y: 0.35 }]);
-  }
-  await page.waitForTimeout(700);
-
-  const after = await readHandCamera(page);
+  const after = await injectHands(page, [{ x: 0.5, y: 0.35 }], 12);
   expect(after?.hands).toBe(1);
   expect(after?.focusSource).toBe('hand');
   expect(after?.focusDistance).toBeLessThan((before?.focusDistance ?? 0) - 0.2);
@@ -102,15 +117,14 @@ test('dollies in when two tracked hands spread apart', async ({ page }) => {
   await enterClearing(page);
   await page.waitForTimeout(900);
 
-  for (let round = 0; round < 4; round += 1) {
-    await injectHands(page, [
+  const after = await injectHands(
+    page,
+    [
       { id: 'hand-a', x: 0.25, y: 0.45 },
       { id: 'hand-b', x: 0.75, y: 0.45 },
-    ]);
-  }
-  await page.waitForTimeout(500);
-
-  const after = await readHandCamera(page);
+    ],
+    12,
+  );
   expect(after?.hands).toBe(2);
   expect(after?.framing.spread).toBeGreaterThan(0.4);
   expect(after?.dolly).toBeLessThan(-0.05);
@@ -130,15 +144,11 @@ test('keeps the frames inside a small viewport while the hand moves', async ({ p
   const frame = page.locator('[data-hand-frame]').first();
 
   // The tracker x is mirrored, so a small injection x lands on the right.
-  for (let round = 0; round < 3; round += 1) {
-    await injectHands(page, [{ x: 0.9, y: 0.4 }]);
-  }
+  await injectHands(page, [{ x: 0.9, y: 0.4 }], 8);
   await page.waitForTimeout(240);
   const left = await frame.boundingBox();
 
-  for (let round = 0; round < 3; round += 1) {
-    await injectHands(page, [{ x: 0.1, y: 0.4 }]);
-  }
+  await injectHands(page, [{ x: 0.1, y: 0.4 }], 8);
   await page.waitForTimeout(240);
   const right = await frame.boundingBox();
 
@@ -160,14 +170,9 @@ test('keeps the selected gift in focus when a hand points elsewhere', async ({ p
 
   await enterClearing(page);
   await page.evaluate(() => window.__NOEL__?.selectGift('ember'));
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(900);
 
-  for (let round = 0; round < 4; round += 1) {
-    await injectHands(page, [{ x: 0.5, y: 0.05 }]);
-  }
-  await page.waitForTimeout(240);
-
-  const after = await readHandCamera(page);
+  const after = await injectHands(page, [{ x: 0.5, y: 0.05 }], 10);
   expect(after?.hands).toBe(1);
   expect(after?.focusSource).toBe('selection');
   expect(after?.framing.y).toBeLessThan(0.4);
@@ -178,20 +183,14 @@ test('clears the tracking frames when the hands leave', async ({ page }) => {
   test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
   await enterClearing(page);
-  for (let round = 0; round < 3; round += 1) {
-    await injectHands(page, [{ x: 0.5, y: 0.4 }]);
-  }
+  await injectHands(page, [{ x: 0.5, y: 0.4 }], 8);
 
   const frame = page.locator('[data-hand-frame]').first();
   await expect(frame).toBeVisible();
 
-  await page.evaluate(async () => {
-    window.__NOEL__?.injectHands([], 30000);
-    await new Promise<void>((resolve) => setTimeout(() => resolve(), 260));
-  });
-
+  const cleared = await injectHands(page, [], 2);
   await expect(frame).toBeHidden();
-  expect(await readHandCamera(page)).toMatchObject({ hands: 0, focusSource: 'tree' });
+  expect(cleared).toMatchObject({ hands: 0, focusSource: 'tree' });
 });
 
 test('freezes the camera offsets under reduced motion but keeps the frame', async ({ page }) => {
@@ -202,12 +201,7 @@ test('freezes the camera offsets under reduced motion but keeps the frame', asyn
   await page.evaluate(() => window.__NOEL__?.setMotion('reduce'));
   await page.waitForTimeout(300);
 
-  for (let round = 0; round < 4; round += 1) {
-    await injectHands(page, [{ x: 0.85, y: 0.25 }]);
-  }
-  await page.waitForTimeout(400);
-
-  const after = await readHandCamera(page);
+  const after = await injectHands(page, [{ x: 0.85, y: 0.25 }], 10);
   expect(after?.offsets.azimuth).toBeCloseTo(0, 6);
   expect(after?.offsets.height).toBeCloseTo(0, 6);
   expect(after?.offsets.shift).toBeCloseTo(0, 6);
