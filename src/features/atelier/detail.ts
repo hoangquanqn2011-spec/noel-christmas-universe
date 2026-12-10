@@ -12,6 +12,8 @@ export interface AtelierDetail {
   readonly baubles: number;
   readonly fairyLights: number;
   readonly snow: number;
+  /** Ambient particles reserved for the active gift passage. */
+  readonly passageMotes: number;
   readonly groundSegments: number;
   readonly giftSegments: number;
   readonly bowSegments: number;
@@ -31,6 +33,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     baubles: 40,
     fairyLights: 220,
     snow: 420,
+    passageMotes: 60,
     groundSegments: 48,
     giftSegments: 2,
     bowSegments: 4,
@@ -48,6 +51,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     baubles: 58,
     fairyLights: 320,
     snow: 760,
+    passageMotes: 80,
     groundSegments: 64,
     giftSegments: 3,
     bowSegments: 5,
@@ -65,6 +69,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     baubles: 72,
     fairyLights: 440,
     snow: 1_500,
+    passageMotes: 110,
     groundSegments: 80,
     giftSegments: 4,
     bowSegments: 6,
@@ -82,6 +87,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     baubles: 92,
     fairyLights: 620,
     snow: 2_400,
+    passageMotes: 140,
     groundSegments: 96,
     giftSegments: 5,
     bowSegments: 7,
@@ -99,6 +105,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     baubles: 110,
     fairyLights: 780,
     snow: 3_400,
+    passageMotes: 170,
     groundSegments: 112,
     giftSegments: 6,
     bowSegments: 8,

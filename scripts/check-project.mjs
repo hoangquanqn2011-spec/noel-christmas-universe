@@ -53,6 +53,7 @@ const REQUIRED_FILES = [
   'SECURITY.md',
   'docs/ARCHITECTURE.md',
   'docs/DECISIONS.md',
+  'docs/GIFT-PASSAGES.md',
   'docs/HAND-CAMERA.md',
   'docs/P0-GATE.md',
   'docs/P1-GATE.md',
@@ -65,6 +66,7 @@ const REQUIRED_FILES = [
   'docs/benchmarks/p2-environments.json',
   'docs/benchmarks/p3-gestures.json',
   'docs/benchmarks/p4-atelier.json',
+  'docs/benchmarks/p4-hand-camera.json',
   'eslint.config.js',
   'index.html',
   'package-lock.json',
@@ -75,6 +77,7 @@ const REQUIRED_FILES = [
   'scripts/benchmark-environments.mjs',
   'scripts/benchmark-gestures.mjs',
   'scripts/benchmark-atelier.mjs',
+  'scripts/benchmark-hand-camera.mjs',
   'scripts/measure-camera.mjs',
   'src/app/App.ts',
   'src/config/app.ts',
@@ -83,6 +86,8 @@ const REQUIRED_FILES = [
   'src/config/vision.ts',
   'src/contracts/particles.ts',
   'src/features/atelier/handCamera.ts',
+  'src/features/atelier/motes.ts',
+  'src/features/atelier/passages.ts',
   'src/features/environments/EnvironmentMixer.ts',
   'src/features/gestures/FeatureExtractor.ts',
   'src/features/gestures/GestureStateMachine.ts',
@@ -110,6 +115,7 @@ const REQUIRED_FILES = [
   'tests/unit/environments.test.ts',
   'tests/unit/hand-camera.test.ts',
   'tests/unit/particles.test.ts',
+  'tests/unit/passages.test.ts',
   'tests/unit/quality.test.ts',
   'tests/unit/gesture-state-machine.test.ts',
   'tests/unit/hand-tracker.test.ts',
@@ -126,6 +132,7 @@ const REQUIRED_SCRIPTS = [
   'benchmark:environments',
   'benchmark:gestures',
   'benchmark:atelier',
+  'benchmark:hand-camera',
   'measure:camera',
   'build',
   'check',
@@ -506,6 +513,109 @@ await check('atelier benchmark evidence', async () => {
   assert(
     Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
     `The atelier benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
+await check('passage contract', async () => {
+  const passages = await read('src/features/atelier/passages.ts');
+  assert(
+    !passages.includes("from 'three'") && !passages.includes('document.'),
+    'Passage data must stay free of Three.js and DOM access.',
+  );
+  const ids = ['ember', 'pine', 'ivory', 'midnight', 'gilded', 'plum', 'frost'];
+  for (const id of ids) {
+    assert(new RegExp(`^\\s{2}${id}: \\{`, 'm').test(passages), `Missing passage spec for ${id}.`);
+  }
+  assert(passages.includes('PASSAGE_OPENING_MS = 620'), 'The passage opening must stay 620 ms.');
+  assert(passages.includes('PASSAGE_TRAVEL_MS = 1580'), 'The passage travel must stay 1580 ms.');
+  assert(
+    passages.includes('PASSAGE_ARRIVAL_MS = PASSAGE_OPENING_MS + PASSAGE_TRAVEL_MS'),
+    'Passage arrival must be derived from opening + travel.',
+  );
+  assert(
+    passages.includes('performance.now') === false,
+    'Passages.ts must stay a pure data module; wall-clock lives in the scene.',
+  );
+
+  const scene = await read('src/features/atelier/AtelierScene.ts');
+  assert(
+    scene.includes('performance.now()') && scene.includes('updatePassage'),
+    'The scene must drive passage phases from wall-clock time.',
+  );
+  assert(
+    scene.includes('startPassage') && scene.includes('skipPassage'),
+    'The scene must start and skip passages.',
+  );
+
+  const ui = await read('src/ui/UI.ts');
+  assert(
+    ui.includes('data-passage') && ui.includes('aria-live'),
+    'The passage overlay needs a live status region.',
+  );
+  assert(ui.includes('onPassageSkip'), 'The UI must expose a skip action.');
+
+  const detail = await read('src/features/atelier/detail.ts');
+  assert(detail.includes('passageMotes'), 'Detail tiers must budget passage motes.');
+
+  const motes = await read('src/features/atelier/motes.ts');
+  assert(
+    motes.includes('dispose') && motes.includes('setIntensity'),
+    'Passage motes must be adjustable and disposable.',
+  );
+});
+
+await check('hand camera benchmark evidence', async () => {
+  const report = JSON.parse(await read('docs/benchmarks/p4-hand-camera.json'));
+
+  assert(report.schema === 1, 'Unexpected hand-camera benchmark schema version.');
+  assert(
+    report.kind === 'synthetic-hand-camera',
+    'The hand-camera benchmark must identify itself as synthetic.',
+  );
+  assert(
+    typeof report.note === 'string' &&
+      report.note.includes('MediaPipe') &&
+      report.note.includes('not measured'),
+    'The hand-camera benchmark must state what it does not measure.',
+  );
+  assert(
+    report.environment?.capabilities?.webgl2 === true,
+    'The hand-camera benchmark must run on WebGL2.',
+  );
+  for (const key of ['viewport', 'browser', 'cpu', 'glRenderer']) {
+    assert(report.environment?.[key], `The hand-camera benchmark must record ${key}.`);
+  }
+  assert(report.results?.length >= 1, 'The hand-camera benchmark must measure at least one tier.');
+
+  for (const result of report.results) {
+    assert(result.requested && result.resolvedTier, 'Missing tier identity.');
+    for (const mode of ['idle', 'hands']) {
+      assert(result[mode]?.frames >= 60, `Tier ${result.requested} ${mode} has too few frames.`);
+      for (const key of ['medianMs', 'p95Ms', 'p99Ms']) {
+        assert(
+          Number.isFinite(result[mode][key]) && result[mode][key] > 0,
+          `Invalid ${mode}.${key} for tier ${result.requested}.`,
+        );
+      }
+      assert(
+        result[mode].p95Ms >= result[mode].medianMs,
+        `The ${mode} p95 for ${result.requested} is below its median.`,
+      );
+    }
+    assert(
+      Number.isFinite(result.deltaP95Ms),
+      `Missing hand-to-idle p95 delta for tier ${result.requested}.`,
+    );
+    assert(result.trackingHands >= 1, `Tier ${result.requested} did not track a synthetic hand.`);
+    assert(
+      result.focusSource === 'hand',
+      `Tier ${result.requested} did not rack focus to the hand.`,
+    );
+  }
+
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `The hand-camera benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
   );
 });
 

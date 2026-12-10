@@ -12,6 +12,7 @@ import type {
   HandFrame,
   Locale,
   MotionPreference,
+  PassageSnapshot,
   PerfSample,
   QualityMode,
   QualitySnapshot,
@@ -22,6 +23,7 @@ import {
   ATELIER_TARGET_IDS,
   IDLE_CAMERA_SNAPSHOT,
   IDLE_GESTURE_SNAPSHOT,
+  IDLE_PASSAGE_SNAPSHOT,
   NEUTRAL_GESTURE_CONTROL,
 } from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
@@ -59,6 +61,7 @@ export class App {
   private perf: PerfSample | null = null;
   private selected: AtelierTargetId | null = null;
   private hovered: GiftId | null = null;
+  private passage: PassageSnapshot = IDLE_PASSAGE_SNAPSHOT;
   private ready = false;
   private lastLocale: Locale;
   private lastMotion: MotionPreference;
@@ -106,6 +109,7 @@ export class App {
       onCameraCancel: () => this.cancelCamera(),
       onCameraStop: () => this.stopCamera(),
       onGiftSelect: (target) => this.selectGift(target),
+      onPassageSkip: () => this.skipPassage(),
       onMessageClose: () => this.closeMessage(),
     });
 
@@ -139,6 +143,7 @@ export class App {
             onHover: this.handleHover,
             onSelect: this.handleSceneSelect,
             onAnchors: this.handleAnchors,
+            onPassage: this.handlePassage,
             gesture: (nowMs) => this.sampleGesture(nowMs),
           });
           this.runtime.start();
@@ -226,6 +231,11 @@ export class App {
     this.bus.emit('gift:selected', null);
   }
 
+  /** Leave the travel sequence and reveal the gift message immediately. */
+  skipPassage(): void {
+    this.runtime?.skipPassage();
+  }
+
   openSettings(): void {
     this.ui.openSettings();
   }
@@ -302,6 +312,10 @@ export class App {
     };
   }
 
+  getPassage(): PassageSnapshot {
+    return this.passage;
+  }
+
   getGestureSnapshot(): GestureSnapshot {
     return this.gestureSnapshot;
   }
@@ -337,6 +351,7 @@ export class App {
       capabilities: this.capabilities,
       selected: this.selected,
       hovered: this.hovered,
+      passage: this.passage,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };
@@ -520,6 +535,7 @@ export class App {
       resolvedMotion: this.store.resolvedMotion(),
       selected: this.selected,
       hovered: this.hovered,
+      passage: this.passage,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };
@@ -550,6 +566,18 @@ export class App {
 
   private readonly handleAnchors = (anchors: readonly AtelierAnchor[]): void => {
     this.ui.setAnchors(anchors);
+  };
+
+  private readonly handlePassage = (passage: PassageSnapshot): void => {
+    const previous = this.passage;
+    this.passage = passage;
+
+    if (previous.gift === passage.gift && previous.phase === passage.phase) return;
+
+    // The overlay and the message card only change on a phase or gift
+    // boundary; per-frame progress stays inside the scene.
+    this.ui.update(this.uiState());
+    this.bus.emit('passage:changed', passage);
   };
 
   private readonly handleContextLost = (): void => {

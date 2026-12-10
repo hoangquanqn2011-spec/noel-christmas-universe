@@ -26,6 +26,13 @@ const readSnapshot = async (page: Page) => {
   return snapshot;
 };
 
+const passageOverlay = (page: Page) => page.locator('[data-passage]');
+const messageCard = (page: Page) => page.locator('[data-message-card]');
+
+const skipPassage = async (page: Page): Promise<void> => {
+  await page.evaluate(() => window.__NOEL__?.skipPassage());
+};
+
 test.beforeEach(async ({ page }) => {
   await clearStorageOnce(page);
   await page.goto('/');
@@ -70,7 +77,15 @@ test('selects gifts and the star from the keyboard', async ({ page }) => {
   await enterClearing(page);
   await page.keyboard.press('1');
 
-  const card = page.locator('[data-message-card]');
+  const card = messageCard(page);
+  await expect(passageOverlay(page)).toBeVisible();
+  await expect(card).toBeHidden();
+  const travelling = (await readSnapshot(page)).passage;
+  expect(travelling.gift).toBe('ember');
+  expect(['opening', 'travelling']).toContain(travelling.phase);
+
+  await skipPassage(page);
+  await expect(passageOverlay(page)).toBeHidden();
   await expect(card).toBeVisible();
   await expect(
     card.getByRole('heading', { name: 'Điều ấm áp nhất không nằm trong hộp quà.' }),
@@ -102,12 +117,89 @@ test('exposes every gift as a projected accessible control', async ({ page }) =>
 
   await ember.click();
   await expect(ember).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-message-card]')).toBeVisible();
+  await expect(passageOverlay(page)).toBeVisible();
+  // The overlay is deliberately short; skip the animation stability wait.
+  await page.locator('[data-passage-skip]').click({ force: true });
+  await expect(messageCard(page)).toBeVisible();
   expect((await readSnapshot(page)).selected).toBe('ember');
 
   await page.locator('[data-message-close]').click();
-  await expect(page.locator('[data-message-card]')).toBeHidden();
+  await expect(messageCard(page)).toBeHidden();
   await expect(ember).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('carries every gift through its own passage to its message', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  const worlds = [
+    ['ember', 'Lò sưởi than hồng', 'Điều ấm áp nhất không nằm trong hộp quà.'],
+    ['pine', 'Rừng thông tĩnh', 'Một mùa sinh ra từ đất.'],
+    ['ivory', 'Phòng khách ngà', 'Những gì còn nguyên vẹn.'],
+    ['midnight', 'Đêm sao băng', 'Bầu trời phía trên bạn.'],
+    ['gilded', 'Giờ vàng', 'Ánh sáng không cần phô bày.'],
+    ['plum', 'Vườn mận', 'Điều bạn chưa nói.'],
+    ['frost', 'Cửa kính băng', 'Sự tĩnh lặng sau tuyết.'],
+  ] as const;
+
+  await enterClearing(page);
+
+  for (let index = 0; index < worlds.length; index += 1) {
+    const [id, world, title] = worlds[index]!;
+    await page.keyboard.press(String(index + 1));
+
+    await expect(passageOverlay(page)).toBeVisible();
+    await expect(page.locator('[data-passage-world]')).toHaveText(world);
+    await expect(page.locator('[data-passage-eyebrow]')).toContainText('MÓN QUÀ');
+    await expect(messageCard(page)).toBeHidden();
+    expect((await readSnapshot(page)).passage.gift).toBe(id);
+
+    await skipPassage(page);
+    await expect(passageOverlay(page)).toBeHidden();
+    await expect(messageCard(page).getByRole('heading', { name: title })).toBeVisible();
+    expect((await readSnapshot(page)).passage).toMatchObject({ gift: id, phase: 'arrived' });
+
+    await page.keyboard.press('Escape');
+    await expect(messageCard(page)).toBeHidden();
+  }
+});
+
+test('skips the journey with Escape before revealing the message', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await page.keyboard.press('5');
+  await expect(passageOverlay(page)).toBeVisible();
+  await expect(messageCard(page)).toBeHidden();
+
+  await page.keyboard.press('Escape');
+  await expect(passageOverlay(page)).toBeHidden();
+  await expect(
+    messageCard(page).getByRole('heading', { name: 'Ánh sáng không cần phô bày.' }),
+  ).toBeVisible();
+  expect((await readSnapshot(page)).passage).toMatchObject({ gift: 'gilded', phase: 'arrived' });
+});
+
+test('reveals the message immediately under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await page.keyboard.press('6');
+
+  await expect(passageOverlay(page)).toBeHidden();
+  await expect(
+    messageCard(page).getByRole('heading', { name: 'Điều bạn chưa nói.' }),
+  ).toBeVisible();
+  expect((await readSnapshot(page)).passage).toMatchObject({
+    gift: 'plum',
+    phase: 'arrived',
+    progress: 1,
+  });
 });
 
 test('switches to English and persists the choice', async ({ page }) => {
@@ -239,7 +331,20 @@ test('has no serious accessibility violations in intro, scene, message and setti
   expect(stageSerious).toEqual([]);
 
   await page.keyboard.press('2');
-  await expect(page.locator('[data-message-card]')).toBeVisible();
+  await expect(passageOverlay(page)).toBeVisible();
+  await expect(messageCard(page)).toBeHidden();
+
+  const passageResults = await new AxeBuilder({ page })
+    .include('[data-passage]')
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
+  const passageSerious = passageResults.violations.filter(
+    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+  );
+  expect(passageSerious).toEqual([]);
+
+  await skipPassage(page);
+  await expect(messageCard(page)).toBeVisible();
 
   const messageResults = await new AxeBuilder({ page })
     .include('[data-message-card]')

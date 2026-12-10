@@ -578,6 +578,159 @@ a {
 }
 
 /* --------------------------------------------------------------------------
+   Gift passages
+   -------------------------------------------------------------------------- */
+
+.passage {
+  --passage-accent: var(--gold);
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 7vw, 96px);
+  pointer-events: none;
+  animation: passage-screen 520ms var(--ease) both;
+}
+
+.passage-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 72% 58% at 50% 52%,
+      color-mix(in srgb, var(--passage-accent) 18%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(3, 4, 8, 0.52),
+      transparent 32%,
+      transparent 68%,
+      rgba(3, 4, 8, 0.62)
+    );
+  opacity: 0.9;
+}
+
+.passage-panel {
+  position: relative;
+  width: min(560px, calc(100vw - 48px));
+  padding: clamp(1.7rem, 3.2vw, 2.7rem) clamp(1.2rem, 3vw, 2.4rem);
+  border-top: 1px solid color-mix(in srgb, var(--passage-accent) 52%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--passage-accent) 32%, transparent);
+  background: linear-gradient(
+    180deg,
+    rgba(5, 6, 11, 0.08),
+    rgba(5, 6, 11, 0.56) 22%,
+    rgba(5, 6, 11, 0.56) 78%,
+    rgba(5, 6, 11, 0.08)
+  );
+  text-align: center;
+  animation: passage-panel 720ms var(--ease) both;
+}
+
+.passage-panel::before,
+.passage-panel::after {
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: clamp(18px, 3.5vh, 34px);
+  background: linear-gradient(180deg, transparent, var(--passage-accent));
+  content: '';
+  opacity: 0.55;
+}
+
+.passage-panel::before {
+  top: calc(-1 * clamp(18px, 3.5vh, 34px));
+}
+
+.passage-panel::after {
+  bottom: calc(-1 * clamp(18px, 3.5vh, 34px));
+  transform: rotate(180deg);
+}
+
+.passage-eyebrow {
+  margin: 0 0 1rem;
+  color: color-mix(in srgb, var(--passage-accent) 82%, white);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  animation: passage-rise 700ms var(--ease) 80ms both;
+}
+
+.passage-world {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.6vw, 3.2rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  animation: passage-rise 900ms var(--ease) 140ms both;
+}
+
+.passage-line {
+  max-width: 34ch;
+  margin: 0 auto 1.6rem;
+  color: var(--text-muted);
+  font-size: clamp(0.78rem, 1.4vw, 0.9rem);
+  font-weight: 300;
+  line-height: 1.8;
+  text-wrap: pretty;
+  animation: passage-rise 900ms var(--ease) 220ms both;
+}
+
+.passage-rail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-bottom: 1.4rem;
+}
+
+.passage-step {
+  width: 16px;
+  height: 1px;
+  background: rgba(246, 241, 231, 0.16);
+  transition:
+    background 600ms var(--ease),
+    box-shadow 600ms var(--ease),
+    width 600ms var(--ease);
+}
+
+.passage-step[data-current='true'] {
+  width: 30px;
+  background: var(--passage-accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--passage-accent) 70%, transparent);
+}
+
+.passage-skip {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  color: var(--text-faint);
+  font-size: 0.6rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  animation: passage-rise 900ms var(--ease) 320ms both;
+}
+
+.passage-skip:hover {
+  color: var(--text);
+}
+
+.atelier[data-journey='opening'] .target-layer,
+.atelier[data-journey='travelling'] .target-layer,
+.atelier[data-journey='opening'] .scene-caption,
+.atelier[data-journey='travelling'] .scene-caption,
+.atelier[data-journey='opening'] .hand-layer,
+.atelier[data-journey='travelling'] .hand-layer {
+  opacity: 0;
+  transition: opacity 360ms var(--ease);
+}
+
+/* --------------------------------------------------------------------------
    Message card
    -------------------------------------------------------------------------- */
 
@@ -1548,6 +1701,39 @@ select option {
 /* --------------------------------------------------------------------------
    Motion preferences
    -------------------------------------------------------------------------- */
+
+@keyframes passage-screen {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes passage-panel {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(1.015);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes passage-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
 @keyframes hint-breathe {
   0%,

@@ -12,9 +12,11 @@ import type {
   FocusSource,
   GiftId,
   HandTrack,
+  PassagePhase,
+  PassageSnapshot,
   QualityTier,
 } from '@/contracts';
-import { ATELIER_TARGET_IDS, GIFT_IDS } from '@/contracts';
+import { ATELIER_TARGET_IDS, GIFT_IDS, IDLE_PASSAGE_SNAPSHOT } from '@/contracts';
 import { getQualityTier } from '@/config/quality';
 import { clamp, damp } from '@/shared/math';
 import {
@@ -25,8 +27,19 @@ import {
 import { GIFT_BY_ID, buildGiftField, type GiftFieldHandles } from './gifts';
 import { createGradePass } from './grade';
 import { mapHandCamera, NEUTRAL_HAND_CAMERA, type HandCameraState } from './handCamera';
+import { buildPassageMotes, type PassageMotesHandles } from './motes';
+import {
+  GIFT_PASSAGES,
+  PASSAGE_ARRIVAL_MS,
+  passageCameraAt,
+  passageOpenAt,
+  passagePhaseAt,
+  passageProgressAt,
+  passageWorldAt,
+  type GiftPassageSpec,
+} from './passages';
 import { buildSnowfall, type SnowfallHandles } from './snow';
-import { ChristmasTree } from './tree';
+import { ChristmasTree, type TreePalette } from './tree';
 import { getAtelierDetail, TREE_BASE_Y, type AtelierDetail } from './detail';
 
 export interface AtelierSceneOptions {
@@ -37,6 +50,7 @@ export interface AtelierSceneOptions {
   readonly onHover: (gift: GiftId | null) => void;
   readonly onSelect: (target: AtelierTargetId | null) => void;
   readonly onAnchors: (anchors: readonly AtelierAnchor[]) => void;
+  readonly onPassage: (passage: PassageSnapshot) => void;
 }
 
 interface PointerState {
@@ -54,6 +68,38 @@ const TARGET_ANCHOR_INTERVAL = 0.06;
 const CAMERA_FOV = 36;
 const MAX_DISTANCE = 16.5;
 const MIN_DISTANCE = 9.7;
+
+const BASE_ATMOSPHERE = {
+  zenith: new THREE.Color(0x010206),
+  horizon: new THREE.Color(0x08131f),
+  warm: new THREE.Color(0xd08a4e),
+  cool: new THREE.Color(0x6d93c2),
+  moon: new THREE.Color(0xeaf0ff),
+  snow: new THREE.Color(0x8fa6bf),
+  shade: new THREE.Color(0x22354a),
+  fog: new THREE.Color(0x08111c),
+} as const;
+
+const BASE_LIGHTS = {
+  moon: new THREE.Color(0xa8c6ea),
+  fill: new THREE.Color(0xffce9a),
+  hemisphere: new THREE.Color(0x33506f),
+} as const;
+
+const BASE_TREE_PALETTE: TreePalette = {
+  warm: [1, 0.78, 0.44],
+  cool: [0.62, 0.8, 1],
+  key: [1, 0.68, 0.36],
+};
+
+const BASE_GRADE = {
+  saturation: 1.06,
+  vignette: 0.34,
+  grain: 0.013,
+  aberration: 0.00045,
+} as const;
+
+const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
 /**
  * The Atelier: one authored winter clearing, a single procedural tree, seven
@@ -79,6 +125,48 @@ export class AtelierScene {
   private readonly gifts: GiftFieldHandles;
   private readonly atmosphere: AtelierAtmosphereHandles;
   private readonly snowfall: SnowfallHandles;
+  private readonly passageMotes: PassageMotesHandles;
+  private readonly hemisphereLight: THREE.HemisphereLight;
+  private readonly moonLight: THREE.DirectionalLight;
+  private readonly fillLight: THREE.DirectionalLight;
+  private readonly palette = {
+    zenith: new THREE.Color(),
+    horizon: new THREE.Color(),
+    warm: new THREE.Color(),
+    cool: new THREE.Color(),
+    moon: new THREE.Color(),
+    snow: new THREE.Color(),
+    shade: new THREE.Color(),
+    fog: new THREE.Color(),
+  };
+  private readonly passageColors = {
+    zenith: new THREE.Color(),
+    horizon: new THREE.Color(),
+    warm: new THREE.Color(),
+    cool: new THREE.Color(),
+    moon: new THREE.Color(),
+    snow: new THREE.Color(),
+    shade: new THREE.Color(),
+    fog: new THREE.Color(),
+    lightMoon: new THREE.Color(),
+    lightFill: new THREE.Color(),
+    lightHemisphere: new THREE.Color(),
+  };
+  private readonly treePalette = {
+    warm: [1, 0.78, 0.44] as [number, number, number],
+    cool: [0.62, 0.8, 1] as [number, number, number],
+    key: [1, 0.68, 0.36] as [number, number, number],
+  };
+  private readonly passageOrigin = new THREE.Vector3();
+  private passageGift: GiftId | null = null;
+  private passageSpec: GiftPassageSpec | null = null;
+  private passageStartedAt = 0;
+  private passageProgress = 0;
+  private passagePhase: PassagePhase = 'idle';
+  private passageOpen = 0;
+  private passageWorld = 0;
+  private passageCamera = 0;
+  private lastPassage: PassageSnapshot = IDLE_PASSAGE_SNAPSHOT;
   private environment: {
     texture: THREE.Texture;
     dispose: () => void;
@@ -148,15 +236,16 @@ export class AtelierScene {
     this.scene.environment = this.environment.texture;
     this.scene.environmentIntensity = 0.78;
 
-    this.scene.add(new THREE.HemisphereLight(0x33506f, 0x1a0f0b, 0.55));
+    this.hemisphereLight = new THREE.HemisphereLight(0x33506f, 0x1a0f0b, 0.55);
+    this.scene.add(this.hemisphereLight);
 
-    const moon = new THREE.DirectionalLight(0xa8c6ea, 1.15);
-    moon.position.set(-4.5, 7.5, -5.5);
-    this.scene.add(moon);
+    this.moonLight = new THREE.DirectionalLight(0xa8c6ea, 1.15);
+    this.moonLight.position.set(-4.5, 7.5, -5.5);
+    this.scene.add(this.moonLight);
 
-    const fill = new THREE.DirectionalLight(0xffce9a, 0.95);
-    fill.position.set(2.6, 2.6, 6.2);
-    this.scene.add(fill);
+    this.fillLight = new THREE.DirectionalLight(0xffce9a, 0.95);
+    this.fillLight.position.set(2.6, 2.6, 6.2);
+    this.scene.add(this.fillLight);
 
     this.atmosphere = buildAtmosphere(this.detail);
     this.scene.add(this.atmosphere.group);
@@ -176,6 +265,9 @@ export class AtelierScene {
     this.snowfall = buildSnowfall(this.detail);
     this.snowfall.object3d.layers.set(1);
     this.scene.add(this.snowfall.object3d);
+
+    this.passageMotes = buildPassageMotes();
+    this.scene.add(this.passageMotes.object3d);
 
     this.starHit = new THREE.Mesh(
       new THREE.SphereGeometry(0.44, 12, 8),
@@ -266,6 +358,7 @@ export class AtelierScene {
       this.height * this.pixelRatio,
     );
     this.snowfall.setPixelRatio(this.pixelRatio);
+    this.passageMotes.setPixelRatio(this.pixelRatio);
     this.tree.setPixelRatio(this.pixelRatio);
     this.gifts.setViewport(aspect < 1 ? clamp(0.55 + aspect * 0.35, 0.6, 1) : 1);
     this.updateCamera(0, true);
@@ -278,14 +371,37 @@ export class AtelierScene {
     if (reduced) this.intro = 1;
     this.snowfall.setReducedMotion(reduced);
     this.atmosphere.setReducedMotion(reduced);
+    this.passageMotes.setReducedMotion(reduced);
   }
 
-  select(target: AtelierTargetId | null, announce = true): void {
+  select(target: AtelierTargetId | null, announce = true, instant = false): void {
     const next = target !== null && ATELIER_TARGET_IDS.includes(target) ? target : null;
     if (this.selected === next && !announce) return;
 
+    const previous = this.selected;
     this.selected = next;
+
+    if (next !== null && next !== 'star') {
+      if (next !== previous || this.passagePhase === 'idle') this.startPassage(next);
+      if (instant) this.skipPassage();
+    } else {
+      this.endPassage();
+    }
+
+    // Emit the passage before the selection callback so a canvas click never
+    // flashes the message card for one frame.
+    this.emitPassage(true);
     if (announce) this.options.onSelect(next);
+  }
+
+  /** Jump the active journey straight to its message, honouring reduced motion. */
+  skipPassage(): void {
+    if (!this.passageGift) return;
+    this.passageStartedAt = performance.now() - PASSAGE_ARRIVAL_MS - 1;
+    this.passagePhase = 'arrived';
+    this.passageProgress = 1;
+    this.passageOpen = 1;
+    this.emitPassage(true);
   }
 
   setHovered(gift: GiftId | null): void {
@@ -332,6 +448,11 @@ export class AtelierScene {
       },
       aperture: this.aperture,
       focusSource: this.focusSource,
+      passage: {
+        gift: this.passageGift,
+        phase: this.passagePhase,
+        progress: this.passageProgress,
+      },
     };
   }
 
@@ -348,15 +469,16 @@ export class AtelierScene {
 
     this.elapsed = elapsed;
     this.intro = damp(this.intro, this.introTarget, 1.7, delta);
+    this.updatePassage(performance.now(), delta);
 
     this.updateCamera(delta, false);
     this.tree.update(delta, this.elapsed, this.computeEnergy());
-    this.gifts.update(delta, this.elapsed, this.hovered, this.selectedGiftId());
+    this.gifts.update(delta, this.elapsed, this.hovered, this.selectedGiftId(), this.passageOpen);
     this.atmosphere.update(this.elapsed);
     this.snowfall.update(this.elapsed);
+    this.passageMotes.update(this.elapsed);
 
     this.updateFocus(delta);
-    this.updateGrade(delta);
 
     this.anchorTimer += delta;
     if (this.anchorTimer >= TARGET_ANCHOR_INTERVAL) {
@@ -387,6 +509,8 @@ export class AtelierScene {
     this.atmosphere.dispose();
     this.scene.remove(this.snowfall.object3d);
     this.snowfall.dispose();
+    this.scene.remove(this.passageMotes.object3d);
+    this.passageMotes.dispose();
     this.tree.star.remove(this.starHit);
     this.starHit.geometry.dispose();
     this.starHit.material.dispose();
@@ -411,6 +535,172 @@ export class AtelierScene {
     this.scene.environment = next.texture;
   }
 
+  private startPassage(gift: GiftId): void {
+    const spec = GIFT_PASSAGES[gift];
+    this.passageGift = gift;
+    this.passageSpec = spec;
+    this.passageStartedAt = performance.now();
+    this.passagePhase = this.reducedMotion ? 'arrived' : 'opening';
+    this.passageProgress = this.reducedMotion ? 1 : 0;
+    this.passageOpen = this.reducedMotion ? 1 : 0;
+    if (this.reducedMotion) this.passageWorld = 1;
+    this.passageCamera = this.reducedMotion ? 0 : this.passageCamera;
+
+    this.passageColors.zenith.setHex(spec.atmosphere.zenith);
+    this.passageColors.horizon.setHex(spec.atmosphere.horizon);
+    this.passageColors.warm.setHex(spec.atmosphere.warm);
+    this.passageColors.cool.setHex(spec.atmosphere.cool);
+    this.passageColors.moon.setHex(spec.atmosphere.moon);
+    this.passageColors.snow.setHex(spec.atmosphere.snow);
+    this.passageColors.shade.setHex(spec.atmosphere.shade);
+    this.passageColors.fog.setHex(spec.atmosphere.fog);
+    this.passageColors.lightMoon.setHex(spec.lights.moon);
+    this.passageColors.lightFill.setHex(spec.lights.fill);
+    this.passageColors.lightHemisphere.setHex(spec.lights.hemisphere);
+
+    this.passageMotes.setSpec(spec.motes, this.detail.passageMotes);
+    this.passageMotes.setReducedMotion(this.reducedMotion);
+    this.passageMotes.setIntensity(this.reducedMotion ? 0.42 : 0);
+
+    const handle = this.gifts.getGift(gift);
+    if (handle) {
+      this.passageOrigin.copy(handle.group.position);
+      this.passageOrigin.y += handle.bodyHeight * 0.62;
+      this.passageMotes.setOrigin(this.passageOrigin);
+    }
+  }
+
+  private endPassage(): void {
+    if (this.passageGift === null && this.passagePhase === 'idle') return;
+    this.passageGift = null;
+    this.passageStartedAt = 0;
+    this.passageProgress = 0;
+    this.passagePhase = 'idle';
+    this.passageOpen = 0;
+  }
+
+  private updatePassage(now: number, delta: number): void {
+    if (this.passageGift) {
+      const age = Math.max(0, now - this.passageStartedAt);
+      this.passageProgress = this.reducedMotion ? 1 : passageProgressAt(age);
+      this.passagePhase = this.reducedMotion ? 'arrived' : passagePhaseAt(age);
+      this.passageOpen = this.reducedMotion ? 1 : passageOpenAt(age);
+
+      const handle = this.gifts.getGift(this.passageGift);
+      if (handle) {
+        this.passageOrigin.copy(handle.group.position);
+        this.passageOrigin.y += handle.bodyHeight * 0.62;
+        this.passageMotes.setOrigin(this.passageOrigin);
+      }
+    }
+
+    const worldTarget = this.passageGift
+      ? this.reducedMotion
+        ? 1
+        : passageWorldAt(this.passageProgress)
+      : 0;
+    const cameraTarget =
+      this.passageGift && !this.reducedMotion ? passageCameraAt(this.passageProgress) : 0;
+
+    this.passageWorld = this.reducedMotion
+      ? worldTarget
+      : damp(this.passageWorld, worldTarget, 2.8, delta);
+    this.passageCamera = damp(this.passageCamera, cameraTarget, 3.4, delta);
+    this.passageMotes.setIntensity(
+      this.passageWorld *
+        (this.passagePhase === 'arrived' ? 0.82 : 1) *
+        (this.reducedMotion ? 0.42 : 1),
+    );
+
+    this.emitPassage();
+    this.applyPassageLook(delta);
+  }
+
+  private emitPassage(force = false): void {
+    const snapshot: PassageSnapshot = {
+      gift: this.passageGift,
+      phase: this.passagePhase,
+      progress: this.passageProgress,
+    };
+    const changed =
+      snapshot.phase !== this.lastPassage.phase ||
+      snapshot.gift !== this.lastPassage.gift ||
+      Math.abs(snapshot.progress - this.lastPassage.progress) >= 0.02;
+
+    if (!force && !changed) return;
+    this.lastPassage = snapshot;
+    this.options.onPassage(snapshot);
+  }
+
+  /** Blend the authored clearing toward the active passage's world. */
+  private applyPassageLook(delta: number): void {
+    const mix = this.passageWorld;
+    const spec = this.passageSpec;
+
+    const palette = this.palette;
+    palette.zenith.copy(BASE_ATMOSPHERE.zenith).lerp(this.passageColors.zenith, mix);
+    palette.horizon.copy(BASE_ATMOSPHERE.horizon).lerp(this.passageColors.horizon, mix);
+    palette.warm.copy(BASE_ATMOSPHERE.warm).lerp(this.passageColors.warm, mix);
+    palette.cool.copy(BASE_ATMOSPHERE.cool).lerp(this.passageColors.cool, mix);
+    palette.moon.copy(BASE_ATMOSPHERE.moon).lerp(this.passageColors.moon, mix);
+    palette.snow.copy(BASE_ATMOSPHERE.snow).lerp(this.passageColors.snow, mix);
+    palette.shade.copy(BASE_ATMOSPHERE.shade).lerp(this.passageColors.shade, mix);
+    palette.fog.copy(BASE_ATMOSPHERE.fog).lerp(this.passageColors.fog, mix);
+    this.atmosphere.setPalette(palette);
+
+    const target = spec?.tree ?? BASE_TREE_PALETTE;
+    for (const channel of ['warm', 'cool', 'key'] as const) {
+      const base = BASE_TREE_PALETTE[channel];
+      const to = target[channel];
+      const sample = this.treePalette[channel];
+      sample[0] = lerp(base[0], to[0], mix);
+      sample[1] = lerp(base[1], to[1], mix);
+      sample[2] = lerp(base[2], to[2], mix);
+    }
+    this.tree.setPalette(this.treePalette);
+
+    this.moonLight.color.copy(BASE_LIGHTS.moon).lerp(this.passageColors.lightMoon, mix);
+    this.fillLight.color.copy(BASE_LIGHTS.fill).lerp(this.passageColors.lightFill, mix);
+    this.hemisphereLight.color
+      .copy(BASE_LIGHTS.hemisphere)
+      .lerp(this.passageColors.lightHemisphere, mix);
+    this.moonLight.intensity = lerp(1.15, 1.32, mix);
+    this.fillLight.intensity = lerp(0.95, 1.3, mix);
+    this.hemisphereLight.intensity = lerp(0.55, 0.74, mix);
+
+    const baseWarmth = this.selected === 'star' ? 1.9 : this.selected !== null ? 1.35 : 1;
+    const grade = spec?.grade;
+    this.grade.uniforms['uTime']!.value = this.elapsed;
+    this.grade.uniforms['uWarmth']!.value = damp(
+      this.grade.uniforms['uWarmth']!.value as number,
+      lerp(baseWarmth, grade?.warmth ?? baseWarmth, mix),
+      2.4,
+      delta,
+    );
+    this.grade.uniforms['uSaturation']!.value = lerp(
+      BASE_GRADE.saturation,
+      grade?.saturation ?? BASE_GRADE.saturation,
+      mix,
+    );
+    this.grade.uniforms['uVignette']!.value = lerp(
+      BASE_GRADE.vignette,
+      grade?.vignette ?? BASE_GRADE.vignette,
+      mix,
+    );
+    this.grade.uniforms['uGrain']!.value = lerp(
+      BASE_GRADE.grain,
+      grade?.grain ?? BASE_GRADE.grain,
+      mix,
+    );
+    this.grade.uniforms['uAberration']!.value = lerp(
+      BASE_GRADE.aberration,
+      grade?.aberration ?? BASE_GRADE.aberration,
+      mix,
+    );
+    const bloomScale = lerp(1, spec?.bloom ?? 1, mix);
+    this.bloom.strength = this.detail.bloomStrength * bloomScale;
+  }
+
   private selectedGiftId(): GiftId | null {
     return this.selected !== null && this.selected !== 'star' ? this.selected : null;
   }
@@ -425,6 +715,8 @@ export class AtelierScene {
     const introEase = 1 - Math.pow(1 - this.intro, 3);
     const selectedGift = this.selectedGiftId();
     const gift = selectedGift ? GIFT_BY_ID[selectedGift] : null;
+    const passage = this.passageSpec;
+    const passageMix = this.passageCamera;
 
     const drift = reduced ? 0 : this.elapsed;
     const pointerX = reduced ? 0 : this.pointer.ndc.x;
@@ -439,24 +731,37 @@ export class AtelierScene {
     this.handDolly = snap ? hand.dolly : damp(this.handDolly, hand.dolly, 3, delta);
     this.handPinch = snap ? pinching : damp(this.handPinch, pinching, 4.2, delta);
 
-    const targetX = gift ? gift.position[0] * 0.34 : 0;
-    const targetY = gift ? gift.size[1] * 0.72 + 1.15 : this.selected === 'star' ? 3.1 : 2.42;
+    const targetX = gift ? gift.position[0] * (0.34 + passageMix * 0.18) : 0;
+    const targetY = gift
+      ? gift.size[1] * 0.72 + 1.15 + (passage?.camera.targetLift ?? 0) * passageMix
+      : this.selected === 'star'
+        ? 3.1
+        : 2.42;
     const pull = gift ? 0.55 : this.selected === 'star' ? 0.85 : 0;
+    const passageDolly = (passage?.camera.dolly ?? 0) * passageMix;
 
     const distance =
       this.baseDistance +
       (1 - introEase) * 4.2 -
       pull +
       this.handDolly +
+      passageDolly +
       Math.sin(drift * 0.19) * 0.07 +
       Math.abs(pointerX) * 0.04;
-    const azimuth = Math.sin(drift * 0.052) * 0.075 + pointerX * 0.05 + this.handAzimuth;
+    const passageSweep = Math.sin(this.passageProgress * Math.PI * 1.1) * 0.035 * passageMix;
+    const azimuth =
+      Math.sin(drift * 0.052) * 0.075 +
+      pointerX * 0.05 +
+      this.handAzimuth +
+      (passage?.camera.azimuth ?? 0) * passageMix +
+      passageSweep;
     const height =
       2.86 +
       (1 - introEase) * 1.5 +
       Math.sin(drift * 0.23) * 0.05 +
       pointerY * 0.16 +
-      this.handHeight;
+      this.handHeight +
+      (passage?.camera.height ?? 0) * passageMix;
 
     const x = Math.sin(azimuth) * distance;
     const z = Math.cos(azimuth) * distance;
@@ -480,7 +785,11 @@ export class AtelierScene {
     }
 
     this.camera.lookAt(this.lookTarget);
-    this.camera.rotation.z += reduced ? 0 : Math.sin(drift * 0.07) * 0.004 + pointerX * 0.0035;
+    this.camera.rotation.z += reduced
+      ? 0
+      : Math.sin(drift * 0.07) * 0.004 +
+        pointerX * 0.0035 +
+        (passage?.camera.roll ?? 0) * passageMix;
     this.camera.updateMatrixWorld();
 
     this.depthCamera.position.copy(this.camera.position);
@@ -530,7 +839,11 @@ export class AtelierScene {
     );
     const selected = this.selected !== null;
     const handActive = this.hands.length > 0 && !selected;
-    const apertureBase = selected ? 1.75 : handActive ? 0.62 + this.handPinch * 0.75 : 0.62;
+    const apertureBase = selected
+      ? 1.75 + this.passageCamera * 0.28
+      : handActive
+        ? 0.62 + this.handPinch * 0.75
+        : 0.62;
     const apertureTarget = this.detail.aperture * apertureBase;
     this.aperture = damp(this.aperture, apertureTarget, handActive ? 4 : 3.4, delta);
 
@@ -539,17 +852,6 @@ export class AtelierScene {
       uniforms['focus']!.value = this.focusDistance;
       uniforms['aperture']!.value = this.aperture;
     }
-  }
-
-  private updateGrade(delta: number): void {
-    const warmth = this.selected === 'star' ? 1.9 : this.selected !== null ? 1.35 : 1;
-    this.grade.uniforms['uTime']!.value = this.elapsed;
-    this.grade.uniforms['uWarmth']!.value = damp(
-      this.grade.uniforms['uWarmth']!.value as number,
-      warmth,
-      2,
-      delta,
-    );
   }
 
   private updateAnchors(): void {

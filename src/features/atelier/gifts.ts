@@ -148,6 +148,10 @@ const buildBow = (spec: GiftSpec, tubularSegments: number): THREE.BufferGeometry
 export interface GiftHandle {
   readonly spec: GiftSpec;
   readonly group: THREE.Group;
+  readonly lid: THREE.Group;
+  readonly beam: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>;
+  readonly bodyHeight: number;
+  readonly lidHeight: number;
   readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   readonly ribbonMaterial: THREE.MeshPhysicalMaterial;
   readonly glow: THREE.Sprite;
@@ -155,18 +159,60 @@ export interface GiftHandle {
   readonly basePosition: THREE.Vector3;
   hovered: boolean;
   selected: boolean;
+  /** Smoothed lid/beam opening in [0, 1]. */
+  opened: number;
 }
 
 export interface GiftFieldHandles {
   readonly group: THREE.Group;
   readonly gifts: readonly GiftHandle[];
   readonly hitMeshes: readonly THREE.Mesh[];
-  update(delta: number, elapsed: number, hovered: GiftId | null, selected: GiftId | null): void;
+  update(
+    delta: number,
+    elapsed: number,
+    hovered: GiftId | null,
+    selected: GiftId | null,
+    opening?: number,
+  ): void;
   setViewport(spread: number): void;
   getGift(id: GiftId): GiftHandle | undefined;
   getAnchor(id: GiftId, target: THREE.Vector3): THREE.Vector3;
   dispose(): void;
 }
+
+/** A soft vertical shaft: bright at the box, dissolving before it reaches the sky. */
+const createBeamTexture = (): THREE.CanvasTexture => {
+  const width = 32;
+  const height = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+
+  if (context) {
+    const gradient = context.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    gradient.addColorStop(0.45, 'rgba(255, 246, 228, 0.22)');
+    gradient.addColorStop(0.82, 'rgba(255, 250, 240, 0.72)');
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0.95)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, width, height);
+
+    const edge = context.createLinearGradient(0, 0, width, 0);
+    edge.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    edge.addColorStop(0.24, 'rgba(0, 0, 0, 0)');
+    edge.addColorStop(0.76, 'rgba(0, 0, 0, 0)');
+    edge.addColorStop(1, 'rgba(0, 0, 0, 1)');
+    context.globalCompositeOperation = 'destination-out';
+    context.fillStyle = edge;
+    context.fillRect(0, 0, width, height);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  return texture;
+};
 
 const createContactShadowTexture = (): THREE.CanvasTexture => {
   const size = 128;
@@ -207,6 +253,7 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
   const hitMeshes: THREE.Mesh[] = [];
   const shadowTexture = createContactShadowTexture();
   const glowTexture = createGlowTexture();
+  const beamTexture = createBeamTexture();
   const shadowGeometry = new THREE.PlaneGeometry(1, 1);
   const snowMaterial = new THREE.MeshStandardMaterial({
     color: 0xdfe9f2,
@@ -217,17 +264,12 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
 
   for (const spec of GIFT_LAYOUT) {
     const [width, height, depth] = spec.size;
+    const bodyHeight = height * 0.86;
+    const lidHeight = Math.max(0.075, height * 0.16);
     const gift = new THREE.Group();
     gift.position.set(spec.position[0], 0, spec.position[2]);
     gift.rotation.y = spec.rotationY;
 
-    const boxGeometry = new RoundedBoxGeometry(
-      width,
-      height,
-      depth,
-      detail.giftSegments,
-      Math.min(width, height, depth) * 0.075,
-    );
     const boxMaterial = new THREE.MeshPhysicalMaterial({
       color: spec.color,
       roughness: 0.48,
@@ -236,8 +278,16 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
       clearcoatRoughness: 0.3,
       envMapIntensity: 0.9,
     });
+
+    const boxGeometry = new RoundedBoxGeometry(
+      width,
+      bodyHeight,
+      depth,
+      detail.giftSegments,
+      Math.min(width, bodyHeight, depth) * 0.075,
+    );
     const box = new THREE.Mesh(boxGeometry, boxMaterial);
-    box.position.y = height * 0.5 + 0.008;
+    box.position.y = bodyHeight * 0.5 + 0.008;
     box.userData.giftId = spec.id;
     gift.add(box);
     hitMeshes.push(box);
@@ -253,23 +303,103 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
       envMapIntensity: 1.0,
     });
     const bandThickness = Math.max(0.055, Math.min(width, depth) * 0.16);
-    const bandA = new RoundedBoxGeometry(bandThickness, height + 0.014, depth + 0.02, 2, 0.018);
-    bandA.translate(0, height * 0.5 + 0.008, 0);
-    const bandB = new RoundedBoxGeometry(width + 0.02, height + 0.014, bandThickness, 2, 0.018);
-    bandB.translate(0, height * 0.5 + 0.008, 0);
+    const bodyBandA = new RoundedBoxGeometry(
+      bandThickness,
+      bodyHeight + 0.014,
+      depth + 0.02,
+      2,
+      0.018,
+    );
+    bodyBandA.translate(0, bodyHeight * 0.5 + 0.008, 0);
+    const bodyBandB = new RoundedBoxGeometry(
+      width + 0.02,
+      bodyHeight + 0.014,
+      bandThickness,
+      2,
+      0.018,
+    );
+    bodyBandB.translate(0, bodyHeight * 0.5 + 0.008, 0);
+    const bodyRibbonGeometry =
+      mergeGeometries([bodyBandA, bodyBandB], false) ?? new THREE.BufferGeometry();
+    bodyBandA.dispose();
+    bodyBandB.dispose();
+    gift.add(new THREE.Mesh(bodyRibbonGeometry, ribbonMaterial));
+
+    // The lid owns its own ribbon and bow, so the whole top can lift away in
+    // one motion without stretching the body bands.
+    const lid = new THREE.Group();
+    lid.position.y = bodyHeight + 0.008;
+    const lidGeometry = new RoundedBoxGeometry(
+      width * 1.012,
+      lidHeight,
+      depth * 1.012,
+      detail.giftSegments,
+      Math.min(width, lidHeight, depth) * 0.075,
+    );
+    const lidMesh = new THREE.Mesh(lidGeometry, boxMaterial);
+    lidMesh.position.y = lidHeight * 0.5;
+    lidMesh.userData.giftId = spec.id;
+    lid.add(lidMesh);
+    hitMeshes.push(lidMesh);
+
+    const lidBandA = new RoundedBoxGeometry(
+      bandThickness,
+      lidHeight + 0.012,
+      depth * 1.012 + 0.02,
+      2,
+      0.016,
+    );
+    lidBandA.translate(0, lidHeight * 0.5, 0);
+    const lidBandB = new RoundedBoxGeometry(
+      width * 1.012 + 0.02,
+      lidHeight + 0.012,
+      bandThickness,
+      2,
+      0.016,
+    );
+    lidBandB.translate(0, lidHeight * 0.5, 0);
     const bow = buildBow(spec, detail.bowSegments);
-    if (bow) bow.translate(0, height + 0.026, 0);
-    const parts = bow ? [bandA, bandB, bow] : [bandA, bandB];
-    const ribbonGeometry = mergeGeometries(parts, false) ?? new THREE.BufferGeometry();
-    for (const part of parts) part.dispose();
-    const ribbon = new THREE.Mesh(ribbonGeometry, ribbonMaterial);
-    gift.add(ribbon);
+    if (bow) bow.translate(0, lidHeight + 0.02, 0);
+    const lidParts = bow ? [lidBandA, lidBandB, bow] : [lidBandA, lidBandB];
+    const lidRibbonGeometry = mergeGeometries(lidParts, false) ?? new THREE.BufferGeometry();
+    for (const part of lidParts) part.dispose();
+    lid.add(new THREE.Mesh(lidRibbonGeometry, ribbonMaterial));
 
     const capGeometry = new RoundedBoxGeometry(width * 0.9, 0.018, depth * 0.9, 2, 0.024);
     const cap = new THREE.Mesh(capGeometry, snowMaterial);
-    cap.position.y = height + 0.016;
+    cap.position.y = lidHeight + 0.016;
     cap.rotation.y = 0.03;
-    gift.add(cap);
+    lid.add(cap);
+    gift.add(lid);
+
+    // A soft shaft of light escapes while the lid is open. It shares one
+    // procedural texture across all seven gifts and uses additive blending.
+    const beamGeometry = new THREE.CylinderGeometry(
+      Math.min(width, depth) * 0.26,
+      Math.min(width, depth) * 0.1,
+      1,
+      12,
+      1,
+      true,
+    );
+    beamGeometry.translate(0, 0.5, 0);
+    const beamMaterial = new THREE.MeshBasicMaterial({
+      map: beamTexture,
+      color: spec.ribbon,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const beam = new THREE.Mesh(beamGeometry, beamMaterial);
+    beam.position.y = bodyHeight + 0.004;
+    beam.scale.y = 0.001;
+    beam.renderOrder = 2;
+    beam.userData.skipDepth = true;
+    beam.layers.set(1);
+    gift.add(beam);
 
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -308,6 +438,10 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     gifts.push({
       spec,
       group: gift,
+      lid,
+      beam,
+      bodyHeight,
+      lidHeight,
       shadow,
       ribbonMaterial,
       glow,
@@ -315,6 +449,7 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
       basePosition: new THREE.Vector3(spec.position[0], 0, spec.position[2]),
       hovered: false,
       selected: false,
+      opened: 0,
     });
   }
 
@@ -337,24 +472,45 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     elapsed: number,
     hovered: GiftId | null,
     selected: GiftId | null,
+    opening = 0,
   ): void => {
     for (const gift of gifts) {
       const isHovered = hovered === gift.spec.id;
       const isSelected = selected === gift.spec.id;
-      const lift = isSelected ? 0.115 : isHovered ? 0.038 : 0;
+      const targetOpen = isSelected ? clamp(opening, 0, 1) : 0;
+      gift.opened = damp(gift.opened, targetOpen, 7, delta);
+
+      const open = gift.opened;
+      const lift = isSelected ? 0.115 + open * 0.035 : isHovered ? 0.038 : 0;
       gift.group.position.y = damp(gift.group.position.y, lift, 8, delta);
       gift.group.rotation.y =
         gift.spec.rotationY + (isSelected ? Math.sin(elapsed * 0.6) * 0.008 : 0);
+
+      gift.lid.position.y = gift.bodyHeight + 0.008 + open * (gift.spec.size[1] * 0.36 + 0.13);
+      gift.lid.rotation.x = open * -0.07;
+      gift.lid.rotation.y = open * 0.06;
+      gift.lid.rotation.z = open * 0.18;
+
+      gift.beam.position.y = gift.bodyHeight + 0.004;
+      gift.beam.scale.y = 0.001 + open * (gift.spec.size[1] * 1.7 + 1.15);
+      gift.beam.rotation.y = elapsed * 0.18 + gift.spec.number * 0.4;
+      gift.beam.material.opacity = open * 0.27;
+
       const pulse = 0.5 + 0.5 * Math.sin(elapsed * 1.6 + gift.spec.number * 1.3);
       gift.ribbonMaterial.emissiveIntensity =
-        (isSelected ? 0.52 : isHovered ? 0.2 : 0.06) + pulse * (isSelected ? 0.1 : 0.015);
+        (isSelected ? 0.52 : isHovered ? 0.2 : 0.06) +
+        open * 0.32 +
+        pulse * (isSelected ? 0.1 : 0.015);
       gift.glow.material.opacity =
-        (isSelected ? 0.62 : isHovered ? 0.28 : 0.12) + pulse * (isSelected ? 0.08 : 0.02);
+        (isSelected ? 0.62 : isHovered ? 0.28 : 0.12) +
+        open * 0.22 +
+        pulse * (isSelected ? 0.08 : 0.02);
       gift.glow.scale.setScalar(
         Math.max(gift.spec.size[0], gift.spec.size[2]) *
-          (isSelected ? 1.08 : isHovered ? 0.94 : 0.78),
+          (isSelected ? 1.08 + open * 0.24 : isHovered ? 0.94 : 0.78),
       );
-      gift.shadow.material.opacity = isSelected ? 0.24 : isHovered ? 0.3 : 0.38;
+      gift.shadow.material.opacity =
+        (isSelected ? 0.24 : isHovered ? 0.3 : 0.38) * (1 - open * 0.5);
     }
   };
 
@@ -391,6 +547,7 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     snowMaterial.dispose();
     shadowTexture.dispose();
     glowTexture.dispose();
+    beamTexture.dispose();
     group.clear();
   };
 

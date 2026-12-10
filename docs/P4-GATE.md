@@ -25,6 +25,14 @@ OutputPass`. Emissive and additive objects (fairy lights, snowfall, glows,
   overlay are no longer rendered. Their modules and tests remain in the
   repository; `src/features/atelier/` is the shipped path.
 
+### v4.2 — Gift Passages
+
+Opening gifts `1`–`7` now plays a 2.2-second authored journey: the lid lifts,
+the clearing blends into that gift's palette, motes and camera move, and only
+then does the message card appear. The star stays immediate. A visible skip
+button, `Escape` and `__NOEL__.skipPassage()` jump to arrival; reduced motion
+skips the travel but keeps the palette. See [`GIFT-PASSAGES.md`](GIFT-PASSAGES.md).
+
 ## Evidence
 
 Environment recorded by the benchmark itself
@@ -66,16 +74,30 @@ on other hardware.
 
 Zero console errors and zero page errors during the run.
 
+### Hand camera frame cost (v4.2)
+
+`npm run benchmark:hand-camera -- --frames=120 --tiers=auto,high,ultra` writes
+`docs/benchmarks/p4-hand-camera.json`. On the machine above, one synthetic hand
+refreshed every animation frame added **0.5–0.6 ms at p95** over the idle
+clearing: `auto` 17.5 ms, `high` 17.4 ms and `ultra` 17.5 ms. The raycast focus
+resolved to `hand` in every sample.
+
+This measures the downstream feature → gesture → router → hand-camera → raycast
+→ scene path only. MediaPipe inference, webcam capture and a real person are
+explicitly excluded, so no accuracy, end-to-end latency or real-device promise
+is made.
+
 ## Local quality gate
 
 ```
-npm run verify          # typecheck, lint, format, 167 unit tests, integrity, build
-npm run test:browser    # 21 Playwright journeys + axe checks
+npm run verify          # typecheck, lint, format, 184 unit tests, integrity, build
+npm run test:browser    # 30 Playwright journeys + axe checks
 npm run benchmark:atelier
+npm run benchmark:hand-camera
 ```
 
-All three pass on the machine above. `npm run verify` also validates
-`docs/benchmarks/p4-atelier.json` through `scripts/check-project.mjs`.
+All four pass on the machine above. `npm run verify` also validates the atelier
+and hand-camera benchmark files through `scripts/check-project.mjs`.
 
 ## Accessibility
 
@@ -94,8 +116,10 @@ All three pass on the machine above. `npm run verify` also validates
 - Mobile and low-end GPU frame pacing. The mobile journey is a layout and
   reachability check, not a performance claim.
 - Thermal behaviour over long sessions.
+- Per-passage frame pacing; the seven worlds share the measured render path but
+  have not been benchmarked individually.
 - Real two-hand webcam accuracy; that remains the P3 evidence, which used a
-  synthetic camera.
+  synthetic camera. The v4.2 hand-camera benchmark is synthetic as well.
 - Any comparison with other sites or engines.
 
 ## Rollback

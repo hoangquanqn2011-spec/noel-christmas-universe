@@ -1,6 +1,6 @@
 # Architecture — the Atelier
 
-Status: **P4 / v4.1.0**. This document describes what ships today, which modules
+Status: **P4 / v4.2.0**. This document describes what ships today, which modules
 are legacy, and which decisions are intentionally deferred. It is updated at
 every phase gate.
 
@@ -50,6 +50,9 @@ access before an explicit user action.
      handCamera.ts
   hand offsets · dolly · pinch
           │
+     passages.ts + motes.ts
+  seven worlds · palette · arrival
+          │
      grade.ts + textures.ts
   film grade · procedural maps
 ```
@@ -84,38 +87,40 @@ repository but are not constructed by the shipped runtime.
 
 ### 4.1 Shipped path
 
-| Path                                   | Responsibility                                                       |
-| -------------------------------------- | -------------------------------------------------------------------- |
-| `src/main.ts`                          | Bootstrap, DOM mount, debug API registration                         |
-| `src/app/App.ts`                       | State ownership, actions, runtime lifecycle, context-loss handling   |
-| `src/app/debug.ts`                     | `window.__NOEL__` snapshot/actions for tests                         |
-| `src/contracts/atelier.ts`             | Gift ids, target ids, anchors, scene snapshot                        |
-| `src/contracts/`                       | Shared capabilities, settings, perf, gesture, camera and event types |
-| `src/config/app.ts`                    | App name, version, storage key, debug query flag                     |
-| `src/config/quality.ts`                | Tier specs, labels, AUTO cap, recommendation, support checks         |
-| `src/config/settings.ts`               | Zod schema, defaults, parse/serialize                                |
-| `src/config/vision.ts`                 | Capture profile, gesture thresholds, tier FPS and asset paths        |
-| `src/core/capabilities.ts`             | One-shot WebGL2 and device probe                                     |
-| `src/core/settings-store.ts`           | Persistence, subscriptions, resolved motion                          |
-| `src/features/atelier/AtelierScene.ts` | Scene, camera, composer, raycasting, anchors, focus spring, disposal |
-| `src/features/atelier/handCamera.ts`   | Pure hand → orbit/height/shift/dolly/aperture mapping                |
-| `src/features/atelier/tree.ts`         | Procedural fir, needle tufts, baubles, fairy lights, star, skirt     |
-| `src/features/atelier/gifts.ts`        | Seven authored gifts, satin ribbons, snow caps, contact shadows      |
-| `src/features/atelier/atmosphere.ts`   | Sky dome, snow ground, distant pine silhouettes, environment map     |
-| `src/features/atelier/snow.ts`         | Point-shader snowfall with tier budget and reduced-motion pause      |
-| `src/features/atelier/grade.ts`        | Vignette, grain, split-tone and chromatic aberration pass            |
-| `src/features/atelier/detail.ts`       | Per-tier geometry budgets and tree dimensions                        |
-| `src/features/atelier/messages.ts`     | Typed gift/star message ids shared with the dictionaries             |
-| `src/features/atelier/textures.ts`     | Procedural canvas textures for snow, bark and grain                  |
-| `src/features/camera/CameraManager.ts` | Consent-gated stream lifecycle, error mapping and release            |
-| `src/features/gestures/`               | Feature extraction, one-euro filtering, hand identity, state machine |
-| `src/features/input/InputRouter.ts`    | Pointer/keyboard/touch arbitration and gesture lock/fade             |
-| `src/features/vision/`                 | Lazy MediaPipe landmarker and same-origin asset validation           |
-| `src/i18n/`                            | `vi` and `en` dictionaries, interpolation, number formatting         |
-| `src/render/Runtime.ts`                | Renderer, composer host, resize, DPR cap, frame loop, perf, context  |
-| `src/shared/`                          | EventBus, FrameMonitor, math, seeded RNG, disposable registry        |
-| `src/ui/UI.ts`                         | DOM shell, projected targets, dialogs, settings, focus and toasts    |
-| `src/ui/styles.css`                    | Design system, stage scrim, responsive layout, reduced-motion rules  |
+| Path                                   | Responsibility                                                                         |
+| -------------------------------------- | -------------------------------------------------------------------------------------- |
+| `src/main.ts`                          | Bootstrap, DOM mount, debug API registration                                           |
+| `src/app/App.ts`                       | State ownership, actions, runtime lifecycle, context-loss handling                     |
+| `src/app/debug.ts`                     | `window.__NOEL__` snapshot/actions for tests                                           |
+| `src/contracts/atelier.ts`             | Gift ids, target ids, anchors, scene snapshot                                          |
+| `src/contracts/`                       | Shared capabilities, settings, perf, gesture, camera and event types                   |
+| `src/config/app.ts`                    | App name, version, storage key, debug query flag                                       |
+| `src/config/quality.ts`                | Tier specs, labels, AUTO cap, recommendation, support checks                           |
+| `src/config/settings.ts`               | Zod schema, defaults, parse/serialize                                                  |
+| `src/config/vision.ts`                 | Capture profile, gesture thresholds, tier FPS and asset paths                          |
+| `src/core/capabilities.ts`             | One-shot WebGL2 and device probe                                                       |
+| `src/core/settings-store.ts`           | Persistence, subscriptions, resolved motion                                            |
+| `src/features/atelier/AtelierScene.ts` | Scene, camera, composer, raycasting, anchors, focus spring, passage blending, disposal |
+| `src/features/atelier/handCamera.ts`   | Pure hand → orbit/height/shift/dolly/aperture mapping                                  |
+| `src/features/atelier/passages.ts`     | Pure seven-world passage data, timing, phase and easing helpers                        |
+| `src/features/atelier/motes.ts`        | Reusable additive passage mote cloud and shader uniforms                               |
+| `src/features/atelier/tree.ts`         | Procedural fir, needle tufts, baubles, fairy lights, star, skirt                       |
+| `src/features/atelier/gifts.ts`        | Seven authored gifts, satin ribbons, snow caps, contact shadows                        |
+| `src/features/atelier/atmosphere.ts`   | Sky dome, snow ground, distant pine silhouettes, environment map                       |
+| `src/features/atelier/snow.ts`         | Point-shader snowfall with tier budget and reduced-motion pause                        |
+| `src/features/atelier/grade.ts`        | Vignette, grain, split-tone and chromatic aberration pass                              |
+| `src/features/atelier/detail.ts`       | Per-tier geometry budgets and tree dimensions                                          |
+| `src/features/atelier/messages.ts`     | Typed gift/star message ids shared with the dictionaries                               |
+| `src/features/atelier/textures.ts`     | Procedural canvas textures for snow, bark and grain                                    |
+| `src/features/camera/CameraManager.ts` | Consent-gated stream lifecycle, error mapping and release                              |
+| `src/features/gestures/`               | Feature extraction, one-euro filtering, hand identity, state machine                   |
+| `src/features/input/InputRouter.ts`    | Pointer/keyboard/touch arbitration and gesture lock/fade                               |
+| `src/features/vision/`                 | Lazy MediaPipe landmarker and same-origin asset validation                             |
+| `src/i18n/`                            | `vi` and `en` dictionaries, interpolation, number formatting                           |
+| `src/render/Runtime.ts`                | Renderer, composer host, resize, DPR cap, frame loop, perf, context                    |
+| `src/shared/`                          | EventBus, FrameMonitor, math, seeded RNG, disposable registry                          |
+| `src/ui/UI.ts`                         | DOM shell, projected targets, dialogs, settings, focus and toasts                      |
+| `src/ui/styles.css`                    | Design system, stage scrim, responsive layout, reduced-motion rules                    |
 
 ### 4.2 Retained legacy modules
 
@@ -148,6 +153,9 @@ requestAnimationFrame
   ├─ AtelierScene.setPresence(control.strength)   (optional camera channel)
   ├─ AtelierScene.setHands(control.hands)
   ├─ AtelierScene.update(delta, elapsed, pointer)
+  │    ├─ passage phase from performance.now()
+  │    ├─ palette, tree, light, grade and bloom blend
+  │    ├─ passage motes + authored camera move
   │    ├─ intro dolly + orbital drift + pointer parallax
   │    ├─ hand offsets → orbit, height, look shift, dolly
   │    ├─ hand raycast → focus target when nothing is selected
@@ -180,6 +188,9 @@ requestAnimationFrame
   reflections and ambient fill.
 - **Snow.** One `THREE.Points` object with a shader that wraps flakes in a
   volume around the camera. Count is per tier; reduced motion freezes it.
+- **Passage motes.** A second reusable additive `Points` cloud whose origin
+  follows the open gift. Each passage sets size, direction, swirl, spread and
+  height; tier budgets are 60–170 points. It fades with the passage world.
 - **Textures.** Snow grain, bark and a subtle paper grain are drawn on
   `OffscreenCanvas`/`canvas` at runtime. No image files are fetched.
 
@@ -312,14 +323,15 @@ interface AppEventMap {
   `on()` return an unsubscribe function.
 - `window.__NOEL__.snapshot()` returns a serializable view used by Playwright
   and the benchmark: `ready`, `webglAvailable`, `locale`, `motion`, `quality`,
-  `perf`, `introVisible`, `capabilities`, `selected`, `hovered`, `camera` and
-  `gesture`.
+  `perf`, `introVisible`, `capabilities`, `selected`, `hovered`, `passage`,
+  `camera` and `gesture`.
 - `window.__NOEL__.selectGift(id)` drives the same path as a click and the
   `1`–`7` / `0` keys. `setQuality`, `setLocale`, `setMotion`, `dismissIntro`,
-  `openSettings`, `closeSettings`, `closeMessage` and `injectHands` exist for
-  tests and diagnostics. `handCamera()` returns the hand count, aggregate
-  framing, dolly, damped offsets, aperture and focus source without exposing
-  landmark coordinates.
+  `openSettings`, `closeSettings`, `closeMessage`, `skipPassage` and
+  `injectHands` exist for tests and diagnostics. `handCamera()` returns the hand
+  count, aggregate framing, dolly, damped offsets, aperture and focus source
+  without exposing landmark coordinates. `passage()` returns the gift, phase and
+  progress.
 
 ## 9. Settings and i18n
 
@@ -337,19 +349,19 @@ interface AppEventMap {
 
 ## 10. Failure modes
 
-| Failure                | Behavior                                                               |
-| ---------------------- | ---------------------------------------------------------------------- |
-| WebGL2 unavailable     | Intro still works; entering shows a fallback panel with settings       |
-| Context lost           | Loop stops, toast appears; restoration rebuilds the scene and composer |
-| Unsupported tier       | Falls back to the highest supported tier and shows a toast             |
-| `localStorage` blocked | Defaults are used; updates remain in memory for the session            |
-| Invalid stored JSON    | Defaults replace the corrupt payload                                   |
-| Reduced motion         | Camera drift, intro dolly, snowfall and timed transitions stop         |
-| Camera denied          | Stays recoverable; pointer, keyboard and touch keep working            |
-| MediaPipe unavailable  | Tracker error toast; camera stays active; fallback inputs work         |
-| Hand lost              | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade            |
-| Hand camera absent     | Authored framing, tree focus; offsets ease back as the hands decay     |
-| Unknown locale/quality | Zod rejects the payload; defaults are used                             |
+| Failure                | Behavior                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| WebGL2 unavailable     | Intro still works; entering shows a fallback panel with settings               |
+| Context lost           | Loop stops, toast appears; restoration rebuilds the scene and composer         |
+| Unsupported tier       | Falls back to the highest supported tier and shows a toast                     |
+| `localStorage` blocked | Defaults are used; updates remain in memory for the session                    |
+| Invalid stored JSON    | Defaults replace the corrupt payload                                           |
+| Reduced motion         | Camera drift, intro dolly, snowfall, passage travel and timed transitions stop |
+| Camera denied          | Stays recoverable; pointer, keyboard and touch keep working                    |
+| MediaPipe unavailable  | Tracker error toast; camera stays active; fallback inputs work                 |
+| Hand lost              | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade                    |
+| Hand camera absent     | Authored framing, tree focus; offsets ease back as the hands decay             |
+| Unknown locale/quality | Zod rejects the payload; defaults are used                                     |
 
 ## 11. Test strategy
 

@@ -3,9 +3,21 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '@/shared/rng';
 import type { AtelierDetail } from './detail';
 
+export interface AtmospherePalette {
+  readonly zenith: THREE.Color;
+  readonly horizon: THREE.Color;
+  readonly warm: THREE.Color;
+  readonly cool: THREE.Color;
+  readonly moon: THREE.Color;
+  readonly snow: THREE.Color;
+  readonly shade: THREE.Color;
+  readonly fog: THREE.Color;
+}
+
 export interface AtelierAtmosphereHandles {
   readonly group: THREE.Group;
   update(elapsed: number): void;
+  setPalette(palette: AtmospherePalette): void;
   setReducedMotion(reduced: boolean): void;
   dispose(): void;
 }
@@ -343,15 +355,42 @@ export const buildAtmosphere = (detail: AtelierDetail): AtelierAtmosphereHandles
 
   group.add(sky, ground, pines.group);
 
-  const uniformsList = [
-    sky.material.uniforms as { uTime: { value: number }; uMotion: { value: number } },
-    ground.material.uniforms as { uTime: { value: number }; uMotion: { value: number } },
-  ];
+  const skyUniforms = sky.material.uniforms as {
+    uTime: { value: number };
+    uMotion: { value: number };
+    uZenith: { value: THREE.Color };
+    uHorizon: { value: THREE.Color };
+    uWarm: { value: THREE.Color };
+    uCool: { value: THREE.Color };
+    uMoon: { value: THREE.Color };
+  };
+  const groundUniforms = ground.material.uniforms as {
+    uTime: { value: number };
+    uMotion: { value: number };
+    uSnow: { value: THREE.Color };
+    uShade: { value: THREE.Color };
+    uWarm: { value: THREE.Color };
+    uCool: { value: THREE.Color };
+    uFog: { value: THREE.Color };
+  };
+  const uniformsList = [skyUniforms, groundUniforms];
 
   return {
     group,
     update: (elapsed) => {
       for (const uniforms of uniformsList) uniforms.uTime.value = elapsed;
+    },
+    setPalette: (palette) => {
+      skyUniforms.uZenith.value.copy(palette.zenith);
+      skyUniforms.uHorizon.value.copy(palette.horizon);
+      skyUniforms.uWarm.value.copy(palette.warm);
+      skyUniforms.uCool.value.copy(palette.cool);
+      skyUniforms.uMoon.value.copy(palette.moon);
+      groundUniforms.uSnow.value.copy(palette.snow);
+      groundUniforms.uShade.value.copy(palette.shade);
+      groundUniforms.uWarm.value.copy(palette.warm);
+      groundUniforms.uCool.value.copy(palette.cool);
+      groundUniforms.uFog.value.copy(palette.fog);
     },
     setReducedMotion: (reduced) => {
       for (const uniforms of uniformsList) uniforms.uMotion.value = reduced ? 0 : 1;

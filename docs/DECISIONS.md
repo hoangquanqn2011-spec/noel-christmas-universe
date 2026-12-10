@@ -452,10 +452,33 @@ legible without new UI.
 
 **Consequences:** the mapping lives in a pure module and is unit-tested; the
 camera offsets are subtle by design and ease back when hands leave. Selection
-always wins focus. A real-webcam calibration session and a frame-cost benchmark
-remain P5 work. Reduced motion keeps the P3 policy (inference stops), and the
-offset mapping has a second guard that cancels movement if synthetic hands ever
-reach it in that mode.
+always wins focus. A real-webcam calibration session remains P5 work; the
+synthetic frame-cost benchmark shipped in v4.2.0. Reduced motion keeps the P3
+policy (inference stops), and the offset mapping has a second guard that cancels
+movement if synthetic hands ever reach it in that mode.
+
+## ADR-028 — Gift passages are timed, skippable, and gated before the message
+
+**Date:** 2026-12-10 · **Status:** accepted · **Phase:** P4 (v4.2.0)
+
+**Decision:** opening a gift starts a 2.2-second authored passage — lid lift,
+palette/light/grade/bloom blend, ambient motes and a camera move — and the
+message card appears only at `arrived`. The star stays immediate. A visible skip
+button, `Escape` and the debug API jump to arrival; reduced motion jumps there
+immediately while still applying the palette. Passage data is pure and
+wall-clock driven.
+
+**Why:** the seven gifts needed distinct art worlds, not seven copies of one
+lift animation. A timed passage gives each world room to read without turning
+the interaction into a modal or a loading state. Wall-clock timing keeps the
+journey consistent when frames are slow; gating the card prevents the copy from
+covering the world it describes.
+
+**Consequences:** the overlay is a real labelled section with a live status and
+a keyboard skip, and the projected targets are hidden only while travelling.
+Quality changes reuse the current passage phase rather than replaying it. Each
+passage adds one small `Points` draw and reuses existing uniforms; per-passage
+frame cost is not yet benchmarked.
 
 ## Open decisions
 

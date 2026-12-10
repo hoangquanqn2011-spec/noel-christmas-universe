@@ -18,6 +18,24 @@ export interface AtelierAnchor {
 /** Where the depth-of-field focus distance came from. */
 export type FocusSource = 'selection' | 'hand' | 'tree';
 
+export const PASSAGE_PHASES = ['idle', 'opening', 'travelling', 'arrived'] as const;
+
+export type PassagePhase = (typeof PASSAGE_PHASES)[number];
+
+/** The active Gift Passage, or an idle snapshot when no gift is open. */
+export interface PassageSnapshot {
+  readonly gift: GiftId | null;
+  readonly phase: PassagePhase;
+  /** Overall journey progress in [0, 1]. */
+  readonly progress: number;
+}
+
+export const IDLE_PASSAGE_SNAPSHOT: PassageSnapshot = {
+  gift: null,
+  phase: 'idle',
+  progress: 0,
+};
+
 export interface HandFramingSnapshot {
   /** Mirrored midpoint in [0, 1]. */
   readonly x: number;
@@ -61,6 +79,7 @@ export interface AtelierSnapshot {
   };
   readonly aperture: number;
   readonly focusSource: FocusSource;
+  readonly passage: PassageSnapshot;
 }
 
 export const isGiftId = (value: string): value is GiftId =>

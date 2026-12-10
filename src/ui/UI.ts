@@ -8,15 +8,17 @@ import type {
   HandTrack,
   Locale,
   MotionPreference,
+  PassageSnapshot,
   PerfSample,
   QualityMode,
   QualitySnapshot,
   Settings,
 } from '@/contracts';
-import { ATELIER_TARGET_IDS, QUALITY_TIERS } from '@/contracts';
+import { ATELIER_TARGET_IDS, GIFT_IDS, QUALITY_TIERS } from '@/contracts';
 import { availableTiers, QUALITY_LABELS } from '@/config/quality';
 import { getAtelierDetail } from '@/features/atelier/detail';
 import { getMessage } from '@/features/atelier/messages';
+import { GIFT_PASSAGES } from '@/features/atelier/passages';
 import { APP_VERSION } from '@/config/app';
 import { formatNumber, getLocaleActionLabel, t } from '@/i18n';
 import { clamp } from '@/shared/math';
@@ -29,6 +31,7 @@ export interface UIState {
   readonly resolvedMotion: 'full' | 'reduce';
   readonly selected: AtelierTargetId | null;
   readonly hovered: AtelierTargetId | null;
+  readonly passage: PassageSnapshot;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
 }
@@ -45,6 +48,7 @@ export interface UIActions {
   readonly onCameraCancel: () => void;
   readonly onCameraStop: () => void;
   readonly onGiftSelect: (target: AtelierTargetId) => void;
+  readonly onPassageSkip: () => void;
   readonly onMessageClose: () => void;
 }
 
@@ -117,6 +121,18 @@ const template = `
           ></span>
         </div>
       </div>
+
+      <section class="passage" data-passage data-phase="idle" hidden aria-label="">
+        <div class="passage-veil" aria-hidden="true"></div>
+        <div class="passage-panel">
+          <p class="passage-eyebrow" data-passage-eyebrow></p>
+          <h2 class="passage-world" data-passage-world></h2>
+          <p class="passage-line" data-passage-line></p>
+          <div class="passage-rail" data-passage-rail aria-hidden="true"></div>
+          <button class="text-button passage-skip" type="button" data-passage-skip></button>
+        </div>
+        <p class="sr-only" data-passage-status aria-live="polite"></p>
+      </section>
 
       <aside class="message-card" data-message-card hidden aria-label="">
         <button class="card-close" type="button" data-message-close aria-label="">
@@ -282,6 +298,13 @@ export class UI {
   private readonly messageTitle: HTMLElement;
   private readonly messageBody: HTMLElement;
   private readonly messageHint: HTMLElement;
+  private readonly passageOverlay: HTMLElement;
+  private readonly passageEyebrow: HTMLElement;
+  private readonly passageWorld: HTMLElement;
+  private readonly passageLine: HTMLElement;
+  private readonly passageRail: HTMLElement;
+  private readonly passageSkip: HTMLButtonElement;
+  private readonly passageStatus: HTMLElement;
   private readonly intro: HTMLElement;
   private readonly settingsDialog: HTMLDialogElement;
   private readonly consentDialog: HTMLDialogElement;
@@ -319,6 +342,13 @@ export class UI {
     this.messageTitle = requireElement<HTMLElement>(root, '[data-message-title]');
     this.messageBody = requireElement<HTMLElement>(root, '[data-message-body]');
     this.messageHint = requireElement<HTMLElement>(root, '[data-message-hint]');
+    this.passageOverlay = requireElement<HTMLElement>(root, '[data-passage]');
+    this.passageEyebrow = requireElement<HTMLElement>(root, '[data-passage-eyebrow]');
+    this.passageWorld = requireElement<HTMLElement>(root, '[data-passage-world]');
+    this.passageLine = requireElement<HTMLElement>(root, '[data-passage-line]');
+    this.passageRail = requireElement<HTMLElement>(root, '[data-passage-rail]');
+    this.passageSkip = requireElement<HTMLButtonElement>(root, '[data-passage-skip]');
+    this.passageStatus = requireElement<HTMLElement>(root, '[data-passage-status]');
     this.intro = requireElement<HTMLElement>(root, '.intro');
     this.settingsDialog = requireElement<HTMLDialogElement>(root, '[data-settings]');
     this.consentDialog = requireElement<HTMLDialogElement>(root, '[data-consent]');
@@ -336,6 +366,7 @@ export class UI {
     this.localeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-locale]'));
 
     this.buildTargets();
+    this.buildPassageRail();
     this.bind();
     this.update(state);
   }
@@ -421,6 +452,8 @@ export class UI {
     this.setAttribute('[data-target-layer]', 'aria-label', t(locale, 'atelier.targets.label'));
     this.setAttribute('[data-perf-panel]', 'aria-label', t(locale, 'perf.title'));
     this.setText('[data-perf-focus-label]', t(locale, 'atelier.perf.focus'));
+    this.setAttribute('[data-passage]', 'aria-label', t(locale, 'atelier.passage.label'));
+    this.passageSkip.textContent = t(locale, 'atelier.passage.skip');
 
     this.renderLocaleButtons(locale);
     this.renderMotionOptions(locale);
@@ -439,7 +472,11 @@ export class UI {
         window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     document.documentElement.dataset.motion = reducedMotion ? 'reduce' : 'full';
 
-    if (state.selected) {
+    this.renderPassage(locale);
+
+    const cardReady =
+      state.selected !== null && (state.selected === 'star' || state.passage.phase === 'arrived');
+    if (cardReady && state.selected) {
       this.renderMessage(state.selected, locale);
       this.openMessageCard();
     } else {
@@ -570,6 +607,15 @@ export class UI {
     this.root.innerHTML = '';
   }
 
+  private buildPassageRail(): void {
+    for (const id of GIFT_IDS) {
+      const step = document.createElement('span');
+      step.className = 'passage-step';
+      step.dataset.passageStep = id;
+      this.passageRail.append(step);
+    }
+  }
+
   private buildTargets(): void {
     for (const id of ATELIER_TARGET_IDS) {
       const message = getMessage(id);
@@ -614,6 +660,7 @@ export class UI {
       'click',
       () => this.actions.onMessageClose(),
     );
+    this.passageSkip.addEventListener('click', () => this.actions.onPassageSkip());
     requireElement<HTMLButtonElement>(this.root, '[data-consent-allow]').addEventListener(
       'click',
       () => this.actions.onCameraToggle(),
@@ -682,7 +729,14 @@ export class UI {
     }
 
     if (event.key === 'Escape') {
-      if (this.messageTarget) {
+      const journey =
+        this.state.passage.gift !== null &&
+        this.state.passage.phase !== 'idle' &&
+        this.state.passage.phase !== 'arrived';
+      if (journey) {
+        event.preventDefault();
+        this.actions.onPassageSkip();
+      } else if (this.messageTarget) {
         event.preventDefault();
         this.actions.onMessageClose();
       } else if (this.settingsDialog.open) {
@@ -758,6 +812,44 @@ export class UI {
           frame.dataset.pinching === 'true' ? t(locale, 'atelier.hands.pinch') : '';
       }
     });
+  }
+
+  private renderPassage(locale: Locale): void {
+    const passage = this.state.passage;
+    const active = passage.gift !== null && passage.phase !== 'idle' && passage.phase !== 'arrived';
+
+    this.container.dataset.journey = active ? passage.phase : 'idle';
+    this.passageOverlay.hidden = !active;
+    this.passageOverlay.dataset.phase = passage.phase;
+
+    if (!active || passage.gift === null) {
+      this.passageStatus.textContent = '';
+      return;
+    }
+
+    const gift = passage.gift;
+    const message = getMessage(gift);
+    const world = t(locale, `atelier.${gift}.world` as Parameters<typeof t>[1]);
+    const line = t(locale, `atelier.${gift}.line` as Parameters<typeof t>[1]);
+
+    this.passageOverlay.style.setProperty('--passage-accent', GIFT_PASSAGES[gift].accent);
+    this.passageEyebrow.textContent = t(locale, 'atelier.passage.eyebrow', {
+      index: message.index,
+      world,
+    });
+    this.passageWorld.textContent = world;
+    this.passageLine.textContent = line;
+    this.passageStatus.textContent = t(
+      locale,
+      passage.phase === 'opening' ? 'atelier.passage.status' : 'atelier.passage.travelling',
+      { index: message.index, world },
+    );
+
+    for (const step of this.passageRail.children) {
+      if (step instanceof HTMLElement) {
+        step.dataset.current = String(step.dataset.passageStep === gift);
+      }
+    }
   }
 
   private renderMessage(id: AtelierTargetId, locale: Locale): void {

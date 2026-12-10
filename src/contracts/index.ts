@@ -15,8 +15,17 @@ export type {
   GiftId,
   HandCameraSnapshot,
   HandFramingSnapshot,
+  PassagePhase,
+  PassageSnapshot,
 } from './atelier';
-export { ATELIER_TARGET_IDS, GIFT_IDS, isAtelierTarget, isGiftId } from './atelier';
+export {
+  ATELIER_TARGET_IDS,
+  GIFT_IDS,
+  IDLE_PASSAGE_SNAPSHOT,
+  PASSAGE_PHASES,
+  isAtelierTarget,
+  isGiftId,
+} from './atelier';
 export type { Capabilities, QualitySnapshot, QualityTierSpec } from './capabilities';
 export type { AppEventMap, DebugSnapshot, EnvironmentSnapshot, Unsubscribe } from './events';
 export {
