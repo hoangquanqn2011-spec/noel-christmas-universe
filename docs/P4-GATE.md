@@ -125,5 +125,5 @@ and hand-camera benchmark files through `scripts/check-project.mjs`.
 ## Rollback
 
 Revert the release merge commit, or re-run **Deploy GitHub Pages** on the
-previous tag (`v0.3.0`). The particle modules are untouched, so a revert restores
-the previous hero experience without data migration.
+previous release tag. The passage data and motes are additive, so a revert
+restores the v4.1.0 experience without a storage or data migration.
