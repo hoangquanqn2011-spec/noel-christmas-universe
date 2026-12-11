@@ -31,6 +31,7 @@ export interface NoelDebugApi {
   setQuality(quality: QualityMode): void;
   selectGift(target: AtelierTargetId): void;
   skipPassage(): void;
+  holdPassage(hold: boolean): void;
   closeMessage(): void;
 }
 
@@ -59,6 +60,7 @@ export const installDebugApi = (app: App): void => {
     setQuality: (quality) => app.setQuality(quality),
     selectGift: (target) => app.selectGift(target),
     skipPassage: () => app.skipPassage(),
+    holdPassage: (hold) => app.holdPassage(hold),
     closeMessage: () => app.closeMessage(),
   };
 };

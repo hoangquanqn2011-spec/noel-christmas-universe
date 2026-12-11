@@ -33,6 +33,10 @@ const skipPassage = async (page: Page): Promise<void> => {
   await page.evaluate(() => window.__NOEL__?.skipPassage());
 };
 
+const holdPassage = async (page: Page, hold = true): Promise<void> => {
+  await page.evaluate((value) => window.__NOEL__?.holdPassage(value), hold);
+};
+
 test.beforeEach(async ({ page }) => {
   await clearStorageOnce(page);
   await page.goto('/');
@@ -75,6 +79,7 @@ test('selects gifts and the star from the keyboard', async ({ page }) => {
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
   await enterClearing(page);
+  await holdPassage(page);
   await page.keyboard.press('1');
 
   const card = messageCard(page);
@@ -115,6 +120,7 @@ test('exposes every gift as a projected accessible control', async ({ page }) =>
   await expect(ember).toHaveAttribute('aria-label', 'Mở món quà 01: Than hồng');
   await expect(ember).toHaveAttribute('aria-pressed', 'false');
 
+  await holdPassage(page);
   await ember.click();
   await expect(ember).toHaveAttribute('aria-pressed', 'true');
   await expect(passageOverlay(page)).toBeVisible();
@@ -146,6 +152,7 @@ test('carries every gift through its own passage to its message', async ({ page 
 
   for (let index = 0; index < worlds.length; index += 1) {
     const [id, world, title] = worlds[index]!;
+    await holdPassage(page);
     await page.keyboard.press(String(index + 1));
 
     await expect(passageOverlay(page)).toBeVisible();
@@ -169,6 +176,7 @@ test('skips the journey with Escape before revealing the message', async ({ page
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
   await enterClearing(page);
+  await holdPassage(page);
   await page.keyboard.press('5');
   await expect(passageOverlay(page)).toBeVisible();
   await expect(messageCard(page)).toBeHidden();
@@ -330,6 +338,7 @@ test('has no serious accessibility violations in intro, scene, message and setti
   );
   expect(stageSerious).toEqual([]);
 
+  await holdPassage(page);
   await page.keyboard.press('2');
   await expect(passageOverlay(page)).toBeVisible();
   await expect(messageCard(page)).toBeHidden();

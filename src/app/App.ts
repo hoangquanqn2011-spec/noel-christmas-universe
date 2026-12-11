@@ -236,6 +236,11 @@ export class App {
     this.runtime?.skipPassage();
   }
 
+  /** Freeze or resume passage time for tests and diagnostics. */
+  holdPassage(hold: boolean): void {
+    this.runtime?.holdPassage(hold);
+  }
+
   openSettings(): void {
     this.ui.openSettings();
   }

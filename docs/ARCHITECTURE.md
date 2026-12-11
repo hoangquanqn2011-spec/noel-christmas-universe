@@ -327,11 +327,12 @@ interface AppEventMap {
   `camera` and `gesture`.
 - `window.__NOEL__.selectGift(id)` drives the same path as a click and the
   `1`–`7` / `0` keys. `setQuality`, `setLocale`, `setMotion`, `dismissIntro`,
-  `openSettings`, `closeSettings`, `closeMessage`, `skipPassage` and
-  `injectHands` exist for tests and diagnostics. `handCamera()` returns the hand
-  count, aggregate framing, dolly, damped offsets, aperture and focus source
-  without exposing landmark coordinates. `passage()` returns the gift, phase and
-  progress.
+  `openSettings`, `closeSettings`, `closeMessage`, `skipPassage`,
+  `holdPassage` and `injectHands` exist for tests and diagnostics. `holdPassage`
+  freezes passage time and can arm a journey before it starts. `handCamera()`
+  returns the hand count, aggregate framing, dolly, damped offsets, aperture and
+  focus source without exposing landmark coordinates. `passage()` returns the
+  gift, phase and progress.
 
 ## 9. Settings and i18n
 

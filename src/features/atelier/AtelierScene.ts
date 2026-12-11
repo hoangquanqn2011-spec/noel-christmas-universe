@@ -163,6 +163,8 @@ export class AtelierScene {
   private passageStartedAt = 0;
   private passageProgress = 0;
   private passagePhase: PassagePhase = 'idle';
+  private passageHeld = false;
+  private passageHeldAge = 0;
   private passageOpen = 0;
   private passageWorld = 0;
   private passageCamera = 0;
@@ -397,11 +399,34 @@ export class AtelierScene {
   /** Jump the active journey straight to its message, honouring reduced motion. */
   skipPassage(): void {
     if (!this.passageGift) return;
+    this.passageHeld = false;
     this.passageStartedAt = performance.now() - PASSAGE_ARRIVAL_MS - 1;
     this.passagePhase = 'arrived';
     this.passageProgress = 1;
     this.passageOpen = 1;
     this.emitPassage(true);
+  }
+
+  /**
+   * Freeze or resume the wall clock for tests and diagnostics. The overlay and
+   * the scene keep rendering; only the passage's age stops advancing. Holding
+   * while no journey is active arms the next one so a selection and the hold
+   * can be issued in the same task without a race.
+   */
+  holdPassage(hold: boolean): void {
+    if (this.passageGift === null) {
+      this.passageHeld = hold;
+      return;
+    }
+    if (this.passageHeld === hold) return;
+    if (hold) {
+      this.passageHeldAge = Math.max(0, performance.now() - this.passageStartedAt);
+      this.passageHeld = true;
+      return;
+    }
+
+    this.passageHeld = false;
+    this.passageStartedAt = performance.now() - this.passageHeldAge;
   }
 
   setHovered(gift: GiftId | null): void {
@@ -539,6 +564,7 @@ export class AtelierScene {
     const spec = GIFT_PASSAGES[gift];
     this.passageGift = gift;
     this.passageSpec = spec;
+    this.passageHeldAge = 0;
     this.passageStartedAt = performance.now();
     this.passagePhase = this.reducedMotion ? 'arrived' : 'opening';
     this.passageProgress = this.reducedMotion ? 1 : 0;
@@ -576,11 +602,12 @@ export class AtelierScene {
     this.passageStartedAt = 0;
     this.passageProgress = 0;
     this.passagePhase = 'idle';
+    this.passageHeld = false;
     this.passageOpen = 0;
   }
 
   private updatePassage(now: number, delta: number): void {
-    if (this.passageGift) {
+    if (this.passageGift && !this.passageHeld) {
       const age = Math.max(0, now - this.passageStartedAt);
       this.passageProgress = this.reducedMotion ? 1 : passageProgressAt(age);
       this.passagePhase = this.reducedMotion ? 'arrived' : passagePhaseAt(age);

@@ -133,6 +133,10 @@ export class Runtime implements Disposable {
     this.scene.select(target, announce);
   }
 
+  holdPassage(hold: boolean): void {
+    this.scene.holdPassage(hold);
+  }
+
   /** End the active Gift Passage early and surface its message. */
   skipPassage(): void {
     this.scene.skipPassage();

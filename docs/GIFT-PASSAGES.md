@@ -104,7 +104,17 @@ window.__NOEL__.passage();
 
 window.__NOEL__.skipPassage();
 // { gift: 'ember', phase: 'arrived', progress: 1 }
+
+window.__NOEL__.holdPassage(true);
+// Freeze the passage wall clock. When no journey is active this arms the next
+// one, so a selection and the hold can be issued in the same task.
+
+window.__NOEL__.holdPassage(false);
+// Resume from the held age; skipPassage() also releases the hold.
 ```
+
+Playwright arms the hold before selecting a gift so the 2.2 s timeline cannot
+outrun the assertions on software WebGL.
 
 Coverage:
 
