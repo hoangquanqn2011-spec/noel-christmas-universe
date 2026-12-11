@@ -87,11 +87,15 @@ This measures the downstream feature → gesture → router → hand-camera → 
 explicitly excluded, so no accuracy, end-to-end latency or real-device promise
 is made.
 
+The v4.2.1 constellation, fingertip aim and hand feed-forward reuse that path.
+The canvas overlay draws at tracker rate and has not been benchmarked
+separately, so the v4.2.0 numbers above are not presented as its frame cost.
+
 ## Local quality gate
 
 ```
-npm run verify          # typecheck, lint, format, 184 unit tests, integrity, build
-npm run test:browser    # 30 Playwright journeys + axe checks
+npm run verify          # typecheck, lint, format, 191 unit tests, integrity, build
+npm run test:browser    # 31 Playwright journeys + axe checks
 npm run benchmark:atelier
 npm run benchmark:hand-camera
 ```

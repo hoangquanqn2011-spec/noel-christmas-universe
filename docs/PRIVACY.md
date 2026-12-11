@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-10 · Version: 4.2.0 (P4)
+Effective: 2026-12-11 · Version: 4.2.1 (P4)
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -8,11 +8,11 @@ remains gated behind explicit consent.
 
 ## 1. What NOËL collects
 
-| Data                                                                                 | Where                                 | Why                                              | Retention                       |
-| ------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------------ | ------------------------------- |
-| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1` | Remember the user's choices on this device       | Until the user clears site data |
-| Camera frames, only after the user enables gestures (P3)                             | In-memory video element               | Locate hands on this device                      | Discarded when the stream stops |
-| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                     | Drive the pointer, gesture state and hand camera | Discarded when tracking stops   |
+| Data                                                                                 | Where                                 | Why                                                             | Retention                       |
+| ------------------------------------------------------------------------------------ | ------------------------------------- | --------------------------------------------------------------- | ------------------------------- |
+| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1` | Remember the user's choices on this device                      | Until the user clears site data |
+| Camera frames, only after the user enables gestures (P3)                             | In-memory video element               | Locate hands on this device                                     | Discarded when the stream stops |
+| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                     | Drive the pointer, gesture state, constellation and hand camera | Discarded when tracking stops   |
 
 That is the complete list. No value is sent to a server. Camera frames are never
 recorded, stored, uploaded or turned into an image file; only derived hand
@@ -103,9 +103,10 @@ Camera access is optional and consent-gated:
    unloaded, and when the WebGL context is lost.
 5. Denying permission leaves pointer, keyboard and touch input fully usable and
    shows a recoverable explanation.
-6. Hand landmarks exist only in memory while the camera is active. They are
-   never stored in `localStorage`, sent over the network or attached to a
-   recording. The debug snapshot exposes only an aggregate hand count,
+6. Hand landmarks exist only in memory while the camera is active. They drive
+   the pointer, gesture state, the decorative constellation and the focus ray.
+   They are never stored in `localStorage`, sent over the network or attached to
+   a recording. The debug snapshot exposes only an aggregate hand count,
    confidence, a mirrored midpoint, palm spread, camera offsets and a focus
    source; landmark coordinates do not appear.
 7. The MediaPipe runtime and model are same-origin static files. No CDN,
@@ -117,9 +118,11 @@ Camera access is optional and consent-gated:
    hidden, so the user keeps the final control over the device.
 
 Since v4.1, the same in-memory features also drive the hand camera: a mirrored
-aggregate midpoint, palm spread and pinch are used for framing and focus. They
-follow the same retention rules and are never stored or sent. The debug API adds
-only the aggregate framing and camera offsets, not landmarks.
+aggregate midpoint, palm spread and pinch are used for framing and focus. Since
+v4.2.1, the filtered landmarks also draw the constellation and aim the focus ray
+at the index fingertip. They follow the same retention rules and are never
+stored or sent. The debug API adds only the aggregate framing and camera
+offsets, not landmarks.
 
 The camera stream is not started by the app until the user completes the two
 explicit actions above; the debug API reports the lifecycle state but cannot

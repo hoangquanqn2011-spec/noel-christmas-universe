@@ -23,6 +23,27 @@ import { APP_VERSION } from '@/config/app';
 import { formatNumber, getLocaleActionLabel, t } from '@/i18n';
 import { clamp } from '@/shared/math';
 
+const TAU = Math.PI * 2;
+const HAND_JOINTS = 21;
+const HAND_WRIST = 0;
+const HAND_PALM = [0, 5, 9, 13, 17] as const;
+const HAND_TIPS = new Set([4, 8, 12, 16, 20]);
+
+/**
+ * Fine gold threads rather than a neon debug rig: the constellation should
+ * read as the same material language as the tree lights.
+ */
+const HAND_CHAINS: ReadonlyArray<{
+  readonly ink: string;
+  readonly points: readonly number[];
+}> = [
+  { ink: 'rgba(232, 199, 143, 0.46)', points: [0, 1, 2, 3, 4] },
+  { ink: 'rgba(247, 227, 187, 0.5)', points: [0, 5, 6, 7, 8] },
+  { ink: 'rgba(226, 197, 146, 0.44)', points: [0, 9, 10, 11, 12] },
+  { ink: 'rgba(218, 188, 174, 0.4)', points: [0, 13, 14, 15, 16] },
+  { ink: 'rgba(191, 211, 219, 0.38)', points: [0, 17, 18, 19, 20] },
+];
+
 export interface UIState {
   readonly locale: Locale;
   readonly settings: Settings;
@@ -108,6 +129,7 @@ const template = `
       </div>
 
       <div class="hand-layer" data-hand-layer data-ui="hands" aria-hidden="true">
+        <canvas class="hand-skeleton" data-hand-skeleton aria-hidden="true"></canvas>
         <div class="hand-frame" data-hand-frame hidden>
           <span class="hand-frame-inner"></span>
           <span class="hand-frame-label"
@@ -290,6 +312,8 @@ export class UI {
   private readonly container: HTMLElement;
   private readonly targetLayer: HTMLElement;
   private readonly targetButtons = new Map<AtelierTargetId, HTMLButtonElement>();
+  private readonly handSkeleton: HTMLCanvasElement;
+  private readonly handSkeletonContext: CanvasRenderingContext2D | null;
   private readonly handFrames: HTMLElement[];
   private readonly handNames: HTMLElement[];
   private readonly handPinches: HTMLElement[];
@@ -334,6 +358,8 @@ export class UI {
     root.innerHTML = template;
     this.container = requireElement<HTMLElement>(root, '[data-atelier]');
     this.targetLayer = requireElement<HTMLElement>(root, '[data-target-layer]');
+    this.handSkeleton = requireElement<HTMLCanvasElement>(root, '[data-hand-skeleton]');
+    this.handSkeletonContext = this.handSkeleton.getContext('2d');
     this.handFrames = Array.from(root.querySelectorAll<HTMLElement>('[data-hand-frame]'));
     this.handNames = Array.from(root.querySelectorAll<HTMLElement>('[data-hand-name]'));
     this.handPinches = Array.from(root.querySelectorAll<HTMLElement>('[data-hand-pinch]'));
@@ -506,6 +532,8 @@ export class UI {
     const height = Math.max(1, rect.height);
     const compact = width < 700;
 
+    this.drawHandSkeletons(hands, width, height);
+
     for (let index = 0; index < this.handFrames.length; index += 1) {
       const frame = this.handFrames[index];
       if (!frame) continue;
@@ -517,6 +545,8 @@ export class UI {
         continue;
       }
 
+      // The reticle marks the palm anchor; the constellation is allowed to
+      // extend past it toward the fingertips, like a star chart.
       const size = clamp(
         hand.span * (compact ? 860 : 1080),
         compact ? 48 : 56,
@@ -544,6 +574,119 @@ export class UI {
       const pinchText = hand.isPinching ? t(this.state.locale, 'atelier.hands.pinch') : '';
       if (pinch && pinch.textContent !== pinchText) pinch.textContent = pinchText;
     }
+  }
+
+  /**
+   * Draws the decorative constellation at tracker rate. It stays in CSS pixels
+   * and is capped at DPR 2 so a high-density phone does not quadruple the
+   * canvas fill for a 21-point overlay. The last frame remains on the canvas
+   * while the layer fades out when the hands leave.
+   */
+  private drawHandSkeletons(hands: readonly HandTrack[], width: number, height: number): void {
+    const canvas = this.handSkeleton;
+    const ctx = this.handSkeletonContext;
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelWidth = Math.max(1, Math.round(width * dpr));
+    const pixelHeight = Math.max(1, Math.round(height * dpr));
+
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.dataset.visible = hands.length > 0 ? 'true' : 'false';
+    if (hands.length === 0) return;
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (const hand of hands) {
+      const points = hand.landmarks;
+      if (points.length < HAND_JOINTS) continue;
+
+      ctx.globalAlpha = 0.35 + clamp(hand.confidence, 0, 1) * 0.3;
+
+      // A barely-there palm veil gives the threads a body without filling the
+      // scene with a solid shape.
+      ctx.beginPath();
+      for (const [step, index] of HAND_PALM.entries()) {
+        const point = points[index];
+        if (!point) continue;
+        if (step === 0) ctx.moveTo(point.x * width, point.y * height);
+        else ctx.lineTo(point.x * width, point.y * height);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(236, 213, 170, 0.02)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(236, 213, 170, 0.1)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      for (const chain of HAND_CHAINS) {
+        ctx.beginPath();
+        for (let step = 1; step < chain.points.length; step += 1) {
+          const from = points[chain.points[step - 1] ?? -1];
+          const to = points[chain.points[step] ?? -1];
+          if (!from || !to) continue;
+          ctx.moveTo(from.x * width, from.y * height);
+          ctx.lineTo(to.x * width, to.y * height);
+        }
+        ctx.strokeStyle = chain.ink;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+
+      for (let index = 0; index < HAND_JOINTS; index += 1) {
+        const point = points[index];
+        if (!point) continue;
+
+        const tip = HAND_TIPS.has(index);
+        const depth = clamp(1 - point.z * 1.8, 0.78, 1.35);
+        const radius = (tip ? 2.4 : index === HAND_WRIST ? 2.1 : 1.5) * depth;
+        const x = point.x * width;
+        const y = point.y * height;
+
+        if (tip) {
+          ctx.beginPath();
+          ctx.arc(x, y, radius + 3.6, 0, TAU);
+          ctx.fillStyle = 'rgba(246, 226, 184, 0.07)';
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, TAU);
+        ctx.fillStyle = tip ? 'rgba(252, 238, 207, 0.88)' : 'rgba(240, 222, 186, 0.68)';
+        ctx.fill();
+      }
+
+      const thumb = points[4];
+      const indexTip = points[8];
+      if (thumb && indexTip && (hand.isPinching || hand.pinch < 0.36)) {
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = 'rgba(255, 223, 160, 0.9)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(thumb.x * width, thumb.y * height);
+        ctx.lineTo(indexTip.x * width, indexTip.y * height);
+        ctx.stroke();
+        ctx.restore();
+
+        const midX = ((thumb.x + indexTip.x) / 2) * width;
+        const midY = ((thumb.y + indexTip.y) / 2) * height;
+        ctx.beginPath();
+        ctx.arc(midX, midY, 1.8, 0, TAU);
+        ctx.fillStyle = 'rgba(255, 231, 181, 0.88)';
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
   }
 
   setPerf(sample: PerfSample, quality: QualitySnapshot, pixelRatio: number): void {

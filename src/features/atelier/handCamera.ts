@@ -109,3 +109,47 @@ export const mapHandCamera = (
     aperture: 1 + pinching * 0.8,
   };
 };
+
+const INDEX_TIP = 8;
+const THUMB_TIP = 4;
+
+export interface HandAim {
+  /** Mirrored normalized screen space in [0, 1]. */
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Where the hand camera should aim the focus ray.
+ *
+ * The index tip is the pointing end of the hand, so it reads more literally
+ * than the palm centroid. Two hands average their index tips; a single pinch
+ * uses the thumb-index tether midpoint, which is the point the fingers make.
+ * A hand without landmarks falls back to its framing point.
+ */
+export const handFocusPoint = (hands: readonly HandTrack[]): HandAim | null => {
+  const tracked = hands.slice(0, 2);
+  const [only] = tracked;
+  if (!only) return null;
+
+  const tips = tracked.map((hand) => {
+    const tip = hand.landmarks[INDEX_TIP];
+    return tip ? { x: tip.x, y: tip.y } : { x: hand.x, y: hand.y };
+  });
+
+  let aim = {
+    x: mean(tips.map((tip) => tip.x)),
+    y: mean(tips.map((tip) => tip.y)),
+  };
+
+  const thumb = only.landmarks[THUMB_TIP];
+  const index = only.landmarks[INDEX_TIP];
+  if (tracked.length === 1 && only.isPinching && thumb && index) {
+    aim = {
+      x: (thumb.x + index.x) / 2,
+      y: (thumb.y + index.y) / 2,
+    };
+  }
+
+  return { x: clamp(aim.x, 0, 1), y: clamp(aim.y, 0, 1) };
+};

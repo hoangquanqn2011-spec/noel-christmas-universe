@@ -31,6 +31,16 @@ describe('FeatureExtractor', () => {
     expect(features?.pinch).toBeGreaterThan(VISION_LIMITS.pinchExit);
   });
 
+  it('keeps 21 filtered landmarks and derives the palm from them', () => {
+    const extractor = new FeatureExtractor();
+    const [features] = feed(extractor, makeHandFrame({ x: 0.5, y: 0.5 }), 4);
+
+    expect(features?.landmarks).toHaveLength(21);
+    expect(features?.landmarks[8]?.x).toBeCloseTo(0.45, 3);
+    expect(features?.landmarks[8]?.y).toBeCloseTo(0.47, 3);
+    expect(features?.palmCenter.x).toBeCloseTo(0.51, 3);
+  });
+
   it('detects a pinch from the thumb and index tips', () => {
     const extractor = new FeatureExtractor();
     const [features] = feed(extractor, makeHandFrame({ pinch: 1, openness: 1 }));

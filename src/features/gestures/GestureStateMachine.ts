@@ -14,17 +14,40 @@ const normalizeAngle = (angle: number): number => {
 const distance2d = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Mirrors the palm into screen space and keeps only what the camera needs. */
-const toHandTrack = (feature: HandFeatures): HandTrack => ({
-  id: feature.id,
-  handedness: feature.handedness,
-  x: clamp(1 - feature.palmCenter.x, 0, 1),
-  y: clamp(feature.palmCenter.y, 0, 1),
-  pinch: clamp(feature.pinch, 0, 1),
-  isPinching: feature.isPinching,
-  span: Math.max(0.01, feature.handSpan),
-  confidence: clamp(feature.confidence, 0, 1),
-});
+const handLead = (velocity: number): number =>
+  clamp(
+    velocity * VISION_LIMITS.handLeadSeconds,
+    -VISION_LIMITS.handLeadLimit,
+    VISION_LIMITS.handLeadLimit,
+  );
+
+/**
+ * Mirrors the palm and every landmark into screen space.
+ *
+ * The same short feed-forward is applied to the framing point and the
+ * constellation, so the frame, the skeleton and the focus ray stay aligned
+ * during a swipe instead of one of them racing ahead of the other.
+ */
+const toHandTrack = (feature: HandFeatures): HandTrack => {
+  const leadX = handLead(feature.velocity.x);
+  const leadY = handLead(feature.velocity.y);
+
+  return {
+    id: feature.id,
+    handedness: feature.handedness,
+    x: clamp(1 - (feature.palmCenter.x + leadX), 0, 1),
+    y: clamp(feature.palmCenter.y + leadY, 0, 1),
+    pinch: clamp(feature.pinch, 0, 1),
+    isPinching: feature.isPinching,
+    span: Math.max(0.01, feature.handSpan),
+    confidence: clamp(feature.confidence, 0, 1),
+    landmarks: feature.landmarks.map((point) => ({
+      x: 1 - (point.x + leadX),
+      y: point.y + leadY,
+      z: clamp(point.z, -1, 1),
+    })),
+  };
+};
 
 interface TwoHandReference {
   distance: number;

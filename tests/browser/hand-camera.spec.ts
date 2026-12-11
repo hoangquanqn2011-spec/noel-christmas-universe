@@ -92,7 +92,10 @@ test('racks focus to the tracked hand and shows a frame on it', async ({ page })
   const before = await readHandCamera(page);
   expect(before?.hands).toBe(0);
 
-  const after = await injectHands(page, [{ x: 0.5, y: 0.35 }], 12);
+  // The fixture index tip sits 0.05 left and 0.03 above the palm. Injecting at
+  // (0.55, 0.53) puts the mirrored fingertip at the screen centre, where the
+  // focus ray meets the tree.
+  const after = await injectHands(page, [{ x: 0.55, y: 0.53 }], 12);
   expect(after?.hands).toBe(1);
   expect(after?.focusSource).toBe('hand');
   expect(after?.focusDistance).toBeLessThan((before?.focusDistance ?? 0) - 0.2);
@@ -108,6 +111,35 @@ test('racks focus to the tracked hand and shows a frame on it', async ({ page })
     (violation) => violation.impact === 'serious' || violation.impact === 'critical',
   );
   expect(serious).toEqual([]);
+});
+
+test('draws the hand constellation and fades it when the hands leave', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  const injected = await injectHands(page, [{ x: 0.5, y: 0.4 }], 10);
+  expect(injected?.hands).toBe(1);
+
+  const canvas = page.locator('[data-hand-skeleton]');
+  await expect(canvas).toHaveAttribute('data-visible', 'true');
+
+  const ink = await canvas.evaluate((element) => {
+    const surface = element as HTMLCanvasElement;
+    const context = surface.getContext('2d');
+    if (!context || surface.width === 0) return 0;
+
+    const { data } = context.getImageData(0, 0, surface.width, surface.height);
+    let painted = 0;
+    for (let index = 3; index < data.length; index += 4) {
+      if (data[index] !== 0) painted += 1;
+    }
+    return painted;
+  });
+  expect(ink).toBeGreaterThan(50);
+
+  await injectHands(page, [], 2);
+  await expect(canvas).toHaveAttribute('data-visible', 'false');
 });
 
 test('dollies in when two tracked hands spread apart', async ({ page }) => {

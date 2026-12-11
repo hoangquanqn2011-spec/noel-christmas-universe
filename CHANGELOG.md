@@ -4,6 +4,49 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.1] — 2026-12-11
+
+### Added
+
+- **Hand constellation.** The optional camera now draws a fine 21-point
+  constellation over each tracked hand: five finger chains, a barely-there palm
+  veil, depth-scaled joints and a dashed thumb-index tether while pinching. It is
+  drawn on an `aria-hidden` canvas at tracker rate, capped at DPR 2, and fades
+  out when the hands leave. The palette stays in the Atelier's gold and frost
+  threads rather than a neon debug rig.
+- **Fingertip focus.** When no gift or star is selected, the focus ray now aims
+  at the index fingertip instead of the palm midpoint. A single pinch focuses the
+  thumb-index tether midpoint; two hands average their index tips. Selection
+  still wins.
+- **Clamped hand feed-forward.** The hand frame and its constellation receive an
+  `18 ms`, `0.018`-normalized lead from the filtered palm velocity, removing
+  residual filter lag before the scene's own damping.
+- Unit coverage for fingertip aim, pinch aim, two-hand averaging, fallback,
+  landmark filtering and feed-forward, plus a browser journey that paints the
+  constellation and verifies its fade-out.
+
+### Changed
+
+- `FeatureExtractor` filters every screen landmark with its own one-euro filter
+  and derives the palm centre from those points, so the palm, constellation and
+  focus ray share one coherent path.
+- `HandTrack` now carries 21 filtered, mirrored landmarks. They stay in memory,
+  are not persisted or uploaded, and are not exposed by `__NOEL__`.
+- `docs/HAND-CAMERA.md`, `docs/PRIVACY.md`, the README, architecture and agent
+  manual describe the v4.2.1 camera.
+
+### Unchanged
+
+- Camera access remains optional, consent-gated and local-only. No recording,
+  upload, telemetry, analytics, cookie or third-party runtime request is added.
+- Vietnamese remains the default locale; no new user-facing string was needed.
+- The constellation and frames are decoration and are never focusable or
+  announced; projected target buttons and the camera dock remain the accessible
+  controls.
+- Reduced motion still stops inference and cancels every camera offset.
+- Real-webcam accuracy, end-to-end latency and frame smoothness above 30 fps
+  remain unmeasured. `CINEMATIC 2M` remains manual opt-in with its warning.
+
 ## [4.2.0] — 2026-12-10
 
 ### Added

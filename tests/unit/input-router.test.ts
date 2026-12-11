@@ -202,6 +202,7 @@ describe('InputRouter', () => {
         isPinching: false,
         span: 0.09,
         confidence: 0.9,
+        landmarks: Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5, z: 0 })),
       },
     ];
 

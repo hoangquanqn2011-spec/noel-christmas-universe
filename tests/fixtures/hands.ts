@@ -118,17 +118,26 @@ export const makeHandFrame = (options: SyntheticHandOptions = {}): HandFrame => 
   };
 };
 
-export const makeFeatures = (overrides: Partial<HandFeatures> = {}): HandFeatures => ({
-  id: 'hand-1',
-  handedness: 'right',
-  present: true,
-  confidence: 0.95,
-  palmCenter: { x: 0.5, y: 0.5, z: 0 },
-  palmCenterWorld: { x: 0, y: 0, z: 0 },
-  handSpan: 0.09,
-  pinch: 1,
-  isPinching: false,
-  openness: 0.6,
-  velocity: { x: 0, y: 0, z: 0 },
-  ...overrides,
-});
+export const makeFeatures = (overrides: Partial<HandFeatures> = {}): HandFeatures => {
+  const palmCenter = overrides.palmCenter ?? { x: 0.5, y: 0.5, z: 0 };
+
+  return {
+    id: 'hand-1',
+    handedness: 'right',
+    present: true,
+    confidence: 0.95,
+    palmCenter,
+    palmCenterWorld: { x: 0, y: 0, z: 0 },
+    landmarks: OPEN_LANDMARKS.map(([x, y]) => ({
+      x: palmCenter.x + x,
+      y: palmCenter.y + y,
+      z: 0,
+    })),
+    handSpan: 0.09,
+    pinch: 1,
+    isPinching: false,
+    openness: 0.6,
+    velocity: { x: 0, y: 0, z: 0 },
+    ...overrides,
+  };
+};

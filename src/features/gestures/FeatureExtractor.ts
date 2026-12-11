@@ -37,7 +37,8 @@ const centroid = (points: readonly Point3D[], indices: readonly number[]): Point
 };
 
 interface HandState {
-  readonly palmFilter: OneEuroVec3Filter;
+  /** One filter per landmark, so the palm and the constellation share a path. */
+  readonly landmarkFilters: readonly OneEuroVec3Filter[];
   readonly worldPalmFilter: OneEuroVec3Filter;
   readonly pinchFilter: OneEuroFilter;
   readonly opennessFilter: OneEuroFilter;
@@ -65,7 +66,10 @@ export class FeatureExtractor {
       if (frame.landmarks.length < 21 || frame.worldLandmarks.length < 21) continue;
 
       const state = this.stateFor(frame.id);
-      const palmRaw = centroid(frame.landmarks, PALM_INDICES);
+      const landmarks = frame.landmarks.map(
+        (point, index) => state.landmarkFilters[index]?.filter(point, nowMs) ?? point,
+      );
+      const palm = centroid(landmarks, PALM_INDICES);
       const worldPalmRaw = centroid(frame.worldLandmarks, PALM_INDICES);
       const wrist = frame.worldLandmarks[WRIST];
       const middleMcp = frame.worldLandmarks[MIDDLE_MCP];
@@ -84,7 +88,6 @@ export class FeatureExtractor {
         1,
       );
 
-      const palm = state.palmFilter.filter(palmRaw, nowMs);
       const worldPalm = state.worldPalmFilter.filter(worldPalmRaw, nowMs);
       const pinch = clamp(
         state.pinchFilter.filter(pinchRatio, nowMs),
@@ -127,6 +130,7 @@ export class FeatureExtractor {
         confidence: frame.confidence,
         palmCenter: palm,
         palmCenterWorld: worldPalm,
+        landmarks,
         handSpan,
         pinch,
         isPinching: state.pinching,
@@ -152,11 +156,15 @@ export class FeatureExtractor {
     if (existing) return existing;
 
     const state: HandState = {
-      palmFilter: new OneEuroVec3Filter({
-        minCutoff: VISION_LIMITS.positionMinCutoff,
-        beta: VISION_LIMITS.positionBeta,
-        derivativeCutoff: 1.5,
-      }),
+      landmarkFilters: Array.from(
+        { length: 21 },
+        () =>
+          new OneEuroVec3Filter({
+            minCutoff: VISION_LIMITS.positionMinCutoff,
+            beta: VISION_LIMITS.positionBeta,
+            derivativeCutoff: 1.5,
+          }),
+      ),
       worldPalmFilter: new OneEuroVec3Filter({
         minCutoff: VISION_LIMITS.positionMinCutoff,
         beta: VISION_LIMITS.positionBeta,
