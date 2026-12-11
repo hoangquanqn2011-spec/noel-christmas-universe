@@ -72,7 +72,7 @@ deferred to P4.
 fully usable; the privacy page is updated. Real-webcam accuracy and end-to-end
 latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
 
-## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0; v4.1.0 hand camera)
+## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0; v4.1.0 hand camera; v4.2.0 gift passages)
 
 **Theme:** one scene, art-directed to the last needle.
 
@@ -89,6 +89,11 @@ latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
 - **v4.1.0:** tracked hands frame the camera (orbit, height, spread dolly, pinch
   aperture), rack focus by raycast, and draw two responsive tracking frames.
   Evidence is synthetic only; real-webcam calibration stays in P5.
+- **v4.2.0:** opening a gift plays a timed passage into its own world — palette,
+  light, grade, bloom, ambient motes and a camera move — before the message card
+  appears. Skip button, `Escape`, reduced-motion arrival and axe coverage ship
+  with it. The hand-camera frame cost is benchmarked synthetically in
+  `p4-hand-camera.json`; a real webcam session remains P5.
 
 **Gate:** `verify`, browser tests and the atelier benchmark are green; the
 evidence is recorded in [`P4-GATE.md`](P4-GATE.md); the particle stage, state

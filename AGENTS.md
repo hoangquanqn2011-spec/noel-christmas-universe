@@ -137,7 +137,7 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `4.1.0` (P4 line, 2026-12-08). The P4 gate itself shipped `4.0.0`.
+- Version: `4.2.0` (P4 line, 2026-12-10). The P4 gate itself shipped `4.0.0`.
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
 - Input: pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and projected accessible
@@ -145,6 +145,9 @@ A change is not ready when any of these fail, even if the feature "works".
   never required. Since `4.1.0`, tracked hands also frame the camera and rack
   focus, and two `aria-hidden` frames follow the palms; see
   `docs/HAND-CAMERA.md`.
+- Passages: since `4.2.0`, opening a gift plays a 2.2 s skippable journey into
+  that gift's palette, motes and camera move; the message card waits for
+  arrival. See `docs/GIFT-PASSAGES.md`.
 - Audio: none.
 - Environments: Golden, Frozen, Classic and Cyber presets are retained in the
   repository and settings for a revert, but the Atelier does not render them.

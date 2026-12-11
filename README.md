@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.1.0" src="https://img.shields.io/badge/live-v4.1.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.2.0" src="https://img.shields.io/badge/live-v4.2.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P4-GATE.md"><img alt="P4 shipped" src="https://img.shields.io/badge/P4-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
@@ -32,11 +32,12 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v4.1.0` (P4) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v4.2.0` (P4) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
-> bảy món quà và một ngôi sao. Bật camera (tùy chọn) để bàn tay dẫn camera và
-> lấy nét; mọi con số hiệu năng nằm trong
-> [`docs/P4-GATE.md`](docs/P4-GATE.md) và không phải lời hứa cho thiết bị của bạn.
+> bảy món quà và một ngôi sao. Mở một món quà để đi qua hành trình 2,2 giây vào
+> thế giới riêng của nó; bật camera (tùy chọn) để bàn tay dẫn camera và lấy nét.
+> Mọi con số hiệu năng nằm trong [`docs/P4-GATE.md`](docs/P4-GATE.md) và không
+> phải lời hứa cho thiết bị của bạn.
 
 ---
 
@@ -206,6 +207,7 @@ bình thường khi chưa có asset.
 | `npm run benchmark:environments` | Đo chuyển thế giới và tài nguyên                              |
 | `npm run benchmark:gestures`     | Đo pipeline gesture bằng landmark tổng hợp                    |
 | `npm run benchmark:atelier`      | Đo khung hình, draw call, tam giác và focus pull của Atelier  |
+| `npm run benchmark:hand-camera`  | Đo chi phí khung hình của hand camera bằng landmark tổng hợp  |
 | `npm run measure:camera`         | Đo webcam thật (cần người và camera)                          |
 | `npm run check`                  | Kiểm tra file, version, i18n, privacy và bằng chứng benchmark |
 | `npm run docs:screenshots`       | Chụp lại ảnh tài liệu                                         |
@@ -225,10 +227,12 @@ Playwright Chromium.
 | P5    | Hiệu năng, accessibility, polish  | kế hoạch   |
 | P6    | Release hardening và handover     | kế hoạch   |
 
-P4 đã ship dưới dạng `v4.0.0`; `v4.1.0` thêm hand camera. Trải nghiệm chính là
-một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
-[`docs/P4-GATE.md`](docs/P4-GATE.md) và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md).
-Chi tiết phase: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+P4 đã ship dưới dạng `v4.0.0`; `v4.1.0` thêm hand camera; `v4.2.0` thêm bảy
+hành trình món quà. Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng
+code. Bằng chứng và phần chưa đo nằm trong
+[`docs/P4-GATE.md`](docs/P4-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)
+và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
+[`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Tài liệu
 
@@ -238,6 +242,7 @@ Chi tiết phase: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 | [`docs/DECISIONS.md`](docs/DECISIONS.md)             | ADR: những lựa chọn và cái giá của chúng      |
 | [`docs/P0`](docs/P0-GATE.md)…[`P4`](docs/P4-GATE.md) | Gate criteria và bằng chứng từng phase        |
 | [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md)         | Mapping tay → camera, focus và khung theo tay |
+| [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)     | Bảy thế giới, timing, skip và accessibility   |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md)                 | Data inventory và chính sách camera           |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md)                 | Bảy phase và điều kiện đóng gate              |
 | [`CHANGELOG.md`](CHANGELOG.md)                       | Mọi thay đổi người dùng nhìn thấy             |
@@ -260,8 +265,12 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P4 is live:** `v4.1.0` at
+- **P4 is live:** `v4.2.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+- **Gift passages:** opening any of the seven gifts carries the clearing into
+  that gift's own world — palette, lights, film grade, motes and a camera move —
+  then reveals its message. The journey is 2.2 s, skippable by button or Escape,
+  and reduced motion jumps straight to arrival while keeping the palette.
 - **Hand camera:** with the optional camera on, one hand frames the orbit and
   height, two hands dolly by spread, and a pinch opens the bokeh aperture. The
   hand midpoint racks focus to the tree, a gift or the star; a selection keeps
@@ -289,7 +298,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v4.1.0`) kèm GitHub Release.
+- Release là annotated tag (`v0.1.0` … `v4.2.0`) kèm GitHub Release.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
   commit. Không xóa tag đã release; ghi lại sự cố.

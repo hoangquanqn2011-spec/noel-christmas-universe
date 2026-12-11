@@ -7,6 +7,7 @@ import type {
   GestureControl,
   GiftId,
   HandTrack,
+  PassageSnapshot,
   PerfSample,
   QualitySnapshot,
 } from '@/contracts';
@@ -27,6 +28,7 @@ export interface RuntimeOptions {
   readonly onHover: (gift: GiftId | null) => void;
   readonly onSelect: (target: AtelierTargetId | null) => void;
   readonly onAnchors: (anchors: readonly AtelierAnchor[]) => void;
+  readonly onPassage: (passage: PassageSnapshot) => void;
   /** Optional merged pointer/gesture control, sampled once per frame. */
   readonly gesture?: (nowMs: number) => GestureControl;
 }
@@ -111,7 +113,9 @@ export class Runtime implements Disposable {
     const selected = this.scene.getSnapshot().selected;
     this.scene.dispose();
     this.scene = this.createScene();
-    this.scene.select(selected, false);
+    // A quality change rebuilds the scene but must not replay a journey the
+    // viewer has already finished.
+    this.scene.select(selected, false, selected !== null && selected !== 'star');
     this.scene.resize();
   }
 
@@ -127,6 +131,15 @@ export class Runtime implements Disposable {
 
   select(target: AtelierTargetId | null, announce = true): void {
     this.scene.select(target, announce);
+  }
+
+  holdPassage(hold: boolean): void {
+    this.scene.holdPassage(hold);
+  }
+
+  /** End the active Gift Passage early and surface its message. */
+  skipPassage(): void {
+    this.scene.skipPassage();
   }
 
   resetIntro(): void {
@@ -162,6 +175,7 @@ export class Runtime implements Disposable {
       onHover: this.options.onHover,
       onSelect: this.options.onSelect,
       onAnchors: this.options.onAnchors,
+      onPassage: this.options.onPassage,
     });
   }
 

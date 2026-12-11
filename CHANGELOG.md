@@ -4,6 +4,60 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.0] — 2026-12-10
+
+### Added
+
+- **Gift Passages.** Opening any of the seven gifts now carries the clearing into
+  that gift's own world before the message card appears. The 2.2-second journey
+  runs in three wall-clock phases — a 620 ms lid lift, a 1580 ms travel and a
+  held arrival — and blends a distinct palette, tree-light colours, three light
+  colours, film grade and bloom into the existing scene.
+- Seven authored `GiftPassageSpec` entries: Ember Hearth, Quiet Pines, Ivory
+  Parlour, Midnight Sky, Gilded Hour, Plum Garden and Frosted Glass, each with
+  its own camera dolly, height, azimuth, look-target lift and roll.
+- A reusable additive passage-mote cloud. Each world sets its own colour pair,
+  size, speed, rise or fall, swirl, spread, height and drift; per-tier budgets
+  are 60/80/110/140/170 points. The emitter follows the opened gift and the cloud
+  is disposed with the scene.
+- Splitting every gift into body, lid, ribbon, bow and open beam, so the lid
+  lifts and the beam grows during the opening phase.
+- A passage overlay with the gift number, world name, one-line chapter, a
+  seven-step rail and a visible skip button. The step rail is `aria-hidden`; the
+  visible text and a polite live status carry the state.
+- `PassageSnapshot`, `PASSAGE_PHASES`, `IDLE_PASSAGE_SNAPSHOT` and the
+  `passage:changed` event. `__NOEL__.passage()` and `__NOEL__.skipPassage()`
+  expose the journey to tests and diagnostics.
+- `npm run benchmark:hand-camera` and `docs/benchmarks/p4-hand-camera.json`:
+  synthetic-hand frame cost measured through the real feature, gesture, router,
+  hand-camera, raycast and scene path on `auto`, `high` and `ultra`.
+- [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md) and ADR-028.
+- Seven new unit tests for passage count, colour ranges, phase boundaries,
+  progress/easing monotonicity and bilingual keys; three browser journeys cover
+  all seven worlds, Escape, reduced motion and the passage axe check.
+
+### Changed
+
+- The message card now waits for the passage to reach `arrived`; the star remains
+  immediate. The projected targets, scene caption and hand frames hide while a
+  journey is opening or travelling.
+- `Escape` first skips an active journey, then closes the message card. A quality
+  change rebuilds the scene without replaying a finished journey.
+- `docs/HAND-CAMERA.md` records the new synthetic frame-cost evidence and narrows
+  the open gap to a real person + camera session.
+- The README, architecture, roadmap, privacy version, P4 gate and agent manual
+  describe `v4.2.0`.
+
+### Unchanged
+
+- Camera access remains optional, consent-gated and local-only. No recording,
+  upload, telemetry, analytics, cookie or third-party runtime request is added.
+- Vietnamese remains the default locale with an English key for every new
+  string.
+- `CINEMATIC 2M` remains manual opt-in with its visible warning. No frame-rate or
+  device-support promise is added.
+- Real-webcam accuracy and end-to-end latency remain unmeasured.
+
 ## [4.1.0] — 2026-12-08
 
 ### Added

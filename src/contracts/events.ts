@@ -1,7 +1,7 @@
 import type { Capabilities, QualitySnapshot } from './capabilities';
 import type { CameraSnapshot } from './camera';
 import type { GestureSnapshot } from './gestures';
-import type { AtelierTargetId, GiftId } from './atelier';
+import type { AtelierTargetId, GiftId, PassageSnapshot } from './atelier';
 import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
 import type { PerfSample } from './perf';
 import type { ToastMessage } from './settings';
@@ -19,6 +19,7 @@ export interface AppEventMap {
   'context:lost': void;
   'context:restored': void;
   'gift:selected': AtelierTargetId | null;
+  'passage:changed': PassageSnapshot;
   'intro:dismissed': void;
   'locale:changed': Locale;
   'motion:changed': MotionPreference;
@@ -44,6 +45,7 @@ export interface DebugSnapshot {
   readonly capabilities: Capabilities;
   readonly selected: AtelierTargetId | null;
   readonly hovered: GiftId | null;
+  readonly passage: PassageSnapshot;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
 }

@@ -8,6 +8,7 @@ import type {
   HandFrame,
   Locale,
   MotionPreference,
+  PassageSnapshot,
   QualityMode,
 } from '@/contracts';
 import type { App } from './App';
@@ -17,6 +18,7 @@ export interface NoelDebugApi {
   camera(): CameraSnapshot;
   focusDistance(): number;
   handCamera(): HandCameraSnapshot;
+  passage(): PassageSnapshot;
   gesture(): GestureSnapshot;
   gestureControl(): GestureControl;
   routedGesture(): GestureControl;
@@ -28,6 +30,8 @@ export interface NoelDebugApi {
   setMotion(motion: MotionPreference): void;
   setQuality(quality: QualityMode): void;
   selectGift(target: AtelierTargetId): void;
+  skipPassage(): void;
+  holdPassage(hold: boolean): void;
   closeMessage(): void;
 }
 
@@ -43,6 +47,7 @@ export const installDebugApi = (app: App): void => {
     camera: () => app.getCameraSnapshot(),
     focusDistance: () => app.getFocusDistance(),
     handCamera: () => app.getHandCamera(),
+    passage: () => app.getPassage(),
     gesture: () => app.getGestureSnapshot(),
     gestureControl: () => app.getGestureControl(),
     routedGesture: () => app.getRoutedGesture(),
@@ -54,6 +59,8 @@ export const installDebugApi = (app: App): void => {
     setMotion: (motion) => app.setMotion(motion),
     setQuality: (quality) => app.setQuality(quality),
     selectGift: (target) => app.selectGift(target),
+    skipPassage: () => app.skipPassage(),
+    holdPassage: (hold) => app.holdPassage(hold),
     closeMessage: () => app.closeMessage(),
   };
 };

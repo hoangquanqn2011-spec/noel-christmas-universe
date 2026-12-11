@@ -1,9 +1,9 @@
-# Hand camera — v4.1.0
+# Hand camera — v4.1.0, benchmarked in v4.2.0
 
-Status: **shipped in v4.1.0 (P4 line)**. The optional MediaPipe pipeline now
-frames the Atelier: tracked palms steer a bounded camera parallax, rack the
-depth-of-field focus and draw two on-screen tracking frames. Pointer, keyboard
-and touch remain the only required inputs.
+Status: **shipped in v4.1.0 (P4 line); frame cost measured in v4.2.0**. The
+optional MediaPipe pipeline now frames the Atelier: tracked palms steer a
+bounded camera parallax, rack the depth-of-field focus and draw two on-screen
+tracking frames. Pointer, keyboard and touch remain the only required inputs.
 
 This document records what the hand camera does, how it is tested, and what is
 still unmeasured. It does not replace the released [P4 gate](P4-GATE.md).
@@ -97,6 +97,27 @@ Recorded on 2026-12-08 on the release machine:
 | Full local gate                                                                       | `npm run verify`                                                                                                         | passed: typecheck, lint, format, unit, 15 integrity checks, build |
 | Browser gate                                                                          | `npm run test:browser`                                                                                                   | 27 passed (6 hand-camera journeys)                                |
 
+On 2026-12-10 the separate hand-camera frame-cost harness was added:
+
+| Check                            | Command                                                                 | Result                                            |
+| -------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |
+| Synthetic hand-camera frame cost | `npm run benchmark:hand-camera -- --frames=120 --tiers=auto,high,ultra` | 3 tiers, 120 frames per sample, no console errors |
+
+Recorded on the release machine (Windows 11, i7-13650HX, RTX 5060 Laptop,
+Chrome 158, 1440 × 900, synthetic Google media stream, headless):
+
+| Tier  | Idle p95 | Hands p95 | Δ p95  | Tracked | Focus source |
+| ----- | -------- | --------- | ------ | ------- | ------------ |
+| auto  | 16.9 ms  | 17.5 ms   | 0.6 ms | 1 hand  | hand         |
+| high  | 16.9 ms  | 17.4 ms   | 0.5 ms | 1 hand  | hand         |
+| ultra | 16.9 ms  | 17.5 ms   | 0.6 ms | 1 hand  | hand         |
+
+The harness refreshes one synthetic hand every animation frame through the real
+feature extractor, gesture state machine, input router, hand camera, raycast
+focus and scene render. It writes `docs/benchmarks/p4-hand-camera.json`. The
+numbers describe this machine and this synthetic path only; they are not a
+promise for other hardware.
+
 The browser journeys inject synthetic MediaPipe-shaped frames through the real
 feature extractor, state machine, router, scene and UI. Viewports:
 `1440 × 900` and `390 × 844`, Chrome via Playwright.
@@ -106,9 +127,9 @@ feature extractor, state machine, router, scene and UI. Viewports:
 - **Real webcam hand tracking.** No person + camera session was available.
   There is no claim about accuracy, latency or how the framing feels on a real
   hand. Real-camera calibration remains a P5 item.
-- **Hand-camera frame cost.** The offset mapping is O(1) and the focus raycast
-  intersects nine meshes, but it has not been benchmarked separately. The
-  existing `p4-atelier.json` numbers remain the only performance evidence.
+- **MediaPipe inference cost and camera capture.** The frame-cost harness
+  excludes model inference and `getUserMedia`; only the downstream path is
+  measured.
 - **Frame smoothness at tracker rates above 30 fps.** The shipped profile is
   15–30 fps depending on tier.
 
