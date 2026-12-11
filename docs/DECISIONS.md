@@ -480,6 +480,29 @@ Quality changes reuse the current passage phase rather than replaying it. Each
 passage adds one small `Points` draw and reuses existing uniforms; per-passage
 frame cost is not yet benchmarked.
 
+## ADR-029 — The hand camera shows a constellation and aims with the fingertip
+
+**Date:** 2026-12-11 · **Status:** accepted · **Phase:** P4 (v4.2.1)
+
+**Decision:** carry 21 filtered landmarks through `HandTrack`, draw them as a
+fine gold constellation on an `aria-hidden` canvas, and aim the focus ray at the
+index fingertip. A single pinch aims the thumb-index tether midpoint; two hands
+average their index tips. Selection and the star keep priority. The palm anchor
+still drives orbit/height and the corner-frame label.
+
+**Why:** the palm midpoint was a stable camera anchor but a vague pointing tool.
+The fingertip is where a person reads their own intent, and the constellation
+makes that aim visible without adding a second pointer or a debug dashboard. The
+same landmarks are filtered once in the feature pipeline, so the skeleton, palm
+and focus ray cannot disagree.
+
+**Consequences:** landmarks now reach the renderer/UI as in-memory decoration;
+they remain absent from storage, the network and the debug API. The constellation
+draws only at tracker rate and is capped at DPR 2. The reticle stays palm-sized
+while the constellation may extend past it, which keeps the overlay quiet. Real
+webcam feel, accuracy and latency are still unmeasured; the browser evidence is
+synthetic.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                         |

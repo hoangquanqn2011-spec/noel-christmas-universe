@@ -51,6 +51,7 @@ export type {
   Handedness,
   HandFeatures,
   HandFrame,
+  HandPoint,
   HandTrack,
   Point3D,
   TrackerDelegate,

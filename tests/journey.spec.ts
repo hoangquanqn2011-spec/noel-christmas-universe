@@ -21,6 +21,7 @@ const feature = (overrides: Partial<HandFeatures> = {}): HandFeatures => ({
   confidence: 1,
   palmCenter: { x: 0.5, y: 0.5, z: 0 },
   palmCenterWorld: { x: 0, y: 0, z: 0 },
+  landmarks: Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5, z: 0 })),
   handSpan: 0.1,
   pinch: 0,
   isPinching: false,

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { HandTrack } from '@/contracts';
-import { mapHandCamera, NEUTRAL_HAND_CAMERA } from '@/features/atelier/handCamera';
+import { handFocusPoint, mapHandCamera, NEUTRAL_HAND_CAMERA } from '@/features/atelier/handCamera';
+
+const landmarks = (points: Readonly<Record<number, { x: number; y: number; z?: number }>> = {}) =>
+  Array.from({ length: 21 }, (_, index) => ({
+    x: 0.5,
+    y: 0.5,
+    z: 0,
+    ...(points[index] ?? {}),
+  }));
 
 const hand = (overrides: Partial<HandTrack> = {}): HandTrack => ({
   id: 'hand-1',
@@ -11,6 +19,7 @@ const hand = (overrides: Partial<HandTrack> = {}): HandTrack => ({
   isPinching: false,
   span: 0.09,
   confidence: 1,
+  landmarks: landmarks(),
   ...overrides,
 });
 
@@ -116,5 +125,57 @@ describe('hand camera mapping', () => {
     expect(state.y).toBeGreaterThanOrEqual(0);
     expect(state.y).toBeLessThanOrEqual(1);
     expect(Number.isFinite(state.azimuth)).toBe(true);
+  });
+});
+
+describe('hand focus aim', () => {
+  it('aims the focus ray from the index fingertip instead of the palm', () => {
+    const aim = handFocusPoint([
+      hand({
+        x: 0.5,
+        y: 0.5,
+        landmarks: landmarks({ 8: { x: 0.62, y: 0.31 } }),
+      }),
+    ]);
+
+    expect(aim).toEqual({ x: 0.62, y: 0.31 });
+  });
+
+  it('averages the index tips when two hands point together', () => {
+    const aim = handFocusPoint([
+      hand({ id: 'a', landmarks: landmarks({ 8: { x: 0.4, y: 0.2 } }) }),
+      hand({ id: 'b', landmarks: landmarks({ 8: { x: 0.6, y: 0.4 } }) }),
+    ]);
+
+    expect(aim?.x).toBeCloseTo(0.5, 6);
+    expect(aim?.y).toBeCloseTo(0.3, 6);
+  });
+
+  it('uses the pinch tether midpoint when one hand pinches', () => {
+    const aim = handFocusPoint([
+      hand({
+        isPinching: true,
+        landmarks: landmarks({
+          4: { x: 0.44, y: 0.36 },
+          8: { x: 0.5, y: 0.3 },
+        }),
+      }),
+    ]);
+
+    expect(aim?.x).toBeCloseTo(0.47, 6);
+    expect(aim?.y).toBeCloseTo(0.33, 6);
+  });
+
+  it('falls back to the framing point when landmarks are absent', () => {
+    const aim = handFocusPoint([hand({ x: 0.2, y: 0.8, landmarks: [] })]);
+
+    expect(aim).toEqual({ x: 0.2, y: 0.8 });
+  });
+
+  it('returns null without hands and clamps an off-screen fingertip', () => {
+    expect(handFocusPoint([])).toBeNull();
+
+    const aim = handFocusPoint([hand({ landmarks: landmarks({ 8: { x: -0.2, y: 1.4 } }) })]);
+    expect(aim).toEqual({ x: 0, y: 1 });
   });
 });

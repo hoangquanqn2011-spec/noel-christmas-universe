@@ -26,7 +26,12 @@ import {
 } from './atmosphere';
 import { GIFT_BY_ID, buildGiftField, type GiftFieldHandles } from './gifts';
 import { createGradePass } from './grade';
-import { mapHandCamera, NEUTRAL_HAND_CAMERA, type HandCameraState } from './handCamera';
+import {
+  handFocusPoint,
+  mapHandCamera,
+  NEUTRAL_HAND_CAMERA,
+  type HandCameraState,
+} from './handCamera';
 import { buildPassageMotes, type PassageMotesHandles } from './motes';
 import {
   GIFT_PASSAGES,
@@ -840,10 +845,11 @@ export class AtelierScene {
     }
   }
 
-  /** Rack focus to whatever the hands point at, ignoring empty sky. */
+  /** Rack focus to whatever the fingertips point at, ignoring empty sky. */
   private pickHandFocus(): boolean {
-    const framing = this.handState;
-    this.handNdc.set(framing.x * 2 - 1, -(framing.y * 2 - 1));
+    const aim = handFocusPoint(this.hands);
+    if (!aim) return false;
+    this.handNdc.set(aim.x * 2 - 1, -(aim.y * 2 - 1));
     this.raycaster.setFromCamera(this.handNdc, this.camera);
 
     const hits = this.raycaster.intersectObjects(this.focusMeshes, false);

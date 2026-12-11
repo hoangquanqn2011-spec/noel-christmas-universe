@@ -137,14 +137,15 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `4.2.0` (P4 line, 2026-12-10). The P4 gate itself shipped `4.0.0`.
+- Version: `4.2.1` (P4 line, 2026-12-11). The P4 gate itself shipped `4.0.0`.
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
 - Input: pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and projected accessible
   target buttons; the optional P3 camera pipeline feeds gesture strength but is
   never required. Since `4.1.0`, tracked hands also frame the camera and rack
-  focus, and two `aria-hidden` frames follow the palms; see
-  `docs/HAND-CAMERA.md`.
+  focus; since `4.2.1`, a filtered 21-point constellation traces the fingers and
+  the index fingertip aims the focus, with two `aria-hidden` frames following the
+  palms. See `docs/HAND-CAMERA.md`.
 - Passages: since `4.2.0`, opening a gift plays a 2.2 s skippable journey into
   that gift's palette, motes and camera move; the message card waits for
   arrival. See `docs/GIFT-PASSAGES.md`.

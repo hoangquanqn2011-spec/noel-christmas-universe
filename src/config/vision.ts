@@ -32,6 +32,13 @@ export const VISION_LIMITS = {
    */
   pointerLeadSeconds: 0.025,
   pointerLeadLimit: 0.03,
+  /**
+   * Hand-frame feed-forward, in seconds. It is shorter than the pointer lead so
+   * the constellation stays visually attached to the palm while the camera
+   * offsets, which are damped again in the scene, still feel prompt.
+   */
+  handLeadSeconds: 0.018,
+  handLeadLimit: 0.018,
   /** Scalar filters for openness. */
   scalarMinCutoff: 1.2,
   scalarBeta: 0.02,

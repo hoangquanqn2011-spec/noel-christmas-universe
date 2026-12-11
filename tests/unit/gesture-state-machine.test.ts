@@ -66,6 +66,27 @@ describe('GestureStateMachine', () => {
     expect(control.pointer.y).toBeCloseTo(0.5, 5);
   });
 
+  it('leads the hand frame and its constellation by the same clamped slice', () => {
+    const machine = new GestureStateMachine();
+    const control = machine.update(
+      [
+        hand({
+          palmCenter: { x: 0.5, y: 0.5, z: 0 },
+          velocity: { x: 4, y: -4, z: 0 },
+        }),
+      ],
+      0,
+    );
+
+    const tracked = control.hands?.[0];
+    expect(tracked?.x).toBeCloseTo(0.5 - VISION_LIMITS.handLeadLimit, 5);
+    expect(tracked?.y).toBeCloseTo(0.5 - VISION_LIMITS.handLeadLimit, 5);
+
+    // The fixture index tip sits 0.05 left of the palm and 0.03 above it.
+    expect(tracked?.landmarks[8]?.x).toBeCloseTo(1 - (0.45 + VISION_LIMITS.handLeadLimit), 5);
+    expect(tracked?.landmarks[8]?.y).toBeCloseTo(0.47 - VISION_LIMITS.handLeadLimit, 5);
+  });
+
   it('fires one pinch burst per pinch and respects the cooldown', () => {
     const machine = new GestureStateMachine();
     const pinching = hand({ isPinching: true });

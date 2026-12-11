@@ -11,6 +11,15 @@ export interface Point3D {
 
 export type Handedness = 'left' | 'right' | 'unknown';
 
+/** One filtered landmark in mirrored normalized screen space. */
+export interface HandPoint {
+  /** Mirrored x. May extend slightly past [0, 1] at the frame edge. */
+  readonly x: number;
+  readonly y: number;
+  /** Normalized depth relative to the palm; negative is closer to the camera. */
+  readonly z: number;
+}
+
 /** One detected hand for one video frame. */
 export interface HandFrame {
   /** Stable while the hand is tracked; changes when the hand is re-acquired. */
@@ -34,6 +43,8 @@ export interface HandFeatures {
   readonly confidence: number;
   readonly palmCenter: Point3D;
   readonly palmCenterWorld: Point3D;
+  /** 21 filtered landmarks in unmirrored normalized screen space. */
+  readonly landmarks: readonly Point3D[];
   /** Wrist to middle MCP, in metres. */
   readonly handSpan: number;
   /** [0, 1], hysteretic. */
@@ -61,6 +72,12 @@ export interface HandTrack {
   /** Wrist to middle MCP, in metres. Used to scale the frame. */
   readonly span: number;
   readonly confidence: number;
+  /**
+   * 21 filtered landmarks in mirrored normalized screen space. They drive the
+   * decorative constellation overlay and the fingertip focus ray. They are
+   * never persisted, logged, uploaded or exposed by the debug API.
+   */
+  readonly landmarks: readonly HandPoint[];
 }
 
 export type GestureSource = 'gesture' | 'pointer' | 'keyboard' | 'touch';

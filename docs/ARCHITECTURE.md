@@ -1,6 +1,6 @@
 # Architecture — the Atelier
 
-Status: **P4 / v4.2.0**. This document describes what ships today, which modules
+Status: **P4 / v4.2.1**. This document describes what ships today, which modules
 are legacy, and which decisions are intentionally deferred. It is updated at
 every phase gate.
 
@@ -48,7 +48,7 @@ access before an explicit user action.
     baubles, star ribbons      distant pines  snowfall
           │
      handCamera.ts
-  hand offsets · dolly · pinch
+  hand offsets · dolly · pinch · aim
           │
      passages.ts + motes.ts
   seven worlds · palette · arrival
