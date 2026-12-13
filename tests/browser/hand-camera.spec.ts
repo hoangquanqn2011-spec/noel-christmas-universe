@@ -139,7 +139,27 @@ test('draws the hand constellation and fades it when the hands leave', async ({ 
   expect(ink).toBeGreaterThan(50);
 
   await injectHands(page, [], 2);
+  // A dropped tick coasts the last pose and fades the ink instead of blanking.
+  await expect(canvas).toHaveAttribute('data-visible', 'true');
+  const fadedInk = await canvas.evaluate((element) => {
+    const surface = element as HTMLCanvasElement;
+    const context = surface.getContext('2d');
+    if (!context || surface.width === 0) return 0;
+
+    const { data } = context.getImageData(0, 0, surface.width, surface.height);
+    let painted = 0;
+    for (let index = 3; index < data.length; index += 4) {
+      if (data[index] !== 0) painted += 1;
+    }
+    return painted;
+  });
+  expect(fadedInk).toBeGreaterThan(0);
+  expect(fadedInk).toBeLessThan(ink);
+  await expect(page.locator('[data-camera-dock-label]')).toHaveText('Đang bám tay');
+
+  await injectHands(page, [], 7);
   await expect(canvas).toHaveAttribute('data-visible', 'false');
+  await expect(page.locator('[data-camera-dock-label]')).toHaveText('Đưa tay vào khung hình');
 });
 
 test('dollies in when two tracked hands spread apart', async ({ page }) => {
@@ -162,6 +182,24 @@ test('dollies in when two tracked hands spread apart', async ({ page }) => {
   expect(after?.dolly).toBeLessThan(-0.05);
 
   await expect(page.locator('[data-hand-frame]').nth(1)).toBeVisible();
+});
+
+test('opens the aperture continuously as a pinch closes', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await page.waitForTimeout(900);
+
+  const open = await injectHands(page, [{ x: 0.55, y: 0.53, pinch: 0 }], 12);
+  const closed = await injectHands(page, [{ x: 0.55, y: 0.53, pinch: 0.95 }], 12);
+
+  expect(open?.hands).toBe(1);
+  expect(closed?.hands).toBe(1);
+  // The scene damps the aperture over real frames, so this journey asserts the
+  // direction and the pinching affordance; the continuous mapping is unit-tested.
+  expect(closed?.aperture).toBeGreaterThan((open?.aperture ?? 0) + 0.0002);
+  await expect(page.locator('[data-hand-frame]').first()).toHaveAttribute('data-pinching', 'true');
 });
 
 test('keeps the frames inside a small viewport while the hand moves', async ({ page }) => {
@@ -219,8 +257,9 @@ test('clears the tracking frames when the hands leave', async ({ page }) => {
 
   const frame = page.locator('[data-hand-frame]').first();
   await expect(frame).toBeVisible();
+  await expect(page.locator('[data-camera-dock-label]')).toHaveText('Đang bám tay');
 
-  const cleared = await injectHands(page, [], 2);
+  const cleared = await injectHands(page, [], 9);
   await expect(frame).toBeHidden();
   expect(cleared).toMatchObject({ hands: 0, focusSource: 'tree' });
 });

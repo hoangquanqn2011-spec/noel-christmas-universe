@@ -17,6 +17,8 @@ interface HandTrack {
 export interface HandIdentityOptions {
   /** Maximum normalized palm jump between frames for the same hand. */
   readonly maxJump?: number;
+  /** Extra normalized palm travel allowed per second since the last sighting. */
+  readonly maxSpeed?: number;
   /** A track disappears from the matcher after this long. */
   readonly graceMs?: number;
 }
@@ -37,12 +39,14 @@ const handednessCost = (track: Handedness, observation: Handedness): number => {
  */
 export class HandIdentityTracker {
   private readonly maxJump: number;
+  private readonly maxSpeed: number;
   private readonly graceMs: number;
   private readonly tracks: HandTrack[] = [];
   private nextId = 1;
 
   constructor(options: HandIdentityOptions = {}) {
     this.maxJump = options.maxJump ?? 0.22;
+    this.maxSpeed = options.maxSpeed ?? 2;
     this.graceMs = options.graceMs ?? 150;
   }
 
@@ -74,7 +78,12 @@ export class HandIdentityTracker {
         if (!observation) continue;
 
         const jump = distance(track.palm, observation.palm);
-        if (jump > this.maxJump) continue;
+        const elapsedMs = nowMs - track.lastSeenMs;
+        const elapsed = Number.isFinite(elapsedMs)
+          ? Math.min(Math.max(0, elapsedMs), this.graceMs)
+          : 0;
+        const allowance = this.maxJump + this.maxSpeed * (elapsed / 1000);
+        if (jump > allowance) continue;
 
         candidates.push({
           trackIndex,

@@ -187,6 +187,27 @@ describe('GestureStateMachine', () => {
     expect(control.rotation).toBeCloseTo(0, 2);
   });
 
+  it('coasts the last pose through a short dropout, then drops it', () => {
+    const machine = new GestureStateMachine();
+    machine.update([hand({ palmCenter: { x: 0.3, y: 0.4, z: 0 } })], 0);
+
+    const held = machine.update([], 66);
+    expect(held.present).toBe(true);
+    expect(held.hands).toHaveLength(1);
+    expect(held.hands?.[0]?.presence).toBeCloseTo(1 - 66 / VISION_LIMITS.handHoldMs, 4);
+    expect(held.hands?.[0]?.x).toBeCloseTo(0.7, 3);
+
+    // A low-confidence frame is a dropout too; the pose keeps fading instead
+    // of the constellation blanking the moment the score dips.
+    const weak = machine.update([hand({ confidence: 0.2 })], 120);
+    expect(weak.hands).toHaveLength(1);
+    expect(weak.hands?.[0]?.presence).toBeCloseTo(1 - 120 / VISION_LIMITS.handHoldMs, 4);
+
+    const dropped = machine.update([], VISION_LIMITS.handHoldMs + 1);
+    expect(dropped.present).toBe(false);
+    expect(dropped.hands).toEqual([]);
+  });
+
   it('drops the two-hand reference after the gap window', () => {
     const machine = new GestureStateMachine();
     machine.update(twoHands(0.3, 0.7), 0);

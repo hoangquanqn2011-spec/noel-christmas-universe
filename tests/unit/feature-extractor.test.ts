@@ -16,6 +16,16 @@ const feed = (
   return features;
 };
 
+/** Scales the metric landmarks around the palm to fake a closer or wider hand. */
+const scaleWorld = (frame: ReturnType<typeof makeHandFrame>, factor: number) => ({
+  ...frame,
+  worldLandmarks: frame.worldLandmarks.map((point) => ({
+    x: point.x * factor,
+    y: point.y * factor,
+    z: point.z * factor,
+  })),
+});
+
 describe('FeatureExtractor', () => {
   it('derives metric span, palm centre and openness from an open hand', () => {
     const extractor = new FeatureExtractor();
@@ -95,6 +105,63 @@ describe('FeatureExtractor', () => {
 
     expect(features[0]?.velocity.x).toBeGreaterThan(0.1);
     expect(Math.abs(features[0]?.velocity.y ?? 1)).toBeLessThan(0.01);
+  });
+
+  it('filters the metric hand span so the frame does not breathe', () => {
+    const extractor = new FeatureExtractor();
+    feed(extractor, makeHandFrame({ x: 0.5 }), 4, 0);
+    const [features] = extractor.push([scaleWorld(makeHandFrame({ x: 0.5 }), 1.5)], 4 * 33);
+
+    expect(features?.handSpan).toBeGreaterThan(0.085);
+    expect(features?.handSpan).toBeLessThan(0.1);
+  });
+
+  it('clamps a single-frame landmark teleport before it reaches the constellation', () => {
+    const extractor = new FeatureExtractor();
+    feed(extractor, makeHandFrame({ x: 0.5 }), 8, 0);
+
+    const frame = makeHandFrame({ x: 0.5 });
+    const jumped = {
+      ...frame,
+      landmarks: frame.landmarks.map((point, index) =>
+        index === 8 ? { ...point, x: point.x + 0.6 } : point,
+      ),
+    };
+    const [features] = extractor.push([jumped], 8 * 33);
+
+    expect(features?.landmarks[8]?.x).toBeLessThan(0.7);
+  });
+
+  it('holds a landmark through a non-finite sample', () => {
+    const extractor = new FeatureExtractor();
+    feed(extractor, makeHandFrame({ x: 0.5 }), 6, 0);
+
+    const frame = makeHandFrame({ x: 0.5 });
+    const nan = {
+      ...frame,
+      landmarks: frame.landmarks.map((point, index) =>
+        index === 8 ? { ...point, x: Number.NaN, y: Number.NaN } : point,
+      ),
+    };
+    const [features] = extractor.push([nan], 6 * 33);
+
+    expect(features?.landmarks[8]?.x).toBeCloseTo(0.45, 3);
+    expect(features?.landmarks[8]?.y).toBeCloseTo(0.47, 3);
+  });
+
+  it('drops a frame with non-finite world landmarks', () => {
+    const extractor = new FeatureExtractor();
+    expect(feed(extractor, makeHandFrame({ x: 0.5 }), 2, 0)).toHaveLength(1);
+
+    const frame = makeHandFrame({ x: 0.5, timestampMs: 33 });
+    const broken = {
+      ...frame,
+      worldLandmarks: frame.worldLandmarks.map((point, index) =>
+        index === 9 ? { ...point, y: Number.NaN } : point,
+      ),
+    };
+
+    expect(extractor.push([broken], 66)).toHaveLength(0);
   });
 
   it('follows a fast palm move without a second damping stage', () => {

@@ -212,6 +212,20 @@ describe('HandTracker', () => {
     harness.tracker.dispose();
   });
 
+  it('emits empty frames when inference is paused', async () => {
+    const harness = await createHarness();
+    harness.runFrame(0);
+    expect(harness.frames).toHaveBeenCalledTimes(1);
+
+    harness.frames.mockClear();
+    harness.tracker.setEnabled(false);
+
+    expect(harness.frames).toHaveBeenCalledTimes(1);
+    expect(harness.frames.mock.calls[0]?.[0]).toEqual([]);
+
+    harness.tracker.dispose();
+  });
+
   it('stops the loop and closes the landmarker when inference throws', async () => {
     const harness = await createHarness();
     harness.landmarker.detectForVideo.mockImplementation(() => {

@@ -1,7 +1,8 @@
-# Hand camera — v4.1.0, constellation in v4.2.1
+# Hand camera — v4.1.0, constellation in v4.2.1, tracking robustness in v4.2.2
 
 Status: **shipped in v4.1.0 (P4 line); frame cost measured in v4.2.0;
-constellation and fingertip focus added in v4.2.1**. The optional MediaPipe
+constellation and fingertip focus added in v4.2.1; dropout coasting, metric
+guards and a continuous pinch added in v4.2.2**. The optional MediaPipe
 pipeline frames the Atelier: tracked palms steer a bounded camera parallax, rack
 the depth-of-field focus and draw a fine 21-point constellation. Pointer,
 keyboard and touch remain the only required inputs.
@@ -20,16 +21,34 @@ still unmeasured. It does not replace the released [P4 gate](P4-GATE.md).
   filter and derives the palm centre from those filtered points. The palm, the
   constellation and the focus ray therefore share one coherent path instead of
   three separately smoothed ones.
+- Since v4.2.2, `FeatureExtractor` filters the metric hand span once before the
+  frame size, pinch ratio and openness read it. A per-landmark jump guard clamps
+  a single-frame teleport, a non-finite screen landmark falls back to its last
+  filtered value, and a frame whose world landmarks are not finite is dropped so
+  it cannot poison the metric filters.
+- Since v4.2.2, `HandIdentityTracker` allows extra palm travel per elapsed
+  second between sightings, so a genuine fast swipe at the 15 fps tier keeps its
+  id and its filter state instead of starting a new hand.
+- A hand that disappears for a tick or three keeps its last filtered pose for up
+  to `180 ms` with a fading `presence`. The constellation dims, the camera
+  offsets ease out and the focus aim holds instead of snapping to neutral.
 - `handCamera.ts` is a pure mapping from hands to camera offsets, plus
-  `handFocusPoint`, which selects the index fingertip (or the pinch tether
-  midpoint) for the focus ray.
+  `handFocusAims`, which returns the averaged index fingertip (or the pinch
+  tether midpoint) and then each fingertip as fallbacks for the focus ray. The
+  average is weighted by confidence and presence; hands below half presence stop
+  supplying aims so a fading ghost cannot win the raycast.
 - `AtelierScene` applies the offsets to the orbit, height, look target and
-  distance, and raycasts the fingertip aim against the tree foliage, the seven
-  gifts and the star to rack focus.
+  distance, and raycasts the fingertip aims against the tree foliage, the seven
+  gifts and the star to rack focus. A missed ray keeps the last hand hit for
+  `220 ms` before returning to the tree focus.
 - `UI` draws two `aria-hidden` tracking frames with corner brackets, a name
   (`Tay 1` / `Hand 1`) and a pinch state, and a canvas constellation of the 21
-  landmarks. Both follow the hands at tracker rate and stay inside the viewport
-  on small screens.
+  landmarks. A faint dashed orbit marks the index fingertip that aims focus.
+  Both follow the hands at tracker rate and stay inside the viewport on small
+  screens. The camera dock announces **Đang bám tay / Tracking hands** while a
+  hand is present and **Đưa tay vào khung hình / Show your hands** otherwise.
+  Below `900 px` the preview is hidden but the live label and Stop control stay
+  in the dock.
 - The hand frame and its constellation receive a short, clamped velocity
   feed-forward (`18 ms`, at most `0.018` normalized units) before they reach the
   camera. The camera offsets are damped again in the scene, so this removes
@@ -39,17 +58,30 @@ still unmeasured. It does not replace the released [P4 gate](P4-GATE.md).
 
 Screen space is mirrored (`x = 1 - palmCenter.x`), so moving a hand right moves
 its frame right. A soft dead zone of `±0.045` around the centre keeps a resting
-hand from nudging the camera. Every offset is weighted by hand confidence, and
-one-hand input is weighted at `0.8` so two hands read as more intentional.
+hand from nudging the camera. Every offset is weighted by hand confidence and
+presence, and one-hand input is weighted at `0.8` so two hands read as more
+intentional. In a two-hand pose the midpoint itself is also confidence-weighted,
+so a hand fading in or out cannot drag the authored framing with it.
 
-| Input                | Camera response                                                                                            |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| One hand, horizontal | Midpoint → orbit `±0.09 rad` and look-target shift `±0.34` world units                                     |
-| One hand, vertical   | Midpoint → height `∓0.3` world units                                                                       |
-| Two hands            | Midpoint still frames; palm distance adds a dolly, `-0.5` when spread wide, up to `+0.15` when close       |
-| Pinch                | Additional dolly `-0.18` and bokeh aperture `×(1 + 0.8·pinch)` for a shallower plane                       |
-| Focus aim            | Index fingertip; the thumb-index tether midpoint while a single hand pinches                               |
-| Hand leaves          | Offsets ease back to the authored framing; focus returns to the tree unless a gift or the star is selected |
+| Input                | Camera response                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| One hand, horizontal | Midpoint → orbit `±0.09 rad` and look-target shift `±0.34` world units                                        |
+| One hand, vertical   | Midpoint → height `∓0.3` world units                                                                          |
+| Two hands            | Weighted midpoint still frames; palm distance adds a dolly, `-0.5` when spread wide, up to `+0.15` when close |
+| Pinch                | Continuous from the filtered thumb-index ratio: dolly up to `-0.18`, bokeh aperture up to `×(1 + 0.8)`        |
+| Focus aim            | Averaged index fingertips, then each fingertip as a fallback; the tether midpoint while a single hand pinches |
+| Hand leaves          | Offsets ease back to the authored framing; focus holds the last hit for `220 ms`, then returns to the tree    |
+| Brief dropout        | The last pose coasts for up to `180 ms` with fading presence, then the hand is dropped                        |
+
+The continuous pinch uses the same filtered ratio as the discrete trigger, but
+reads the whole hysteresis band instead of the bit, so the aperture and dolly
+ease through a pinch. The discrete pinch burst still uses its own hysteresis and
+cooldown.
+
+The aperture deliberately is not multiplied by presence: it follows the last
+filtered pinch while the hand coasts, so the bokeh eases out with the pose
+instead of pumping open and closed during a brief dropout. The camera offsets and
+the focus aims do fade with presence.
 
 Offsets are damped in the scene (rates `2.8`–`4.2`), not in the tracker path, so
 the frames stay attached to the palm while the camera moves cinematically.
@@ -61,10 +93,12 @@ the frames stay attached to the palm while the camera moves cinematically.
 1. A selected gift (gift anchor).
 2. The selected star.
 3. The hand aim, raycast against the opaque tree core, the seven gift hit
-   meshes and the star hit sphere. One hand aims with its index fingertip; while
-   it pinches, the aim moves to the thumb-index tether midpoint. Two hands
-   average their index tips. Empty sky is not a focus target, so the clearing
-   keeps its authored tree focus.
+   meshes and the star hit sphere. The averaged index tips are tried first; if
+   that ray lands on empty sky, each fingertip gets a chance, so two hands
+   pointing at separate gifts still find a target. One hand aims with its index
+   fingertip; while it pinches, the aim moves to the thumb-index tether midpoint.
+   A short `220 ms` hold keeps the last hit while the fingertips cross an empty
+   edge, so the bokeh does not pump. Empty sky alone is not a focus target.
 4. Tree focus.
 
 Focus is a positive view-space distance. Hand-driven focus uses a faster spring
@@ -82,48 +116,59 @@ hand focus is applied only when no target is selected; selection always wins.
   desktop and `48`–`118 px` at `≤700 px` wide. The position is clamped to the
   viewport with an 8 px inset.
 - The constellation draws 21 joints and five finger chains in fine gold
-  threads, with joint depth scaled from MediaPipe `z`, a barely-there palm veil
-  and a dashed tether when the thumb and index close. It is capped at DPR 2 and
-  drawn only at tracker rate; it is not a per-frame canvas loop.
-- When the hands leave, the last constellation stays on the canvas while the
-  layer fades out over `420 ms`. A new hand redraws it immediately.
+  threads, with joint depth scaled from MediaPipe `z`, a barely-there palm veil,
+  a dashed tether when the thumb and index close, and a faint dashed orbit on
+  the index fingertip that aims focus. It is capped at DPR 2 and drawn only at
+  tracker rate; it is not a per-frame canvas loop.
+- Joint opacity scales with `presence`. During a short dropout the last pose
+  keeps drawing at fading opacity; once the hold expires, the last constellation
+  stays on the canvas while the layer fades out over `420 ms`. A new hand redraws
+  it immediately.
 - The layer fades out during the intro and while a message card is open.
 - `Tay 1` / `Tay 2` (English: `Hand 1` / `Hand 2`) and `Chụm` / `Pinch` are
   added to both locales. Labels are order-based, not handedness-based.
+- The camera dock label is a polite live region: it changes between **Đang bám
+  tay / Tracking hands** and **Đưa tay vào khung hình / Show your hands** only
+  when the hand count crosses zero, not every frame.
 - `ui.setHands([])` hides the frames and fades the constellation when the
-  tracker stops, the camera stops, or the tracker reports no hands.
+  tracker stops, the camera stops, or the dropout hold expires.
 
 ## 5. Motion, privacy and accessibility
 
 - The camera is still opt-in, consent-gated and local-only. No new storage,
   network request, recording or telemetry is introduced.
-- Enabling reduced motion keeps the P3 policy: inference stops and the tracker
-  is not started. As a second guard, `mapHandCamera(hands, true)` cancels every
-  camera offset while preserving the framing values, and CSS removes the frame
-  transitions.
-- Landmarks stay in memory while the camera is active. They drive the
-  constellation and the focus ray, and are never persisted, logged, uploaded or
-  exposed by the debug API. `__NOEL__.handCamera()` returns only the hand count,
-  an aggregate mirrored midpoint and spread, the dolly, the damped offsets, the
-  bokeh aperture and the focus source.
+- Reduced motion pauses a tracker that is already running (the model stays
+  loaded), clears the in-memory hand path and does not start a new tracker. As a
+  second guard, `mapHandCamera(hands, true)` cancels every camera offset while
+  preserving the framing values, and CSS removes the frame transitions.
+- Landmarks and the derived `presence` stay in memory while the camera is
+  active. They drive the constellation, the focus ray and the dropout fade, and
+  are never persisted, logged, uploaded or exposed as coordinates by the
+  `handCamera()` debug view. That view returns only the hand count, an aggregate
+  mirrored midpoint and spread, the dolly, the damped offsets, the bokeh
+  aperture and the focus source. `__NOEL__.gestureControl()` remains an
+  in-memory QA view and is not persisted.
 - Tracking frames and the constellation are not focusable and not announced;
   keyboard and screen-reader users keep the projected target buttons and the
-  camera dock.
+  camera dock. The dock's tracking/waiting label is a polite live region that
+  changes only when the hand count crosses zero.
 
 ## 6. Evidence
 
-Recorded on 2026-12-11 on the release machine:
+Recorded on 2026-12-13 on the release machine:
 
-| Check                                                                                                 | Command                                                                                                                                                       | Result                                                                      |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Mapping, clamping, confidence, reduced-motion guard and fingertip/pinch aim                           | `npx vitest run tests/unit/hand-camera.test.ts`                                                                                                               | 14 passed                                                                   |
-| Landmark filtering, hands emitted and cleared, feed-forward and aim input                             | `npx vitest run tests/unit/hand-camera.test.ts tests/unit/gesture-state-machine.test.ts tests/unit/input-router.test.ts tests/unit/feature-extractor.test.ts` | 49 passed                                                                   |
-| Synthetic hand journeys, constellation paint/fade, small viewport, selection priority, reduced motion | `npx playwright test tests/browser/hand-camera.spec.ts`                                                                                                       | 7 passed                                                                    |
-| Full local gate                                                                                       | `npm run verify`                                                                                                                                              | passed: typecheck, lint, format, 191 unit tests, 17 integrity checks, build |
-| Browser gate                                                                                          | `npm run test:browser`                                                                                                                                        | 31 passed (7 hand-camera journeys)                                          |
+| Check                                                                                                | Command                                                                                                                                                        | Result                                                                      |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Mapping, continuous pinch, presence weighting, NaN guard, reduced motion and fingertip/pinch aim     | `npx vitest run tests/unit/hand-camera.test.ts`                                                                                                                | 19 passed                                                                   |
+| Landmark filtering/guards, dropout coasting, hands emitted and cleared, feed-forward and aim input   | `npx vitest run tests/unit/hand-camera.test.ts tests/unit/gesture-state-machine.test.ts tests/unit/input-router.test.ts tests/unit/feature-extractor.test.ts`  | 59 passed                                                                   |
+| Fast-swipe identity at the low inference rate                                                        | `npx vitest run tests/unit/hand-identity.test.ts`                                                                                                              | 8 passed                                                                    |
+| Inference pause, metric features and tracker lifecycle                                               | `npx vitest run tests/unit/feature-extractor.test.ts tests/unit/gesture-state-machine.test.ts tests/unit/input-router.test.ts tests/unit/hand-tracker.test.ts` | 52 passed                                                                   |
+| Synthetic hand journeys, constellation paint/fade/hold, continuous-pinch direction, bounds, priority | `npx playwright test tests/browser/hand-camera.spec.ts`                                                                                                        | 8 passed                                                                    |
+| Full local gate                                                                                      | `npm run verify`                                                                                                                                               | passed: typecheck, lint, format, 203 unit tests, 17 integrity checks, build |
+| Browser gate                                                                                         | `npm run test:browser`                                                                                                                                         | 34 passed (8 hand-camera journeys)                                          |
 
 The frame-cost figures below were recorded in v4.2.0, before the constellation
-and fingertip aim. They are not presented as a v4.2.1 measurement:
+and fingertip aim. They are not presented as a v4.2.2 measurement:
 
 On 2026-12-10 the separate hand-camera frame-cost harness was added:
 

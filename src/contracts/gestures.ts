@@ -47,7 +47,7 @@ export interface HandFeatures {
   readonly landmarks: readonly Point3D[];
   /** Wrist to middle MCP, in metres. */
   readonly handSpan: number;
-  /** [0, 1], hysteretic. */
+  /** [0, 1] filtered thumb-index ratio; lower is a tighter pinch. */
   readonly pinch: number;
   readonly isPinching: boolean;
   /** [0, 1]. */
@@ -66,11 +66,16 @@ export interface HandTrack {
   /** Mirrored normalized screen space in [0, 1], origin at the top-left. */
   readonly x: number;
   readonly y: number;
-  /** [0, 1], hysteretic. */
+  /** [0, 1] filtered thumb-index ratio; lower is a tighter pinch. */
   readonly pinch: number;
   readonly isPinching: boolean;
   /** Wrist to middle MCP, in metres. Used to scale the frame. */
   readonly span: number;
+  /**
+   * [0, 1] presentation presence. `1` while the landmarker sees the hand; it
+   * fades over `handHoldMs` during a short dropout, then the hand is dropped.
+   */
+  readonly presence: number;
   readonly confidence: number;
   /**
    * 21 filtered landmarks in mirrored normalized screen space. They drive the

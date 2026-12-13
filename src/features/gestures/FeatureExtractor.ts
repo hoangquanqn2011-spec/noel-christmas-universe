@@ -18,6 +18,18 @@ const HANDEDNESS_ORDER: Record<Handedness, number> = {
 
 const distance = (a: Point3D, b: Point3D): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
+const isFinitePoint = (point: Point3D | undefined): point is Point3D =>
+  point !== undefined &&
+  Number.isFinite(point.x) &&
+  Number.isFinite(point.y) &&
+  Number.isFinite(point.z);
+
+const sanitize = (point: Point3D, previous: Point3D | null): Point3D => ({
+  x: Number.isFinite(point.x) ? point.x : (previous?.x ?? 0.5),
+  y: Number.isFinite(point.y) ? point.y : (previous?.y ?? 0.5),
+  z: Number.isFinite(point.z) ? point.z : (previous?.z ?? 0),
+});
+
 const centroid = (points: readonly Point3D[], indices: readonly number[]): Point3D => {
   let x = 0;
   let y = 0;
@@ -40,6 +52,7 @@ interface HandState {
   /** One filter per landmark, so the palm and the constellation share a path. */
   readonly landmarkFilters: readonly OneEuroVec3Filter[];
   readonly worldPalmFilter: OneEuroVec3Filter;
+  readonly spanFilter: OneEuroFilter;
   readonly pinchFilter: OneEuroFilter;
   readonly opennessFilter: OneEuroFilter;
   lastSeenMs: number;
@@ -64,11 +77,46 @@ export class FeatureExtractor {
 
     for (const frame of frames) {
       if (frame.landmarks.length < 21 || frame.worldLandmarks.length < 21) continue;
+      // A metric landmark that is not finite would poison the span, pinch and
+      // openness filters. Drop the frame; the state machine coasts the last
+      // valid pose instead of showing a corrupted hand.
+      if (!frame.worldLandmarks.every(isFinitePoint)) continue;
 
       const state = this.stateFor(frame.id);
-      const landmarks = frame.landmarks.map(
-        (point, index) => state.landmarkFilters[index]?.filter(point, nowMs) ?? point,
-      );
+      const guardSeconds = (nowMs - state.lastTimestampMs) / 1000;
+      const jumpAllowance =
+        Number.isFinite(guardSeconds) && guardSeconds > 0 && guardSeconds < 0.5
+          ? VISION_LIMITS.landmarkJumpLimit + VISION_LIMITS.landmarkJumpSpeed * guardSeconds
+          : Number.POSITIVE_INFINITY;
+
+      const landmarks = frame.landmarks.map((point, index) => {
+        const filter = state.landmarkFilters[index];
+        if (!filter) return point;
+
+        const previous = filter.value;
+        const sample = sanitize(point, previous);
+        if (previous && Number.isFinite(sample.x) && Number.isFinite(sample.y)) {
+          const dx = sample.x - previous.x;
+          const dy = sample.y - previous.y;
+          const distanceFromPrevious = Math.hypot(dx, dy);
+
+          // A single landmark that teleports cannot throw the constellation or
+          // the focus ray across the stage; a fast but plausible move passes.
+          if (distanceFromPrevious > jumpAllowance) {
+            const scale = jumpAllowance / distanceFromPrevious;
+            return filter.filter(
+              {
+                x: previous.x + dx * scale,
+                y: previous.y + dy * scale,
+                z: sample.z,
+              },
+              nowMs,
+            );
+          }
+        }
+
+        return filter.filter(sample, nowMs);
+      });
       const palm = centroid(landmarks, PALM_INDICES);
       const worldPalmRaw = centroid(frame.worldLandmarks, PALM_INDICES);
       const wrist = frame.worldLandmarks[WRIST];
@@ -78,7 +126,9 @@ export class FeatureExtractor {
 
       if (!wrist || !middleMcp || !thumbTip || !indexTip) continue;
 
-      const handSpan = Math.max(distance(wrist, middleMcp), 0.0001);
+      // Span is a metric distance, but it still breathes as the hand rotates.
+      // Filtering it once keeps the frame size, pinch ratio and openness stable.
+      const handSpan = Math.max(0.0001, state.spanFilter.filter(distance(wrist, middleMcp), nowMs));
       const pinchRatio = distance(thumbTip, indexTip) / handSpan;
       const opennessRaw = this.opennessRatio(frame.worldLandmarks, worldPalmRaw, handSpan);
       const openness = clamp(
@@ -127,7 +177,7 @@ export class FeatureExtractor {
         id: frame.id,
         handedness: frame.handedness,
         present: true,
-        confidence: frame.confidence,
+        confidence: Number.isFinite(frame.confidence) ? clamp(frame.confidence, 0, 1) : 0,
         palmCenter: palm,
         palmCenterWorld: worldPalm,
         landmarks,
@@ -169,6 +219,10 @@ export class FeatureExtractor {
         minCutoff: VISION_LIMITS.positionMinCutoff,
         beta: VISION_LIMITS.positionBeta,
         derivativeCutoff: 1.5,
+      }),
+      spanFilter: new OneEuroFilter({
+        minCutoff: VISION_LIMITS.scalarMinCutoff,
+        beta: VISION_LIMITS.scalarBeta,
       }),
       pinchFilter: new OneEuroFilter({
         minCutoff: VISION_LIMITS.pinchMinCutoff,

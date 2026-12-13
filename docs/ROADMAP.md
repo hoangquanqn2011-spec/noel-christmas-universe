@@ -72,7 +72,7 @@ deferred to P4.
 fully usable; the privacy page is updated. Real-webcam accuracy and end-to-end
 latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
 
-## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0; v4.1.0 hand camera; v4.2.0 gift passages; v4.2.1 constellation)
+## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0; v4.1.0 hand camera; v4.2.0 gift passages; v4.2.1 constellation; v4.2.2 camera robustness)
 
 **Theme:** one scene, art-directed to the last needle.
 
@@ -97,6 +97,11 @@ latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
 - **v4.2.1:** a filtered 21-point hand constellation, fingertip focus (pinch
   tether midpoint for a single pinching hand, average index tips for two) and a
   clamped `18 ms` feed-forward. Still synthetic evidence only.
+- **v4.2.2:** tracking robustness and camera polish — `180 ms` presence coasting,
+  continuous pinch aperture, averaged-then-per-fingertip focus with a `220 ms`
+  hold, a ghost-aim presence floor, a time-scaled identity radius, NaN/teleport
+  guards, a persistent mobile stop, one-click consent retry, live announcements
+  and reduced-motion inference pause. Real-webcam calibration remains P5.
 
 **Gate:** `verify`, browser tests and the atelier benchmark are green; the
 evidence is recorded in [`P4-GATE.md`](P4-GATE.md); the particle stage, state

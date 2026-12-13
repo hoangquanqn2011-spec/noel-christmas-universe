@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-11 · Version: 4.2.1 (P4)
+Effective: 2026-12-13 · Version: 4.2.2 (P4)
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -97,32 +97,39 @@ Camera access is optional and consent-gated:
 2. The consent dialog explains that frames are processed locally, that nothing
    is recorded or uploaded, and how to stop.
 3. `getUserMedia()` is called with `audio: false` and a 640×480, 30 fps ideal
-   profile. The stream is attached to an off-screen, muted video element.
+   profile. The stream is attached to a muted video element and shown as a small
+   mirrored local preview in the camera dock; below `900 px` the preview is
+   hidden and the dock keeps its live label and Stop control.
 4. A persistent **Stop** control ends every track and releases the camera. The
    stream also stops when the tab becomes hidden, when the page is hidden or
    unloaded, and when the WebGL context is lost.
 5. Denying permission leaves pointer, keyboard and touch input fully usable and
-   shows a recoverable explanation.
+   shows a recoverable explanation; the Allow button retries in one click.
 6. Hand landmarks exist only in memory while the camera is active. They drive
    the pointer, gesture state, the decorative constellation and the focus ray.
-   They are never stored in `localStorage`, sent over the network or attached to
-   a recording. The debug snapshot exposes only an aggregate hand count,
-   confidence, a mirrored midpoint, palm spread, camera offsets and a focus
-   source; landmark coordinates do not appear.
+   A brief dropout keeps the last filtered pose for up to `180 ms` with a fading
+   presence so the overlay and camera can ease out; it is then overwritten or
+   discarded. Landmarks are never stored in `localStorage`, sent over the network
+   or attached to a recording. The debug snapshot exposes only an aggregate hand
+   count, confidence, a mirrored midpoint, palm spread, camera offsets and a
+   focus source; landmark coordinates do not appear.
 7. The MediaPipe runtime and model are same-origin static files. No CDN,
    third-party host or remote API is contacted. The JavaScript bundle is
    imported lazily only after the camera becomes active, so opening the app or
    the consent dialog does not load the tracker.
-8. Enabling reduced motion stops inference and discards the per-hand filter
-   state. The camera stays on until the user presses **Stop** or the page is
+8. Enabling reduced motion pauses an already-running tracker, discards the
+   per-hand filter state and clears the on-screen hand path; a new tracker is not
+   started. The camera stays on until the user presses **Stop** or the page is
    hidden, so the user keeps the final control over the device.
 
 Since v4.1, the same in-memory features also drive the hand camera: a mirrored
 aggregate midpoint, palm spread and pinch are used for framing and focus. Since
 v4.2.1, the filtered landmarks also draw the constellation and aim the focus ray
-at the index fingertip. They follow the same retention rules and are never
-stored or sent. The debug API adds only the aggregate framing and camera
-offsets, not landmarks.
+at the index fingertip. v4.2.2 adds a short `180 ms` presence hold across a
+dropped inference frame and a continuous pinch aperture; both reuse the same
+in-memory landmarks. They follow the same retention rules and are never stored
+or sent. The debug API adds only the aggregate framing and camera offsets, not
+landmarks.
 
 The camera stream is not started by the app until the user completes the two
 explicit actions above; the debug API reports the lifecycle state but cannot

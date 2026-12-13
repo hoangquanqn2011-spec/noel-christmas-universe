@@ -1,6 +1,6 @@
 # Architecture — the Atelier
 
-Status: **P4 / v4.2.1**. This document describes what ships today, which modules
+Status: **P4 / v4.2.2**. This document describes what ships today, which modules
 are legacy, and which decisions are intentionally deferred. It is updated at
 every phase gate.
 
