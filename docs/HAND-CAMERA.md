@@ -1,11 +1,12 @@
-# Hand camera — v4.1.0, constellation in v4.2.1, tracking robustness in v4.2.2
+# Hand camera — v4.1.0, constellation in v4.2.1, tracking robustness in v4.2.2, shipped assets in v4.2.3
 
 Status: **shipped in v4.1.0 (P4 line); frame cost measured in v4.2.0;
 constellation and fingertip focus added in v4.2.1; dropout coasting, metric
-guards and a continuous pinch added in v4.2.2**. The optional MediaPipe
-pipeline frames the Atelier: tracked palms steer a bounded camera parallax, rack
-the depth-of-field focus and draw a fine 21-point constellation. Pointer,
-keyboard and touch remain the only required inputs.
+guards and a continuous pinch added in v4.2.2; the Pages and Release builds
+provision the runtime and model in v4.2.3**. The optional MediaPipe pipeline
+frames the Atelier: tracked palms steer a bounded camera parallax, rack the
+depth-of-field focus and draw a fine 21-point constellation. Pointer, keyboard
+and touch remain the only required inputs.
 
 This document records what the hand camera does, how it is tested, and what is
 still unmeasured. It does not replace the released [P4 gate](P4-GATE.md).
@@ -53,6 +54,26 @@ still unmeasured. It does not replace the released [P4 gate](P4-GATE.md).
   feed-forward (`18 ms`, at most `0.018` normalized units) before they reach the
   camera. The camera offsets are damped again in the scene, so this removes
   residual filter lag without making the framing feel twitchy.
+
+### Deployment assets (v4.2.3)
+
+The runtime, wasm and model are served from this origin, but they are generated
+rather than committed. `npm run setup:assets -- --download-model --strict` copies
+the wasm from the locked `@mediapipe/tasks-vision` package and downloads
+Google's official float16 Hand Landmarker v1 model. The download is pinned to
+`7,819,105` bytes and SHA-256
+`fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`; any other
+file fails the build. Both the Pages and Release workflows run this step before
+`npm run verify`, then check `dist/mediapipe/` with
+`node scripts/check-gesture-assets.mjs dist`.
+
+Before v4.2.3 the deploy build skipped the step, so the live site returned 404
+for `mediapipe/wasm/vision_wasm_internal.js`,
+`mediapipe/wasm/vision_wasm_internal.wasm` and
+`mediapipe/models/hand_landmarker.task` and the camera stopped at the
+missing-assets toast. The assets are licensed Apache-2.0. The download happens
+at build time only; the browser still makes no third-party runtime request, and
+the model is not stored, logged or uploaded.
 
 ## 2. Mapping
 
@@ -168,9 +189,10 @@ Recorded on 2026-12-13 on the release machine:
 | Synthetic hand journeys, constellation paint/fade/hold, continuous pinch (dolly on every tier), bounds, priority | `npx playwright test tests/browser/hand-camera.spec.ts`                                                                                                        | 8 passed                                                                    |
 | Full local gate                                                                                                  | `npm run verify`                                                                                                                                               | passed: typecheck, lint, format, 203 unit tests, 17 integrity checks, build |
 | Browser gate                                                                                                     | `npm run test:browser`                                                                                                                                         | 34 passed (8 hand-camera journeys)                                          |
+| Gesture assets in the built site                                                                                 | `npm run setup:assets -- --download-model --strict && npm run build && node scripts/check-gesture-assets.mjs dist`                                             | 3 files present, model sha256 verified                                      |
 
 The frame-cost figures below were recorded in v4.2.0, before the constellation
-and fingertip aim. They are not presented as a v4.2.2 measurement:
+and fingertip aim. They are not presented as a v4.2.2 or v4.2.3 measurement:
 
 On 2026-12-10 the separate hand-camera frame-cost harness was added:
 

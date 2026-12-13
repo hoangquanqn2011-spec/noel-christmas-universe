@@ -740,6 +740,22 @@ await check('workflow contract', async () => {
   for (const action of ['actions/upload-pages-artifact', 'actions/deploy-pages']) {
     assert(deploy.includes(action), `Pages workflow is missing ${action}.`);
   }
+  for (const command of [
+    'npm run setup:assets -- --download-model --strict',
+    'node scripts/check-gesture-assets.mjs dist',
+    'mediapipe/models/hand_landmarker.task',
+  ]) {
+    assert(deploy.includes(command), `Pages workflow is missing "${command}".`);
+  }
+
+  const release = await read('.github/workflows/release.yml');
+  for (const command of [
+    'npm run setup:assets -- --download-model --strict',
+    'node scripts/check-gesture-assets.mjs dist',
+    'noel-${GITHUB_REF_NAME}-dist.zip',
+  ]) {
+    assert(release.includes(command), `Release workflow is missing "${command}".`);
+  }
 });
 
 const summary = [
