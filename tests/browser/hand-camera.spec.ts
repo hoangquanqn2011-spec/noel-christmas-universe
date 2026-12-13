@@ -184,7 +184,7 @@ test('dollies in when two tracked hands spread apart', async ({ page }) => {
   await expect(page.locator('[data-hand-frame]').nth(1)).toBeVisible();
 });
 
-test('opens the aperture continuously as a pinch closes', async ({ page }) => {
+test('responds continuously as a pinch closes', async ({ page }) => {
   const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
   test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -193,13 +193,21 @@ test('opens the aperture continuously as a pinch closes', async ({ page }) => {
 
   const open = await injectHands(page, [{ x: 0.55, y: 0.53, pinch: 0 }], 12);
   const closed = await injectHands(page, [{ x: 0.55, y: 0.53, pinch: 0.95 }], 12);
+  const scene = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
 
   expect(open?.hands).toBe(1);
   expect(closed?.hands).toBe(1);
-  // The scene damps the aperture over real frames, so this journey asserts the
-  // direction and the pinching affordance; the continuous mapping is unit-tested.
-  expect(closed?.aperture).toBeGreaterThan((open?.aperture ?? 0) + 0.0002);
+  // The pinch dolly exists on every tier, so the software-WebGL CI runner can
+  // still verify the continuous response even when depth of field is off.
+  expect(closed?.dolly).toBeLessThan((open?.dolly ?? 0) - 0.02);
   await expect(page.locator('[data-hand-frame]').first()).toHaveAttribute('data-pinching', 'true');
+
+  // The low tier skips the bokeh pass and its aperture stays at zero, which is
+  // where the software-WebGL runner lands. Assert the damped aperture only when
+  // the pass exists; the continuous mapping itself is unit-tested on every path.
+  if (scene?.quality.tier !== 'low') {
+    expect(closed?.aperture).toBeGreaterThan((open?.aperture ?? 0) + 0.0002);
+  }
 });
 
 test('keeps the frames inside a small viewport while the hand moves', async ({ page }) => {
