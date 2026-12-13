@@ -5,6 +5,12 @@ export const VISION_LIMITS = {
   maxHands: 2,
   /** A hand must be missing this long before it counts as lost. */
   graceMs: 150,
+  /**
+   * A presentation hold across a dropped inference frame. The last filtered
+   * pose stays on screen, with its presence fading, so a single missed frame
+   * does not blank the constellation or snap the camera back to neutral.
+   */
+  handHoldMs: 180,
   /** Gesture values decay to neutral over this window when frames stop. */
   decayMs: 200,
   /** Explicit input locks gesture output for this long. */
@@ -39,9 +45,16 @@ export const VISION_LIMITS = {
    */
   handLeadSeconds: 0.018,
   handLeadLimit: 0.018,
-  /** Scalar filters for openness. */
+  /** Scalar filters for openness and metric hand span. */
   scalarMinCutoff: 1.2,
   scalarBeta: 0.02,
+  /**
+   * Single-frame landmark guard, in normalized units plus a speed allowance.
+   * The allowance keeps a genuinely fast swipe intact while rejecting the
+   * occasional MediaPipe teleport before it reaches the filter.
+   */
+  landmarkJumpLimit: 0.14,
+  landmarkJumpSpeed: 2.5,
   /** Pinch is a discrete trigger, so it is filtered less than openness. */
   pinchMinCutoff: 3.2,
   pinchBeta: 0.02,
@@ -49,6 +62,13 @@ export const VISION_LIMITS = {
   minConfidence: 0.45,
   /** Maximum normalized palm jump used to keep a hand id across frames. */
   identityMaxJump: 0.22,
+  /**
+   * Extra palm travel allowed per second between observations. A fast swipe at
+   * the low inference rate can move farther than the base radius in one frame;
+   * without this allowance it would be treated as a new hand and reset its
+   * filters.
+   */
+  identityMaxSpeed: 2,
   /** Openness calibration: raw fingertip-to-palm ratio mapped to [0, 1]. */
   opennessMin: 0.55,
   opennessMax: 1.5,

@@ -39,6 +39,14 @@ describe('HandIdentityTracker', () => {
     expect(tracker.update([observation(0.8)], 33)).toEqual(['hand-2']);
   });
 
+  it('keeps a fast swipe attached at the low inference rate', () => {
+    const tracker = new HandIdentityTracker({ maxJump: 0.22, maxSpeed: 2 });
+    expect(tracker.update([observation(0.2)], 0)).toEqual(['hand-1']);
+
+    // 0.3 normalized units in 66 ms is a genuine swipe at 15 fps, not a teleport.
+    expect(tracker.update([observation(0.5)], 66)).toEqual(['hand-1']);
+  });
+
   it('keeps a missing track alive inside the grace window', () => {
     const tracker = new HandIdentityTracker({ graceMs: 150 });
     tracker.update([observation(0.2)], 0);

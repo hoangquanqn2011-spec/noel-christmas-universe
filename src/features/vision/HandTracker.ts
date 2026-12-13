@@ -117,6 +117,7 @@ export class HandTracker {
   private readonly cancelFrame: (handle: number) => void;
   private readonly identity = new HandIdentityTracker({
     maxJump: VISION_LIMITS.identityMaxJump,
+    maxSpeed: VISION_LIMITS.identityMaxSpeed,
     graceMs: VISION_LIMITS.graceMs,
   });
 
@@ -234,6 +235,9 @@ export class HandTracker {
     if (!enabled) {
       this.cancelScheduled();
       this.hands = 0;
+      // Tell the pipeline the hands are gone now, so the constellation and the
+      // camera do not freeze on the last pose while inference is paused.
+      this.onFrames([], this.now());
       this.emitSnapshot();
     } else if (this.status === 'ready') {
       this.schedule();

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { HandTrack } from '@/contracts';
-import { handFocusPoint, mapHandCamera, NEUTRAL_HAND_CAMERA } from '@/features/atelier/handCamera';
+import {
+  handFocusAims,
+  handFocusPoint,
+  mapHandCamera,
+  NEUTRAL_HAND_CAMERA,
+} from '@/features/atelier/handCamera';
 
 const landmarks = (points: Readonly<Record<number, { x: number; y: number; z?: number }>> = {}) =>
   Array.from({ length: 21 }, (_, index) => ({
@@ -15,9 +20,10 @@ const hand = (overrides: Partial<HandTrack> = {}): HandTrack => ({
   handedness: 'right',
   x: 0.5,
   y: 0.5,
-  pinch: 0,
+  pinch: 1,
   isPinching: false,
   span: 0.09,
+  presence: 1,
   confidence: 1,
   landmarks: landmarks(),
   ...overrides,
@@ -76,12 +82,32 @@ describe('hand camera mapping', () => {
   });
 
   it('adds a short dolly and opens the bokeh aperture on a pinch', () => {
-    const open = mapHandCamera([hand({ pinch: 0, isPinching: false })]);
-    const pinched = mapHandCamera([hand({ pinch: 1, isPinching: true })]);
+    const open = mapHandCamera([hand({ pinch: 0.8, isPinching: false })]);
+    const pinched = mapHandCamera([hand({ pinch: 0.1, isPinching: true })]);
+    const half = mapHandCamera([hand({ pinch: 0.32, isPinching: true })]);
 
     expect(pinched.dolly).toBeLessThan(open.dolly);
     expect(pinched.aperture).toBeGreaterThan(open.aperture);
-    expect(pinched.pinch).toBe(1);
+    expect(half.aperture).toBeGreaterThan(1);
+    expect(half.aperture).toBeLessThan(pinched.aperture);
+    expect(pinched.pinch).toBeCloseTo(0.1, 5);
+  });
+
+  it('fades the response as a hand loses presence', () => {
+    const solid = mapHandCamera([hand({ x: 0.9, presence: 1 })]);
+    const fading = mapHandCamera([hand({ x: 0.9, presence: 0.4 })]);
+
+    expect(fading.weight).toBeLessThan(solid.weight);
+    expect(Math.abs(fading.shift)).toBeLessThan(Math.abs(solid.shift));
+    expect(fading.aperture).toBeCloseTo(solid.aperture, 5);
+  });
+
+  it('drops a hand with non-finite coordinates instead of poisoning the camera', () => {
+    const state = mapHandCamera([hand({ x: Number.NaN, y: 0.5 })]);
+
+    expect(state.hands).toBe(0);
+    expect(state.shift).toBe(0);
+    expect(Number.isFinite(state.azimuth)).toBe(true);
   });
 
   it('scales the response by confidence', () => {
@@ -177,5 +203,54 @@ describe('hand focus aim', () => {
 
     const aim = handFocusPoint([hand({ landmarks: landmarks({ 8: { x: -0.2, y: 1.4 } }) })]);
     expect(aim).toEqual({ x: 0, y: 1 });
+  });
+
+  it('weights the averaged aim toward the more confident hand', () => {
+    const aim = handFocusPoint([
+      hand({
+        id: 'a',
+        confidence: 1,
+        presence: 1,
+        landmarks: landmarks({ 8: { x: 0.2, y: 0.3 } }),
+      }),
+      hand({
+        id: 'b',
+        confidence: 0.2,
+        presence: 1,
+        landmarks: landmarks({ 8: { x: 0.8, y: 0.3 } }),
+      }),
+    ]);
+
+    expect(aim?.x).toBeLessThan(0.5);
+  });
+
+  it('falls back to the palm when a fingertip is not finite', () => {
+    const aim = handFocusPoint([
+      hand({
+        x: 0.3,
+        y: 0.7,
+        landmarks: landmarks({ 8: { x: Number.NaN, y: Number.NaN } }),
+      }),
+    ]);
+
+    expect(aim).toEqual({ x: 0.3, y: 0.7 });
+  });
+
+  it('drops a fading ghost hand before it can win the focus raycast', () => {
+    const live = hand({
+      id: 'a',
+      presence: 1,
+      landmarks: landmarks({ 8: { x: 0.3, y: 0.3 } }),
+    });
+    const ghost = hand({
+      id: 'b',
+      presence: 0.35,
+      landmarks: landmarks({ 8: { x: 0.8, y: 0.7 } }),
+    });
+
+    const aims = handFocusAims([live, ghost]);
+    expect(aims).toHaveLength(1);
+    expect(aims[0]).toEqual({ x: 0.3, y: 0.3 });
+    expect(handFocusAims([ghost])).toEqual([]);
   });
 });

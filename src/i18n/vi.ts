@@ -112,7 +112,6 @@ export const vi = {
   'camera.allow': 'Cho phép camera',
   'camera.cancel': 'Hủy',
   'camera.close': 'Đóng hộp thoại camera',
-  'camera.active': 'Camera đang hoạt động',
   'camera.tracking': 'Đang bám tay',
   'camera.waiting': 'Đưa tay vào khung hình',
   'camera.trackerLoading': 'Đang nạp mô hình tay…',

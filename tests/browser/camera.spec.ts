@@ -26,11 +26,17 @@ const stubVisionAssets = async (page: Page): Promise<void> => {
   });
 };
 
-const denyCamera = async (page: Page): Promise<void> => {
+const denyCameraOnce = async (page: Page): Promise<void> => {
   await page.addInitScript(() => {
-    const deny = () =>
-      Promise.reject(new DOMException('Permission denied by the test', 'NotAllowedError'));
-    navigator.mediaDevices.getUserMedia = deny;
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    let calls = 0;
+    navigator.mediaDevices.getUserMedia = (constraints) => {
+      calls += 1;
+      if (calls === 1) {
+        return Promise.reject(new DOMException('Permission denied by the test', 'NotAllowedError'));
+      }
+      return original(constraints);
+    };
   });
 };
 
@@ -184,7 +190,7 @@ test('surfaces a denied permission and stays recoverable', async ({ page }) => {
   const before = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
   test.skip(!before?.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
-  await denyCamera(page);
+  await denyCameraOnce(page);
   await stubVisionAssets(page);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
@@ -205,6 +211,79 @@ test('surfaces a denied permission and stays recoverable', async ({ page }) => {
   const denied = await readCamera(page);
   expect(denied.error).toBe('denied');
   expect(denied.trackStates).toEqual([]);
+  await expect(dialog.locator('[data-camera-error]')).toHaveAttribute('role', 'alert');
+
+  // The dialog is already open with the denial. One Allow click must retry the
+  // request, not merely return the manager to the consent screen.
+  await dialog.getByRole('button', { name: 'Cho phép camera' }).click();
+  await expect
+    .poll(async () => (await readCamera(page)).status, { timeout: 15_000 })
+    .toBe('active');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-ui="camera-indicator"]')).toBeVisible();
+  expect((await readCamera(page)).trackStates).toEqual(['live']);
+});
+
+test('keeps the camera stop reachable on a small viewport', async ({ page }) => {
+  const before = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!before?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubVisionAssets(page);
+  await enterUniverse(page);
+  await openCameraSettings(page);
+
+  await page.locator('[data-action="camera-toggle"]').click();
+  const dialog = page.locator('[data-ui="camera-consent"]');
+  await dialog.getByRole('button', { name: 'Cho phép camera' }).click();
+  await expect
+    .poll(async () => (await readCamera(page)).status, { timeout: 15_000 })
+    .toBe('active');
+
+  const stop = page.locator('[data-camera-dock-stop]');
+  await expect(stop).toBeVisible();
+  await expect(stop).toBeInViewport();
+
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const serious = results.violations.filter(
+    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+  );
+  expect(serious).toEqual([]);
+
+  await stop.click();
+  await expect.poll(async () => (await readCamera(page)).status).toBe('stopped');
+  expect((await readCamera(page)).reason).toBe('user');
+});
+
+test('does not dispose the app when the page hides into the back/forward cache', async ({
+  page,
+}) => {
+  const before = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!before?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await stubVisionAssets(page);
+  await enterUniverse(page);
+  await openCameraSettings(page);
+  await page.locator('[data-action="camera-toggle"]').click();
+  await page
+    .locator('[data-ui="camera-consent"]')
+    .getByRole('button', { name: 'Cho phép camera' })
+    .click();
+  await expect
+    .poll(async () => (await readCamera(page)).status, { timeout: 15_000 })
+    .toBe('active');
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+  });
+
+  // Privacy still wins: CameraManager releases the stream on pagehide.
+  await expect.poll(async () => (await readCamera(page)).status).toBe('stopped');
+  expect((await readCamera(page)).reason).toBe('pagehide');
+
+  // The heap must stay alive so a bfcache restore does not return a dead scene.
+  await page.evaluate(() => window.__NOEL__?.openSettings());
+  await expect(page.locator('[data-ui="settings"]')).toBeVisible();
 });
 
 test('stops the camera when the page becomes hidden', async ({ page }) => {

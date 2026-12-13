@@ -27,7 +27,7 @@ import {
 import { GIFT_BY_ID, buildGiftField, type GiftFieldHandles } from './gifts';
 import { createGradePass } from './grade';
 import {
-  handFocusPoint,
+  handFocusAims,
   mapHandCamera,
   NEUTRAL_HAND_CAMERA,
   type HandCameraState,
@@ -73,6 +73,8 @@ const TARGET_ANCHOR_INTERVAL = 0.06;
 const CAMERA_FOV = 36;
 const MAX_DISTANCE = 16.5;
 const MIN_DISTANCE = 9.7;
+/** Keep the last hand focus through a brief ray miss, then return to the tree. */
+const HAND_FOCUS_HOLD_SECONDS = 0.22;
 
 const BASE_ATMOSPHERE = {
   zenith: new THREE.Color(0x010206),
@@ -200,6 +202,7 @@ export class AtelierScene {
   private readonly lookTarget = new THREE.Vector3();
   private readonly cameraTarget = new THREE.Vector3();
   private readonly handNdc = new THREE.Vector2();
+  private readonly lastHandFocus = new THREE.Vector3();
   private readonly giftAnchor = new THREE.Vector3();
   private readonly starAnchor = new THREE.Vector3();
   private readonly starWorld = new THREE.Vector3();
@@ -221,6 +224,7 @@ export class AtelierScene {
   private handShift = 0;
   private handDolly = 0;
   private handPinch = 0;
+  private handFocusHold = 0;
   private focusSource: FocusSource = 'tree';
   private width = 1;
   private height = 1;
@@ -451,6 +455,7 @@ export class AtelierScene {
    */
   setHands(hands: readonly HandTrack[]): void {
     this.hands = hands.slice(0, 2);
+    if (this.hands.length === 0) this.handFocusHold = 0;
   }
 
   getSnapshot(): AtelierSnapshot {
@@ -836,28 +841,48 @@ export class AtelierScene {
       this.gifts.getAnchor(gift.id, this.giftAnchor);
       this.focusPoint.copy(this.giftAnchor);
       this.focusSource = 'selection';
+      this.handFocusHold = 0;
     } else if (this.selected === 'star') {
       this.tree.star.getWorldPosition(this.starWorld);
       this.focusPoint.copy(this.starWorld);
       this.focusSource = 'selection';
-    } else if (this.hands.length > 0 && this.pickHandFocus()) {
+      this.handFocusHold = 0;
+    } else if (this.hands.length > 0 && this.pickHandFocus(delta)) {
       this.focusSource = 'hand';
     }
   }
 
-  /** Rack focus to whatever the fingertips point at, ignoring empty sky. */
-  private pickHandFocus(): boolean {
-    const aim = handFocusPoint(this.hands);
-    if (!aim) return false;
-    this.handNdc.set(aim.x * 2 - 1, -(aim.y * 2 - 1));
-    this.raycaster.setFromCamera(this.handNdc, this.camera);
+  /**
+   * Rack focus to whatever the fingertips point at, ignoring empty sky.
+   *
+   * The averaged aim is tried first; two fingertips pointing at separate gifts
+   * each get a chance before the ray gives up. A short hold keeps the last hit
+   * while the fingertips cross an empty edge, so the bokeh does not pump.
+   */
+  private pickHandFocus(delta: number): boolean {
+    const aims = handFocusAims(this.hands);
 
-    const hits = this.raycaster.intersectObjects(this.focusMeshes, false);
-    const hit = hits[0];
-    if (!hit) return false;
+    for (const aim of aims) {
+      this.handNdc.set(aim.x * 2 - 1, -(aim.y * 2 - 1));
+      this.raycaster.setFromCamera(this.handNdc, this.camera);
 
-    this.focusPoint.copy(hit.point);
-    return true;
+      const hits = this.raycaster.intersectObjects(this.focusMeshes, false);
+      const hit = hits[0];
+      if (!hit) continue;
+
+      this.focusPoint.copy(hit.point);
+      this.lastHandFocus.copy(hit.point);
+      this.handFocusHold = HAND_FOCUS_HOLD_SECONDS;
+      return true;
+    }
+
+    if (this.handFocusHold > 0) {
+      this.handFocusHold = Math.max(0, this.handFocusHold - delta);
+      this.focusPoint.copy(this.lastHandFocus);
+      return true;
+    }
+
+    return false;
   }
 
   private updateFocus(delta: number): void {

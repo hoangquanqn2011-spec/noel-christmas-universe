@@ -247,7 +247,7 @@ const template = `
           <section class="camera-section" aria-labelledby="camera-title">
             <h3 id="camera-title" data-camera-title></h3>
             <p class="field-hint" data-camera-hint></p>
-            <p class="camera-status" data-camera-status></p>
+            <p class="camera-status" data-camera-status aria-live="polite"></p>
             <div class="camera-actions">
               <button class="secondary-button" type="button" data-camera-toggle data-action="camera-toggle"></button>
               <button class="text-button" type="button" data-camera-stop hidden></button>
@@ -274,7 +274,7 @@ const template = `
           <li data-consent-point-record></li>
           <li data-consent-point-stop></li>
         </ul>
-        <p class="field-warning" data-camera-error hidden></p>
+        <p class="field-warning" data-camera-error role="alert" hidden></p>
         <div class="consent-actions">
           <button class="primary-button" type="button" data-consent-allow></button>
           <button class="text-button" type="button" data-consent-cancel></button>
@@ -286,7 +286,7 @@ const template = `
       <video class="camera-source" data-camera-source data-ui="camera-source" playsinline muted aria-label=""></video>
       <div class="camera-dock-meta">
         <span class="live-dot" aria-hidden="true"></span>
-        <span data-camera-dock-label></span>
+        <span data-camera-dock-label aria-live="polite"></span>
         <button class="text-button" type="button" data-camera-dock-stop data-action="camera-stop"></button>
       </div>
     </div>
@@ -347,6 +347,7 @@ export class UI {
   private state: UIState;
   private introVisible = true;
   private messageTarget: AtelierTargetId | null = null;
+  private handsVisible = false;
   private toastId = 0;
   private disposed = false;
 
@@ -460,7 +461,6 @@ export class UI {
     this.setText('[data-privacy-title]', t(locale, 'settings.privacyTitle'));
     this.setText('[data-privacy-body]', t(locale, 'settings.privacyBody'));
     this.setText('[data-version]', t(locale, 'settings.version', { version: APP_VERSION }));
-    this.setText('[data-camera-dock-label]', t(locale, 'camera.active'));
     this.setText('[data-camera-stop]', t(locale, 'camera.stop'));
     this.setText('[data-camera-dock-stop]', t(locale, 'camera.stop'));
     this.setText('[data-fallback-title]', t(locale, 'fallback.title'));
@@ -531,6 +531,15 @@ export class UI {
     const width = Math.max(1, rect.width);
     const height = Math.max(1, rect.height);
     const compact = width < 700;
+    const visible = hands.length > 0;
+
+    if (this.handsVisible !== visible) {
+      this.handsVisible = visible;
+      this.setText(
+        '[data-camera-dock-label]',
+        t(this.state.locale, visible ? 'camera.tracking' : 'camera.waiting'),
+      );
+    }
 
     this.drawHandSkeletons(hands, width, height);
 
@@ -609,7 +618,7 @@ export class UI {
       const points = hand.landmarks;
       if (points.length < HAND_JOINTS) continue;
 
-      ctx.globalAlpha = 0.35 + clamp(hand.confidence, 0, 1) * 0.3;
+      ctx.globalAlpha = (0.35 + clamp(hand.confidence, 0, 1) * 0.3) * clamp(hand.presence, 0, 1);
 
       // A barely-there palm veil gives the threads a body without filling the
       // scene with a solid shape.
@@ -683,6 +692,20 @@ export class UI {
         ctx.arc(midX, midY, 1.8, 0, TAU);
         ctx.fillStyle = 'rgba(255, 231, 181, 0.88)';
         ctx.fill();
+      }
+
+      // The index fingertip is the focus aim. A faint dashed orbit marks it
+      // without turning the constellation into a targeting reticle.
+      if (indexTip) {
+        const aimDepth = clamp(1 - indexTip.z * 1.8, 0.78, 1.35);
+        ctx.save();
+        ctx.setLineDash([2, 5]);
+        ctx.strokeStyle = 'rgba(248, 228, 186, 0.34)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(indexTip.x * width, indexTip.y * height, 7.4 * aimDepth, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
@@ -1091,6 +1114,10 @@ export class UI {
     this.cameraStop.hidden = !active;
     this.cameraDock.hidden = !active;
     this.cameraSourceElement.controls = false;
+    this.setText(
+      '[data-camera-dock-label]',
+      t(locale, this.handsVisible ? 'camera.tracking' : 'camera.waiting'),
+    );
 
     const errorElement = this.root.querySelector<HTMLElement>('[data-camera-error]');
     if (errorElement) {

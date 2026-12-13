@@ -122,7 +122,7 @@ export class App {
     });
     this.ui.update(this.uiState());
 
-    window.addEventListener('pagehide', this.handlePageHide, { once: true });
+    window.addEventListener('pagehide', this.handlePageHide);
   }
 
   start(): void {
@@ -265,9 +265,23 @@ export class App {
       return;
     }
 
+    const retry = status === 'denied' || status === 'error';
     const assets = await this.assetValidator.validate();
     if (!assets.ok) {
       this.ui.toast(t(this.store.get().locale, 'camera.assetsMissing'), 'warning');
+      return;
+    }
+
+    // The user may have cancelled while the assets were checked; never reopen
+    // the consent screen or start the camera behind their back.
+    if (camera.snapshot.status !== status) return;
+
+    if (retry) {
+      // The earlier dialog was already shown and the Allow click is a fresh,
+      // explicit consent. Move straight to the request instead of making the
+      // user click Allow twice.
+      camera.requestConsent();
+      await camera.start({ assetsChecked: true });
       return;
     }
 
@@ -425,14 +439,19 @@ export class App {
       tracker.dispose();
     }
 
+    this.clearHandPath();
+    this.gestureSnapshot = { ...IDLE_GESTURE_SNAPSHOT };
+    this.trackerErrorShown = false;
+    this.ui.update(this.uiState());
+  }
+
+  /** Drops every in-memory hand signal without touching the camera stream. */
+  private clearHandPath(): void {
     this.featureExtractor.reset();
     this.gestureMachine.reset();
     this.gesture = NEUTRAL_GESTURE_CONTROL;
     this.inputRouter.reset();
-    this.gestureSnapshot = { ...IDLE_GESTURE_SNAPSHOT };
-    this.trackerErrorShown = false;
     this.ui.setHands([]);
-    this.ui.update(this.uiState());
   }
 
   private handleHandFrames(frames: HandFrame[], timestampMs: number): void {
@@ -477,6 +496,9 @@ export class App {
     this.ui.update(this.uiState());
 
     if (next.tracker === 'error') {
+      // The landmarker is already closed. Clear the frozen constellation and
+      // camera pose so a failed tracker never leaves stale hands on screen.
+      this.clearHandPath();
       if (!this.trackerErrorShown) {
         this.trackerErrorShown = true;
         this.ui.toast(t(this.store.get().locale, 'camera.trackerError'), 'warning');
@@ -506,9 +528,13 @@ export class App {
     }
 
     if (reducedMotion) {
-      this.inputRouter.reset();
-    } else if (this.camera?.snapshot.status === 'active') {
-      void this.startHandTracker();
+      this.handTracker?.setEnabled(false);
+      this.clearHandPath();
+    } else {
+      this.handTracker?.setEnabled(true);
+      if (!this.handTracker && this.camera?.snapshot.status === 'active') {
+        void this.startHandTracker();
+      }
     }
 
     this.ui.update(this.uiState());
@@ -601,7 +627,11 @@ export class App {
     this.applySettings(this.store.get());
   };
 
-  private readonly handlePageHide = (): void => {
+  private readonly handlePageHide = (event: PageTransitionEvent): void => {
+    // A page hidden into the back/forward cache keeps this heap alive. Disposing
+    // here would leave a dead scene when the browser restores it; the camera
+    // stream still stops through CameraManager's own pagehide listener.
+    if (event.persisted) return;
     this.dispose();
   };
 

@@ -4,6 +4,71 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.2] — 2026-12-13
+
+### Added
+
+- **Dropout coasting.** A hand that disappears for a tick or three keeps its
+  last filtered pose for up to `180 ms` while its `presence` fades. The
+  constellation dims, the camera offsets ease out and the focus aim holds
+  instead of snapping to neutral. A longer gap drops the hand as before.
+- **Continuous pinch.** The bokeh aperture and pinch dolly now read the filtered
+  thumb-index ratio across the whole hysteresis band, so a pinch eases through
+  instead of stepping when the discrete trigger flips. The discrete burst keeps
+  its own hysteresis and cooldown.
+- **Fingertip fallbacks and a focus hold.** The focus ray tries the
+  confidence-weighted average of the index tips, then each fingertip as a
+  fallback, and holds the last hand hit for `220 ms` while the tips cross empty
+  sky. A hand below half presence no longer supplies a ghost aim.
+- **Tracking dock label.** The camera dock now announces **Đang bám tay /
+  Tracking hands** while a hand is present and **Đưa tay vào khung hình / Show
+  your hands** otherwise, in a polite live region that changes only when the
+  hand count crosses zero.
+- **One-click consent retry.** After a denied permission or a recoverable camera
+  error, the Allow button retries the request immediately instead of silently
+  returning to the consent screen and requiring a second click.
+- **Persistent mobile stop.** Below `900 px` the camera dock keeps its live
+  label and Stop control; only the local preview is hidden.
+
+### Changed
+
+- `HandTrack.pinch` is documented as the filtered thumb-index ratio (lower is
+  tighter); `isPinching` remains the hysteretic trigger. The continuous aperture
+  uses the ratio, not the flag.
+- `FeatureExtractor` clamps a single-frame landmark teleport with a speed
+  allowance, holds the last filtered value for a non-finite screen landmark,
+  sanitizes confidence and filters the metric hand span once before openness,
+  pinch and frame size read it. A frame with non-finite world landmarks is
+  dropped so it cannot poison the metric filters.
+- `HandIdentityTracker` allows extra palm travel per elapsed second between
+  observations, so a genuine fast swipe at the 15 fps tier keeps its id and its
+  filter state instead of starting a new hand.
+- Reduced motion now pauses an already-running tracker, clears the in-memory
+  hand path and does not start a new tracker. A bfcache `pagehide` no longer
+  disposes the app; the camera still stops through `CameraManager`.
+- Camera status and consent errors are announced to assistive technology, and
+  the privacy document now matches the visible local preview and the `180 ms`
+  pose hold.
+
+### Fixed
+
+- Clamped the palm/fingertip jump, non-finite coordinates and confidence before
+  they reach the camera, the constellation or the focus ray.
+- The mobile camera dock no longer hides the only persistent Stop control.
+- The selected gift or star still owns focus while a hand points elsewhere.
+
+### Unchanged
+
+- Camera access remains optional, consent-gated and local-only. No recording,
+  upload, telemetry, analytics, cookie or third-party runtime request is added.
+- Vietnamese remains the default locale, and every user-facing string has an
+  English key.
+- The constellation and frames are decoration and are never focusable or
+  announced; projected target buttons and the camera dock remain the accessible
+  controls.
+- Real-webcam accuracy, end-to-end latency and frame smoothness remain
+  unmeasured. `CINEMATIC 2M` remains manual opt-in with its warning.
+
 ## [4.2.1] — 2026-12-11
 
 ### Added

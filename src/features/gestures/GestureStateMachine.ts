@@ -28,7 +28,7 @@ const handLead = (velocity: number): number =>
  * constellation, so the frame, the skeleton and the focus ray stay aligned
  * during a swipe instead of one of them racing ahead of the other.
  */
-const toHandTrack = (feature: HandFeatures): HandTrack => {
+const toHandTrack = (feature: HandFeatures, presence = 1): HandTrack => {
   const leadX = handLead(feature.velocity.x);
   const leadY = handLead(feature.velocity.y);
 
@@ -40,6 +40,7 @@ const toHandTrack = (feature: HandFeatures): HandTrack => {
     pinch: clamp(feature.pinch, 0, 1),
     isPinching: feature.isPinching,
     span: Math.max(0.01, feature.handSpan),
+    presence: clamp(presence, 0, 1),
     confidence: clamp(feature.confidence, 0, 1),
     landmarks: feature.landmarks.map((point) => ({
       x: 1 - (point.x + leadX),
@@ -79,6 +80,8 @@ export class GestureStateMachine {
   private rotationTarget = 0;
   private twoHand: TwoHandReference | null = null;
   private dualHandConductorUnlocked = false;
+  private lastValid: readonly HandFeatures[] = [];
+  private lastValidAt = Number.NEGATIVE_INFINITY;
 
   update(features: readonly HandFeatures[], nowMs: number): GestureControl {
     const delta = this.stepDelta(nowMs);
@@ -90,8 +93,11 @@ export class GestureStateMachine {
     );
 
     if (valid.length === 0) {
-      return this.neutral(delta);
+      return this.neutral(delta, nowMs);
     }
+
+    this.lastValid = valid.slice(0, 2);
+    this.lastValidAt = nowMs;
 
     const primary = this.pickPrimary(valid);
     const pointer = this.pointerFor(primary, delta);
@@ -150,7 +156,7 @@ export class GestureStateMachine {
       rotation: this.rotation,
       confidence: Math.min(...valid.map((feature) => feature.confidence)),
       source: 'gesture',
-      hands: valid.slice(0, 2).map(toHandTrack),
+      hands: valid.slice(0, 2).map((feature) => toHandTrack(feature)),
       effectors: this.dualHandConductorUnlocked
         ? [...valid]
             .sort((a, b) => a.id.localeCompare(b.id))
@@ -182,6 +188,8 @@ export class GestureStateMachine {
     this.rotation = 0;
     this.rotationTarget = 0;
     this.twoHand = null;
+    this.lastValid = [];
+    this.lastValidAt = Number.NEGATIVE_INFINITY;
   }
 
   setDualHandConductorUnlocked(unlocked: boolean): void {
@@ -288,7 +296,17 @@ export class GestureStateMachine {
     this.rotation = damp(this.rotation, this.rotationTarget, 10, delta);
   }
 
-  private neutral(delta: number): GestureControl {
+  private neutral(delta: number, nowMs: number): GestureControl {
+    const elapsed = nowMs - this.lastValidAt;
+    const holding =
+      this.lastValid.length > 0 &&
+      Number.isFinite(elapsed) &&
+      elapsed >= 0 &&
+      elapsed <= VISION_LIMITS.handHoldMs;
+    const presence = holding ? clamp(1 - elapsed / VISION_LIMITS.handHoldMs, 0, 1) : 0;
+
+    if (!holding) this.lastValid = [];
+
     this.pinchHeld = false;
     this.pushHeld = false;
     this.primaryId = null;
@@ -309,7 +327,7 @@ export class GestureStateMachine {
     }
 
     return {
-      present: false,
+      present: holding,
       pointer: this.lastPointer ?? { x: 0.5, y: 0.5 },
       strength: this.strength,
       burst: this.burst,
@@ -317,7 +335,7 @@ export class GestureStateMachine {
       rotation: this.rotation,
       confidence: 0,
       source: 'gesture',
-      hands: [],
+      hands: holding ? this.lastValid.map((feature) => toHandTrack(feature, presence)) : [],
       effectors: [],
     };
   }
@@ -343,6 +361,8 @@ export class GestureStateMachine {
       this.scaleTarget = 1;
       this.rotation = 0;
       this.rotationTarget = 0;
+      this.lastValid = [];
+      this.lastValidAt = Number.NEGATIVE_INFINITY;
       return 1 / 30;
     }
 

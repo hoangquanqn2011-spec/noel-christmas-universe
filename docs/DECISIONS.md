@@ -503,6 +503,33 @@ while the constellation may extend past it, which keeps the overlay quiet. Real
 webcam feel, accuracy and latency are still unmeasured; the browser evidence is
 synthetic.
 
+## ADR-030 — Tracking survives dropouts; pinch is continuous and presence-aware
+
+**Date:** 2026-12-13 · **Status:** accepted · **Phase:** P4 (v4.2.2)
+
+**Decision:** a hand that drops out of inference keeps its last filtered pose for
+up to `180 ms` with a linearly fading `presence`; the focus aims stop below half
+presence, while the bokeh aperture follows the last filtered pinch through the
+fade. `HandTrack.pinch` is the filtered thumb-index ratio (lower is tighter), and
+the continuous aperture maps that ratio across the hysteresis band. The identity
+matcher adds a time-scaled jump allowance so a fast swipe at 15 fps keeps its id.
+
+**Why:** a single missed inference frame should not blink the constellation or
+snap the camera to neutral, and a fading pose should not keep aiming at a stale
+gift after the live hand has moved. A ratio-driven aperture makes a pinch read as
+an easing gesture rather than a step. At the low tier a real swipe can cross more
+than one fixed matching radius between frames; resetting the filters there was
+the most visible remaining tracking artifact.
+
+**Consequences:** the hand layer holds a pose for at most `180 ms` after the
+tracker stops reporting it, then drops it. Focus holds the last hit for an
+additional `220 ms` and then returns to the tree unless a gift or the star is
+selected. The aperture is intentionally not multiplied by presence, so the bokeh
+does not pump during the coast; this is codified in unit tests. Landmark and
+world-coordinate guards are lossy by design: a non-finite frame is dropped before
+it reaches the filters. Real-webcam thresholds and end-to-end latency remain
+unmeasured P5 work.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                         |

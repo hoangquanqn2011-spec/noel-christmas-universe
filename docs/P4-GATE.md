@@ -33,6 +33,19 @@ then does the message card appear. The star stays immediate. A visible skip
 button, `Escape` and `__NOEL__.skipPassage()` jump to arrival; reduced motion
 skips the travel but keeps the palette. See [`GIFT-PASSAGES.md`](GIFT-PASSAGES.md).
 
+### v4.2.2 — Camera robustness
+
+The optional hand camera now coasts a dropped pose for up to `180 ms` with a
+fading presence, reads the pinch aperture continuously across the hysteresis
+band, tries the averaged index tips and then each fingertip with a `220 ms` focus
+hold, drops ghost aims below half presence, and keeps hand identity through a
+fast swipe by scaling its jump radius with elapsed time. The consent Allow button
+retries in one click after a denial, the mobile dock keeps its live label and
+Stop control, camera errors are announced, and a bfcache `pagehide` no longer
+disposes the app. Evidence: `203` unit tests and `34` browser journeys, including
+a denial → Allow recovery, a `390 × 844` stop/axe journey and a persisted
+`pagehide` journey. Real-webcam accuracy and latency remain unmeasured.
+
 ## Evidence
 
 Environment recorded by the benchmark itself
@@ -87,15 +100,17 @@ This measures the downstream feature → gesture → router → hand-camera → 
 explicitly excluded, so no accuracy, end-to-end latency or real-device promise
 is made.
 
-The v4.2.1 constellation, fingertip aim and hand feed-forward reuse that path.
-The canvas overlay draws at tracker rate and has not been benchmarked
-separately, so the v4.2.0 numbers above are not presented as its frame cost.
+The v4.2.1 constellation and fingertip aim, and the v4.2.2 presence fade,
+ghost-aim floor and continuous aperture, reuse that path without adding a scene
+draw. The canvas overlay draws at tracker rate and has not been benchmarked
+separately, so the v4.2.0 numbers above are not presented as the v4.2.2 frame
+cost.
 
 ## Local quality gate
 
 ```
-npm run verify          # typecheck, lint, format, 191 unit tests, integrity, build
-npm run test:browser    # 31 Playwright journeys + axe checks
+npm run verify          # typecheck, lint, format, 203 unit tests, integrity, build
+npm run test:browser    # 34 Playwright journeys + axe checks
 npm run benchmark:atelier
 npm run benchmark:hand-camera
 ```

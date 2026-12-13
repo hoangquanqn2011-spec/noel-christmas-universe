@@ -112,7 +112,6 @@ export const en: Record<TranslationKey, string> = {
   'camera.allow': 'Allow camera',
   'camera.cancel': 'Cancel',
   'camera.close': 'Close camera dialog',
-  'camera.active': 'Camera active',
   'camera.tracking': 'Tracking hands',
   'camera.waiting': 'Show your hands',
   'camera.trackerLoading': 'Loading hand model…',
