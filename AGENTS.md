@@ -109,9 +109,15 @@ A change is not ready when any of these fail, even if the feature "works".
 
 - Pin runtime dependencies. Justify a new dependency in the PR description.
 - MediaPipe assets are generated with `npm run setup:assets` and are not
-  committed. The app must still build without them until P3.
+  committed. Deploy and Release run
+  `npm run setup:assets -- --download-model --strict` before building; the model
+  download is pinned by SHA-256 and happens at build time only. A published
+  build must include the loader, wasm and model, checked by
+  `node scripts/check-gesture-assets.mjs dist`. Units and the local build still
+  work without the assets, but the camera cannot start.
 - Prefer procedural visuals and audio over large binary assets.
-- Record licences for every new asset in the PR.
+- Record licences for every new asset in the PR. The MediaPipe runtime and hand
+  landmarker are Apache-2.0.
 
 ## 10. Versioning, release and rollback
 
@@ -137,7 +143,7 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `4.2.2` (P4 line, 2026-12-13). The P4 gate itself shipped `4.0.0`.
+- Version: `4.2.3` (P4 line, 2026-12-13). The P4 gate itself shipped `4.0.0`.
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
 - Input: pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and projected accessible
@@ -147,7 +153,10 @@ A change is not ready when any of these fail, even if the feature "works".
   the index fingertip aims the focus, with two `aria-hidden` frames following the
   palms. Since `4.2.2`, a brief dropout coasts the last pose for up to `180 ms`,
   the pinch aperture is continuous, and focus falls back across fingertips with a
-  `220 ms` hold. See `docs/HAND-CAMERA.md`.
+  `220 ms` hold. Since `4.2.3`, the Pages and Release builds prepare the MediaPipe
+  runtime and the pinned hand model, so the live camera loads them from the same
+  origin instead of showing the missing-assets toast. See
+  `docs/HAND-CAMERA.md`.
 - Passages: since `4.2.0`, opening a gift plays a 2.2 s skippable journey into
   that gift's palette, motes and camera move; the message card waits for
   arrival. See `docs/GIFT-PASSAGES.md`.

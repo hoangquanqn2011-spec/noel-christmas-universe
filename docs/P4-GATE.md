@@ -46,6 +46,25 @@ disposes the app. Evidence: `203` unit tests and `34` browser journeys, includin
 a denial → Allow recovery, a `390 × 844` stop/axe journey and a persisted
 `pagehide` journey. Real-webcam accuracy and latency remain unmeasured.
 
+### v4.2.3 — Shipped gesture assets
+
+The Pages and Release builds now prepare the MediaPipe runtime, wasm and hand
+model before building. `npm run setup:assets -- --download-model --strict` copies
+the wasm from the locked package and downloads Google's official float16 Hand
+Landmarker v1, pinned to `7,819,105` bytes and SHA-256
+`fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`. Both
+workflows then run `node scripts/check-gesture-assets.mjs dist`.
+
+This fixes a deployment gap that dated from P3: the generated assets are ignored
+by git, and the deploy workflow never ran `setup:assets`. The live site returned
+`404 text/html` for the loader, the wasm and the model, and the camera stopped at
+the missing-assets toast. The release workflow now publishes
+`noel-vX.Y.Z-dist.zip` directly, so the archive is self-contained without a
+manual replacement. Evidence: the setup and asset check pass locally, `203` unit
+tests and `34` browser journeys remain green, and the post-deploy live check
+fetches all three asset URLs with a non-HTML content type. The download is
+build-time only; runtime requests stay same-origin.
+
 ## Evidence
 
 Environment recorded by the benchmark itself
@@ -113,10 +132,14 @@ npm run verify          # typecheck, lint, format, 203 unit tests, integrity, bu
 npm run test:browser    # 34 Playwright journeys + axe checks
 npm run benchmark:atelier
 npm run benchmark:hand-camera
+
+# deployment and release builds add:
+npm run setup:assets -- --download-model --strict
+node scripts/check-gesture-assets.mjs dist
 ```
 
-All four pass on the machine above. `npm run verify` also validates the atelier
-and hand-camera benchmark files through `scripts/check-project.mjs`.
+All pass on the machine above. `npm run verify` also validates the atelier and
+hand-camera benchmark files through `scripts/check-project.mjs`.
 
 ## Accessibility
 

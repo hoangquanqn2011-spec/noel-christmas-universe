@@ -4,6 +4,43 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.3] — 2026-12-13
+
+### Fixed
+
+- **Camera assets on the live site.** The Pages build now provisions the
+  MediaPipe runtime and the hand landmark model before building, so the camera
+  can load its local model instead of ending in the `assetsMissing` toast. The
+  gap dated from P3: `public/mediapipe/` is generated and gitignored, and the
+  deploy workflow never ran `npm run setup:assets`. The live site returned 404
+  for the loader, the wasm and the model.
+- **Self-contained release archive.** The Release workflow runs the same setup,
+  checks the built files and publishes `noel-vX.Y.Z-dist.zip` directly instead
+  of relying on a manual replacement of the auto-generated
+  `noel-vX.Y.Z.zip`.
+
+### Added
+
+- `npm run setup:assets -- --download-model --strict` fetches Google's official
+  MediaPipe Hand Landmarker (float16, model version 1) and pins it to
+  `7,819,105` bytes and SHA-256
+  `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`.
+  A different file fails the build. The wasm still comes from the locked
+  `@mediapipe/tasks-vision` package. The model is Apache-2.0.
+- `scripts/check-gesture-assets.mjs` fails a deployment or release build when
+  the loader, wasm or model is missing or truncated.
+
+### Changed
+
+- The integrity check now requires both workflows to prepare the assets and
+  verify the build, and requires the release asset name to end in `-dist.zip`.
+
+### Security
+
+- The model download happens at build time only. The browser still requests the
+  runtime and model from the same origin; no CDN, telemetry, storage or runtime
+  network surface was added.
+
 ## [4.2.2] — 2026-12-13
 
 ### Added

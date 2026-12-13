@@ -2,16 +2,21 @@
 /**
  * Copies the MediaPipe runtime and the hand landmark model into public/mediapipe.
  *
- * P0 does not load these files. They are prepared here so P3 (gesture input)
- * can be developed offline without calling a CDN. The generated directory is
- * ignored by git; CI never needs to run this script.
+ * The WASM comes from the locked `@mediapipe/tasks-vision` package. The model can
+ * come from a local file (--model, NOEL_HAND_MODEL, public/models) or, for a
+ * deployment build, from the official MediaPipe URL with --download-model. The
+ * download is pinned by byte length and SHA-256; a mismatch fails the build.
+ *
+ * The generated directory is ignored by git. Runtime requests stay same-origin:
+ * this script runs at build time only.
  *
  * Usage:
  *   npm run setup:assets
+ *   npm run setup:assets -- --download-model --strict
  *   npm run setup:assets -- --model "C:\path\to\hand_landmarker.task"
- *   npm run setup:assets -- --strict
  */
-import { cp, mkdir, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -24,6 +29,7 @@ const readFlagValue = (flag) => {
 };
 
 const strict = args.includes('--strict');
+const downloadModel = args.includes('--download-model');
 const wasmSource = path.resolve(
   root,
   readFlagValue('--wasm-source') ?? 'node_modules/@mediapipe/tasks-vision/wasm',
@@ -31,6 +37,16 @@ const wasmSource = path.resolve(
 const destinationRoot = path.join(root, 'public', 'mediapipe');
 const wasmDestination = path.join(destinationRoot, 'wasm');
 const modelDestination = path.join(destinationRoot, 'models', 'hand_landmarker.task');
+
+/**
+ * Google's MediaPipe Hand Landmarker, float16, model version 1. Pinning both the
+ * URL and the digest keeps deployment builds reproducible and makes an upstream
+ * replacement fail loudly instead of silently changing the shipped model.
+ */
+const MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const MODEL_BYTES = 7_819_105;
+const MODEL_SHA256 = 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1';
 
 const modelCandidates = [
   readFlagValue('--model'),
@@ -47,6 +63,11 @@ const isFile = async (file) => {
     return false;
   }
 };
+
+const hashFile = async (file) =>
+  createHash('sha256')
+    .update(await readFile(file))
+    .digest('hex');
 
 const formatSize = (bytes) => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 
@@ -77,11 +98,65 @@ for (const candidate of modelCandidates) {
   }
 }
 
-if (!modelSource) {
+let modelReady = false;
+
+if (!modelSource && (await isFile(modelDestination))) {
+  if ((await hashFile(modelDestination)) === MODEL_SHA256) {
+    modelReady = true;
+  }
+}
+
+if (!modelSource && !modelReady && downloadModel) {
+  console.info(`↓ Hand model      ← ${MODEL_URL}`);
+  let response;
+  try {
+    response = await fetch(MODEL_URL, { redirect: 'follow' });
+  } catch (error) {
+    fail(`Could not download the hand model: ${error instanceof Error ? error.message : error}`);
+  }
+
+  if (!response.ok) {
+    fail(`Could not download the hand model: HTTP ${response.status}.`);
+  }
+
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.byteLength !== MODEL_BYTES) {
+    fail(
+      `Downloaded hand model is ${bytes.byteLength} bytes; expected ${MODEL_BYTES}. Refusing an unpinned file.`,
+    );
+  }
+
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  if (digest !== MODEL_SHA256) {
+    fail(`Downloaded hand model checksum ${digest}; expected ${MODEL_SHA256}.`);
+  }
+
+  await mkdir(path.dirname(modelDestination), { recursive: true });
+  await writeFile(modelDestination, bytes);
+  modelSource = modelDestination;
+}
+
+if (modelSource) {
+  await mkdir(path.dirname(modelDestination), { recursive: true });
+  if (modelSource !== modelDestination) {
+    await cp(modelSource, modelDestination, { force: true });
+  }
+
+  const modelInfo = await stat(modelDestination);
+  console.info(
+    `✓ Hand model      → ${path.relative(root, modelDestination)} (${formatSize(modelInfo.size)})`,
+  );
+  console.info(`  Source: ${modelSource === modelDestination ? MODEL_URL : modelSource}`);
+} else if (modelReady) {
+  const modelInfo = await stat(modelDestination);
+  console.info(
+    `✓ Hand model      → ${path.relative(root, modelDestination)} (${formatSize(modelInfo.size)}; sha256 verified)`,
+  );
+} else {
   const message = [
     'Hand landmark model was not found.',
-    'Pass --model <path>, set NOEL_HAND_MODEL, or place it at public/models/hand_landmarker.task.',
-    'P0 does not need this file; gestures arrive in P3.',
+    'Pass --model <path>, set NOEL_HAND_MODEL, place it at public/models/hand_landmarker.task,',
+    'or pass --download-model to fetch the pinned official file.',
   ].join('\n');
 
   if (strict) fail(message);
@@ -89,14 +164,6 @@ if (!modelSource) {
   process.exit(0);
 }
 
-await mkdir(path.dirname(modelDestination), { recursive: true });
-await cp(modelSource, modelDestination, { force: true });
-
-const modelInfo = await stat(modelDestination);
 console.info(
-  `✓ Hand model      → ${path.relative(root, modelDestination)} (${formatSize(modelInfo.size)})`,
-);
-console.info(`  Source: ${modelSource}`);
-console.info(
-  'Assets are ready for the P3 gesture phase. Nothing was uploaded or modified outside this repository.',
+  '  Assets are ready for the gesture pipeline. The runtime still loads only same-origin files.',
 );

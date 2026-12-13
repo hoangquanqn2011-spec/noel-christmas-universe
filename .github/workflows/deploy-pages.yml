@@ -40,8 +40,14 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Prepare gesture assets
+        run: npm run setup:assets -- --download-model --strict
+
       - name: Verify and build
         run: npm run verify
+
+      - name: Check gesture assets in the build
+        run: node scripts/check-gesture-assets.mjs dist
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
@@ -62,3 +68,30 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Verify the deployed gesture assets
+        run: |
+          base="${{ steps.deployment.outputs.page_url }}"
+          base="${base%/}/"
+          for path in \
+            mediapipe/wasm/vision_wasm_internal.js \
+            mediapipe/wasm/vision_wasm_internal.wasm \
+            mediapipe/models/hand_landmarker.task; do
+            url="${base}${path}"
+            served=0
+            for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+              headers="$(curl -fsSI "$url" || true)"
+              if printf '%s' "$headers" | grep -qi '^content-type:' &&
+                 ! printf '%s' "$headers" | grep -qi '^content-type: text/html'; then
+                served=1
+                break
+              fi
+              echo "Waiting for ${url} (attempt ${attempt})..."
+              sleep 10
+            done
+            if [ "$served" -ne 1 ]; then
+              echo "The deployed asset is missing or served as HTML: ${url}" >&2
+              exit 1
+            fi
+            echo "Served: ${url}"
+          done

@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.2.2" src="https://img.shields.io/badge/live-v4.2.2-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.2.3" src="https://img.shields.io/badge/live-v4.2.3-d7b56d?style=flat-square" /></a>
   <a href="docs/P4-GATE.md"><img alt="P4 shipped" src="https://img.shields.io/badge/P4-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
@@ -32,7 +32,7 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v4.2.2` (P4) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v4.2.3` (P4) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
 > bảy món quà và một ngôi sao. Mở một món quà để đi qua hành trình 2,2 giây vào
 > thế giới riêng của nó; bật camera (tùy chọn) để bàn tay dẫn camera, vẽ chòm sao
@@ -231,7 +231,8 @@ Playwright Chromium.
 P4 đã ship dưới dạng `v4.0.0`; `v4.1.0` thêm hand camera; `v4.2.0` thêm bảy
 hành trình món quà; `v4.2.1` thêm chòm sao bàn tay và lấy nét bằng đầu ngón trỏ;
 `v4.2.2` làm tracking bền hơn qua dropout, pinch liên tục và giữ nút dừng camera
-trên màn hình nhỏ.
+trên màn hình nhỏ; `v4.2.3` đưa mô hình MediaPipe vào bản dựng Pages và Release,
+để camera hoạt động trên bản live.
 Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
 [`docs/P4-GATE.md`](docs/P4-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)
 và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
@@ -268,7 +269,7 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P4 is live:** `v4.2.2` at
+- **P4 is live:** `v4.2.3` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 - **Gift passages:** opening any of the seven gifts carries the clearing into
   that gift's own world — palette, lights, film grade, motes and a camera move —
@@ -280,9 +281,12 @@ bilingual message.
   racks focus to the tree, a gift or the star; a pinch focuses the tether midpoint
   and a selection keeps priority. A short dropout coasts the last pose for up to
   180 ms, and two on-screen frames follow the palms and stay on small screens. A
-  persistent Stop control stays reachable on mobile.
-- **Everything is procedural:** tree, gifts, sky, snow, light and textures are
-  generated at runtime. No external models, textures or network requests.
+  persistent Stop control stays reachable on mobile. The MediaPipe runtime and
+  the pinned hand model ship with the build, so the camera loads both from the
+  same origin.
+- **The clearing is procedural:** tree, gifts, sky, snow, light and textures are
+  generated at runtime. The only bundled model is the local MediaPipe hand
+  landmarker; there are no runtime network requests.
 - **P3 is shipped:** consent-gated MediaPipe tracking, one-hand pointer, pinch
   and push bursts, two-hand scale/rotation, plus a pointer/keyboard/touch
   fallback. No accuracy or latency claim is made until it is measured on a real
@@ -304,7 +308,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v4.2.2`) kèm GitHub Release.
+- Release là annotated tag (`v0.1.0` … `v4.2.3`) kèm GitHub Release.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
   commit. Không xóa tag đã release; ghi lại sự cố.

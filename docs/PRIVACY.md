@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-13 · Version: 4.2.2 (P4)
+Effective: 2026-12-13 · Version: 4.2.3 (P4)
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -113,10 +113,13 @@ Camera access is optional and consent-gated:
    or attached to a recording. The debug snapshot exposes only an aggregate hand
    count, confidence, a mirrored midpoint, palm spread, camera offsets and a
    focus source; landmark coordinates do not appear.
-7. The MediaPipe runtime and model are same-origin static files. No CDN,
-   third-party host or remote API is contacted. The JavaScript bundle is
+7. The MediaPipe runtime and model are same-origin static files. At runtime no
+   CDN, third-party host or remote API is contacted. The JavaScript bundle is
    imported lazily only after the camera becomes active, so opening the app or
-   the consent dialog does not load the tracker.
+   the consent dialog does not load the tracker. Deployment and release builds
+   fetch the official hand model once from `storage.googleapis.com`, verify its
+   pinned SHA-256 and copy it into the site; that build step carries no user
+   data, and the browser never contacts Google.
 8. Enabling reduced motion pauses an already-running tracker, discards the
    per-hand filter state and clears the on-screen hand path; a new tracker is not
    started. The camera stays on until the user presses **Stop** or the page is
@@ -127,9 +130,10 @@ aggregate midpoint, palm spread and pinch are used for framing and focus. Since
 v4.2.1, the filtered landmarks also draw the constellation and aim the focus ray
 at the index fingertip. v4.2.2 adds a short `180 ms` presence hold across a
 dropped inference frame and a continuous pinch aperture; both reuse the same
-in-memory landmarks. They follow the same retention rules and are never stored
-or sent. The debug API adds only the aggregate framing and camera offsets, not
-landmarks.
+in-memory landmarks. v4.2.3 changes only how the deployment build obtains the
+same static runtime and model. They follow the same retention rules and are never
+stored or sent. The debug API adds only the aggregate framing and camera offsets,
+not landmarks.
 
 The camera stream is not started by the app until the user completes the two
 explicit actions above; the debug API reports the lifecycle state but cannot

@@ -72,7 +72,7 @@ deferred to P4.
 fully usable; the privacy page is updated. Real-webcam accuracy and end-to-end
 latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
 
-## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0; v4.1.0 hand camera; v4.2.0 gift passages; v4.2.1 constellation; v4.2.2 camera robustness)
+## P4 — The Atelier: one authored Christmas clearing (shipped, v4.0.0; v4.1.0 hand camera; v4.2.0 gift passages; v4.2.1 constellation; v4.2.2 camera robustness; v4.2.3 shipped assets)
 
 **Theme:** one scene, art-directed to the last needle.
 
@@ -102,6 +102,10 @@ latency remain explicitly unmeasured. See [`P3-GATE.md`](P3-GATE.md).
   hold, a ghost-aim presence floor, a time-scaled identity radius, NaN/teleport
   guards, a persistent mobile stop, one-click consent retry, live announcements
   and reduced-motion inference pause. Real-webcam calibration remains P5.
+- **v4.2.3:** the Pages and Release builds now provision the MediaPipe runtime
+  and the pinned hand model (`7,819,105` bytes, SHA-256 verified) before
+  building, and fail if the built loader, wasm or model is missing. The runtime
+  still loads only same-origin files; the download is build-time only.
 
 **Gate:** `verify`, browser tests and the atelier benchmark are green; the
 evidence is recorded in [`P4-GATE.md`](P4-GATE.md); the particle stage, state

@@ -530,6 +530,35 @@ world-coordinate guards are lossy by design: a non-finite frame is dropped befor
 it reaches the filters. Real-webcam thresholds and end-to-end latency remain
 unmeasured P5 work.
 
+## ADR-031 — Gesture assets are provisioned at build time and pinned by checksum
+
+**Date:** 2026-12-13 · **Status:** accepted · **Phase:** P4 (v4.2.3)
+
+**Decision:** the Deploy and Release workflows run
+`npm run setup:assets -- --download-model --strict` before `npm run verify`. The
+script copies the MediaPipe wasm from the locked `@mediapipe/tasks-vision`
+package and downloads Google's official float16 Hand Landmarker v1 model,
+refusing anything other than `7,819,105` bytes with SHA-256
+`fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`. Both
+workflows then run `node scripts/check-gesture-assets.mjs dist`, and the Release
+workflow publishes `noel-vX.Y.Z-dist.zip` directly.
+
+**Why:** `public/mediapipe/` is generated and gitignored, but the Pages workflow
+never generated it. The live site therefore returned 404 for the wasm loader,
+the wasm and the model, and the camera ended in the missing-assets toast — a
+deployment gap that dated from P3 and survived v4.2.1 and v4.2.2. Committing the
+37 MB runtime plus model would make every clone and diff carry generated
+binaries; serving them from a CDN would violate the same-origin, no-runtime
+third-party rule.
+
+**Consequences:** a deployment build needs network access to
+`storage.googleapis.com` once, at build time. Offline development can still pass
+`--model`, set `NOEL_HAND_MODEL` or place the file at
+`public/models/hand_landmarker.task`. A changed upstream file fails the build
+loudly instead of silently shipping a different model. The browser still loads
+the loader, wasm and model from the same origin; no runtime network surface,
+storage or telemetry is added. The v4.2.3 release archive is self-contained.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                         |
