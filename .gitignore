@@ -17,6 +17,9 @@ public/mediapipe/
 public/models/
 public/wasm/
 
+# generated CC0 scenery
+public/scenery/
+
 # local environment
 .env
 .env.*

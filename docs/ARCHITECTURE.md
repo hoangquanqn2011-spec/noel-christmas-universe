@@ -104,6 +104,7 @@ repository but are not constructed by the shipped runtime.
 | `src/features/atelier/handCamera.ts`   | Pure hand → orbit/height/shift/dolly/aperture mapping                                  |
 | `src/features/atelier/passages.ts`     | Pure seven-world passage data, timing, phase and easing helpers                        |
 | `src/features/atelier/motes.ts`        | Reusable additive passage mote cloud and shader uniforms                               |
+| `src/features/atelier/scenery.ts`      | Optional CC0 HDRI/texture probe, PMREM environment and texture sets                    |
 | `src/features/atelier/tree.ts`         | Procedural fir, needle tufts, baubles, fairy lights, star, skirt                       |
 | `src/features/atelier/gifts.ts`        | Seven authored gifts, satin ribbons, snow caps, contact shadows                        |
 | `src/features/atelier/atmosphere.ts`   | Sky dome, snow ground, distant pine silhouettes, environment map                       |
@@ -164,11 +165,12 @@ requestAnimationFrame
   │    ├─ snowfall and atmosphere uniforms
   │    └─ anchor projection every 0.06 s
   ├─ composer.render()
-  │    ├─ RenderPass          scene → color + depth
-  │    ├─ BokehPass           depth camera on layer 0
-  │    ├─ UnrealBloomPass     emissive highlights
-  │    ├─ grade ShaderPass    vignette, grain, split tone, aberration
-  │    └─ OutputPass          tone mapping + color space
+  │    ├─ shadow map         all casters → one directional shadow target
+  │    ├─ RenderPass         scene → color + depth
+  │    ├─ BokehPass          depth camera on layer 0
+  │    ├─ UnrealBloomPass    emissive highlights
+  │    ├─ grade ShaderPass   vignette, grain, split tone, aberration
+  │    └─ OutputPass         AgX tone mapping + color space
   └─ every 0.5 s → PerfSample → UI HUD
 ```
 
@@ -184,15 +186,46 @@ requestAnimationFrame
   `GIFT_LAYOUT`.
 - **Atmosphere.** A shader sky dome with a moon and a warm horizon band, a
   large snow ground disc, distant three-cone fir silhouettes with a baked
-  vertical gradient, and a procedurally generated environment map used only for
-  reflections and ambient fill.
+  vertical gradient, and a procedurally generated environment map used as the
+  fallback for reflections and ambient fill.
 - **Snow.** One `THREE.Points` object with a shader that wraps flakes in a
   volume around the camera. Count is per tier; reduced motion freezes it.
 - **Passage motes.** A second reusable additive `Points` cloud whose origin
   follows the open gift. Each passage sets size, direction, swirl, spread and
   height; tier budgets are 60–170 points. It fades with the passage world.
 - **Textures.** Snow grain, bark and a subtle paper grain are drawn on
-  `OffscreenCanvas`/`canvas` at runtime. No image files are fetched.
+  `OffscreenCanvas`/`canvas` at runtime. Gift-wrap paper grain is always
+  procedural; the snow and bark maps are optional files.
+
+### 5.1.1 Realis: scenery, image-based lighting and shadows (v5.0.0)
+
+`scenery.ts` owns the optional photographic layer. `loadScenery()` probes seven
+same-origin files with `HEAD`, treats an HTML app shell as missing, converts the
+HDR into a PMREM environment and returns the environment texture plus the snow
+and bark texture sets. `AtelierScene` calls it after the first frame, so a slow
+download never blocks the opening.
+
+- **Lighting.** When the HDRI arrives it replaces `scene.environment` and sets
+  `environmentIntensity` and `environmentRotation`; otherwise the procedural
+  canvas environment stays.
+- **Shadows.** `detail.shadows` enables `renderer.shadowMap` with
+  `PCFShadowMap` (r187 removed `PCFSoftShadowMap`; softness comes from the map
+  size and the shadow camera extent). The moon light casts it. Since the authored
+  ground is a `ShaderMaterial` it cannot receive a shadow map, so a plane with
+  `ShadowMaterial` sits `0.012` above it and adds only the silhouette; the
+  shader's painted tree shadow drops to `0.24` strength underneath.
+- **Surface detail.** The ground shader samples the snow albedo, normal and
+  roughness maps in world space (flat plane, so the tangent frame is X/Z) and
+  modulates grain and glints; the trunk takes the bark maps; the gift bodies take
+  the procedural paper normal.
+- **Tiering.** `ibl`, `shadows`, `shadowMapSize`, `snowDetail` and `barkDetail`
+  live in `detail.ts`. `low` and software tiers skip the download entirely.
+- **Observability.** `AtelierSnapshot.realis` reports `hdri`, `snowMaps`,
+  `barkMaps`, `shadows` and `toneMapping`, which is what the benchmark records.
+
+Assets are provisioned by `npm run setup:scenery`, pinned in
+`scripts/scenery-manifest.mjs` and checked in the built site by
+`scripts/check-scenery.mjs`. See [`ASSETS.md`](ASSETS.md) and ADR-032.
 
 ### 5.2 Depth of field and the focus pull
 

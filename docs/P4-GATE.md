@@ -12,7 +12,8 @@ what was measured, and what remains unmeasured.
   snow field, a treeline silhouette and shader snowfall.
 - **No external assets.** Tree, gifts, sky, ground, snow, textures and the
   environment map are generated at runtime. There are no textures, GLTF files or
-  network requests at runtime.
+  network requests at runtime. _(Superseded in `v5.0.0`, which adds seven pinned
+  CC0 scenery files and image-based lighting; see [`P5-GATE.md`](P5-GATE.md).)_
 - **Cinematic camera.** Slow orbital drift, pointer parallax, an intro dolly and
   a depth-of-field focus pull that follows the selected gift or the star.
 - **Render pipeline.** `RenderPass → BokehPass → UnrealBloomPass → grade →

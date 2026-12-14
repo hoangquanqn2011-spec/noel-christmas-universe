@@ -25,6 +25,7 @@ import {
   IDLE_GESTURE_SNAPSHOT,
   IDLE_PASSAGE_SNAPSHOT,
   NEUTRAL_GESTURE_CONTROL,
+  PROCEDURAL_REALIS_SNAPSHOT,
 } from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
 import { VISION_FPS } from '@/config/vision';
@@ -371,6 +372,7 @@ export class App {
       selected: this.selected,
       hovered: this.hovered,
       passage: this.passage,
+      realis: this.runtime?.getSnapshot().realis ?? PROCEDURAL_REALIS_SNAPSHOT,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };

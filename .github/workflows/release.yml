@@ -43,11 +43,17 @@ jobs:
       - name: Prepare gesture assets
         run: npm run setup:assets -- --download-model --strict
 
+      - name: Prepare CC0 scenery
+        run: npm run setup:scenery -- --strict
+
       - name: Verify
         run: npm run verify
 
       - name: Check gesture assets in the build
         run: node scripts/check-gesture-assets.mjs dist
+
+      - name: Check scenery in the build
+        run: node scripts/check-scenery.mjs dist
 
       - name: Package build
         run: |

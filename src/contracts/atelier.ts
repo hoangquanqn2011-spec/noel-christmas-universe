@@ -59,6 +59,23 @@ export interface HandCameraSnapshot {
   readonly focusSource: FocusSource;
 }
 
+/** Which optional image pipeline the scene is actually using. */
+export interface RealisSnapshot {
+  readonly hdri: boolean;
+  readonly snowMaps: boolean;
+  readonly barkMaps: boolean;
+  readonly shadows: boolean;
+  readonly toneMapping: 'agx';
+}
+
+export const PROCEDURAL_REALIS_SNAPSHOT: RealisSnapshot = {
+  hdri: false,
+  snowMaps: false,
+  barkMaps: false,
+  shadows: false,
+  toneMapping: 'agx',
+};
+
 export interface AtelierSnapshot {
   readonly selected: AtelierTargetId | null;
   readonly hovered: GiftId | null;
@@ -80,6 +97,7 @@ export interface AtelierSnapshot {
   readonly aperture: number;
   readonly focusSource: FocusSource;
   readonly passage: PassageSnapshot;
+  readonly realis: RealisSnapshot;
 }
 
 export const isGiftId = (value: string): value is GiftId =>

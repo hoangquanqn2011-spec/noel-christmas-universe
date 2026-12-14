@@ -43,11 +43,17 @@ jobs:
       - name: Prepare gesture assets
         run: npm run setup:assets -- --download-model --strict
 
+      - name: Prepare CC0 scenery
+        run: npm run setup:scenery -- --strict
+
       - name: Verify and build
         run: npm run verify
 
       - name: Check gesture assets in the build
         run: node scripts/check-gesture-assets.mjs dist
+
+      - name: Check scenery in the build
+        run: node scripts/check-scenery.mjs dist
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
@@ -69,14 +75,21 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
 
-      - name: Verify the deployed gesture assets
+      - name: Verify the deployed assets
         run: |
           base="${{ steps.deployment.outputs.page_url }}"
           base="${base%/}/"
           for path in \
             mediapipe/wasm/vision_wasm_internal.js \
             mediapipe/wasm/vision_wasm_internal.wasm \
-            mediapipe/models/hand_landmarker.task; do
+            mediapipe/models/hand_landmarker.task \
+            scenery/hdri/winter_evening_2k.hdr \
+            scenery/snow/snow_02_diff_1k.jpg \
+            scenery/snow/snow_02_nor_gl_1k.jpg \
+            scenery/snow/snow_02_rough_1k.jpg \
+            scenery/bark/bark_willow_diff_1k.jpg \
+            scenery/bark/bark_willow_nor_gl_1k.jpg \
+            scenery/bark/bark_willow_rough_1k.jpg; do
             url="${base}${path}"
             served=0
             for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do

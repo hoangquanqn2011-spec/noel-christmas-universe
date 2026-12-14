@@ -17,12 +17,14 @@ export type {
   HandFramingSnapshot,
   PassagePhase,
   PassageSnapshot,
+  RealisSnapshot,
 } from './atelier';
 export {
   ATELIER_TARGET_IDS,
   GIFT_IDS,
   IDLE_PASSAGE_SNAPSHOT,
   PASSAGE_PHASES,
+  PROCEDURAL_REALIS_SNAPSHOT,
   isAtelierTarget,
   isGiftId,
 } from './atelier';

@@ -559,6 +559,39 @@ loudly instead of silently shipping a different model. The browser still loads
 the loader, wasm and model from the same origin; no runtime network surface,
 storage or telemetry is added. The v4.2.3 release archive is self-contained.
 
+## ADR-032 — Scenery is CC0, provisioned at build time and pinned by checksum
+
+**Date:** 2026-12-14 · **Status:** accepted · **Phase:** P5 (v5.0.0)
+
+**Decision:** the Atelier's image-based lighting and surface detail come from
+seven CC0 files — a Winter Evening HDRI plus Snow 02 and Willow Bark albedo,
+normal and roughness maps — downloaded by `npm run setup:scenery` into
+`public/scenery/`, which is gitignored. Each file is pinned by byte length and
+SHA-256 in `scripts/scenery-manifest.mjs`; the setup script refuses anything
+else, the Deploy and Release workflows run it with `--strict`, and
+`node scripts/check-scenery.mjs dist` proves the built site carries them. The
+runtime loader probes the files with same-origin `HEAD` requests and falls back
+to the procedural environment when they are absent.
+
+**Why:** P4 looked clean but not physical: one canvas PMREM, no image-based
+lighting, no cast shadow, no surface grain. Building convincing snow, bark and
+paper from shader noise alone was the expensive path, and public CC0 libraries
+exist precisely for this. Poly Haven releases under CC0 1.0, so the files can be
+redistributed and need no attribution; unlicensed or "free for personal use"
+material was rejected. Bundling 9.57 MB of binaries in git would bloat every
+clone, and serving them from a CDN would break the same-origin, no-runtime
+third-party rule. This mirrors ADR-031 for the MediaPipe assets.
+
+**Consequences:** deployment builds need `dl.polyhaven.org` once. A changed
+upstream file fails the build instead of silently altering the art direction.
+Local development works without the files, but then the scene shows the P4
+procedural look and `snapshot().realis.hdri` stays `false` — which is how a
+silent fallback becomes visible. The measured frame time at `1440 × 900` did not
+change, but draw calls per frame rose from `99` to `222` because of the shadow
+pass; that cost is recorded in `docs/P5-GATE.md` instead of being claimed away.
+Adding a file means updating the manifest, the post-build check and
+`docs/ASSETS.md` in the same pull request.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                         |

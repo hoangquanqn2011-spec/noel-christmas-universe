@@ -15,6 +15,7 @@ import type {
   PassagePhase,
   PassageSnapshot,
   QualityTier,
+  RealisSnapshot,
 } from '@/contracts';
 import { ATELIER_TARGET_IDS, GIFT_IDS, IDLE_PASSAGE_SNAPSHOT } from '@/contracts';
 import { getQualityTier } from '@/config/quality';
@@ -44,6 +45,7 @@ import {
   type GiftPassageSpec,
 } from './passages';
 import { buildSnowfall, type SnowfallHandles } from './snow';
+import { loadScenery as loadAtelierScenery, type SceneryHandles } from './scenery';
 import { ChristmasTree, type TreePalette } from './tree';
 import { getAtelierDetail, TREE_BASE_Y, type AtelierDetail } from './detail';
 
@@ -180,6 +182,10 @@ export class AtelierScene {
     texture: THREE.Texture;
     dispose: () => void;
   };
+  private readonly shadowCatcher: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial> | null;
+  private scenery: SceneryHandles | null = null;
+  private sceneryToken = 0;
+  private realis: RealisSnapshot;
   private readonly starHit: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
   private readonly focusMeshes: THREE.Object3D[];
   private readonly raycaster = new THREE.Raycaster();
@@ -258,8 +264,56 @@ export class AtelierScene {
     this.fillLight.position.set(2.6, 2.6, 6.2);
     this.scene.add(this.fillLight);
 
+    // Real cast shadows land on a transparent catcher above the shader ground.
+    // The ground keeps its authored snow, glints and horizon fade; only the
+    // shadow silhouette is added by the light pass.
+    // PCFShadowMap is the only percentage-closer filter left in r187; the
+    // softness comes from the map size and the shadow camera extent.
+    this.renderer.shadowMap.enabled = this.detail.shadows;
+    if (this.detail.shadows) {
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      this.moonLight.castShadow = true;
+      this.moonLight.shadow.mapSize.set(this.detail.shadowMapSize, this.detail.shadowMapSize);
+      this.moonLight.shadow.camera.left = -9.5;
+      this.moonLight.shadow.camera.right = 9.5;
+      this.moonLight.shadow.camera.top = 9.5;
+      this.moonLight.shadow.camera.bottom = -9.5;
+      this.moonLight.shadow.camera.near = 0.5;
+      this.moonLight.shadow.camera.far = 32;
+      this.moonLight.shadow.bias = -0.0004;
+      this.moonLight.shadow.normalBias = 0.03;
+      this.moonLight.shadow.camera.updateProjectionMatrix();
+      this.moonLight.target.position.set(0, 2.2, 0);
+      this.scene.add(this.moonLight.target);
+
+      const catcherGeometry = new THREE.PlaneGeometry(44, 44);
+      catcherGeometry.rotateX(-Math.PI / 2);
+      const catcherMaterial = new THREE.ShadowMaterial({
+        color: 0x05080e,
+        opacity: 0.52,
+        transparent: true,
+        depthWrite: false,
+      });
+      this.shadowCatcher = new THREE.Mesh(catcherGeometry, catcherMaterial);
+      this.shadowCatcher.position.y = 0.012;
+      this.shadowCatcher.receiveShadow = true;
+      this.shadowCatcher.renderOrder = 1;
+      this.scene.add(this.shadowCatcher);
+    } else {
+      this.shadowCatcher = null;
+    }
+
+    this.realis = {
+      hdri: false,
+      snowMaps: false,
+      barkMaps: false,
+      shadows: this.detail.shadows,
+      toneMapping: 'agx',
+    };
+
     this.atmosphere = buildAtmosphere(this.detail);
     this.scene.add(this.atmosphere.group);
+    this.atmosphere.setFakeShadow(this.detail.shadows ? 0.24 : 1);
 
     this.tree = new ChristmasTree(this.detail);
     this.tree.group.position.y = TREE_BASE_Y;
@@ -268,6 +322,7 @@ export class AtelierScene {
       cool: [0.62, 0.8, 1],
       key: [1, 0.68, 0.36],
     });
+    this.tree.setShadowCasting(this.detail.shadows);
     this.scene.add(this.tree.group);
 
     this.gifts = buildGiftField(this.detail);
@@ -333,6 +388,8 @@ export class AtelierScene {
     this.options.renderer.domElement.addEventListener('pointercancel', this.handlePointerLeave);
 
     this.resize();
+
+    if (this.detail.ibl) void this.loadScenery();
   }
 
   resize(): void {
@@ -488,6 +545,7 @@ export class AtelierScene {
         phase: this.passagePhase,
         progress: this.passageProgress,
       },
+      realis: { ...this.realis },
     };
   }
 
@@ -557,6 +615,17 @@ export class AtelierScene {
     this.output.dispose();
     this.composer.dispose();
 
+    if (this.shadowCatcher) {
+      this.scene.remove(this.shadowCatcher);
+      this.shadowCatcher.geometry.dispose();
+      this.shadowCatcher.material.dispose();
+    }
+    this.renderer.shadowMap.enabled = false;
+
+    this.sceneryToken += 1;
+    this.scenery?.dispose();
+    this.scenery = null;
+
     this.environment.dispose();
     this.scene.environment = null;
     this.scene.clear();
@@ -564,10 +633,60 @@ export class AtelierScene {
 
   rebuildEnvironment(): void {
     if (this.disposed) return;
+
+    this.sceneryToken += 1;
+    this.scenery?.dispose();
+    this.scenery = null;
+    this.atmosphere.setSnowMaps(null);
+    this.tree.setBarkMaps(null);
+    this.realis = {
+      ...this.realis,
+      hdri: false,
+      snowMaps: false,
+      barkMaps: false,
+    };
+
     const next = createAtelierEnvironment(this.renderer);
     this.environment.dispose();
     this.environment = next;
     this.scene.environment = next.texture;
+    this.scene.environmentIntensity = 0.78;
+    this.scene.environmentRotation.set(0, 0, 0);
+
+    if (this.detail.ibl) void this.loadScenery();
+  }
+
+  /**
+   * Apply the optional CC0 image pipeline. The procedural scene is already
+   * running, so a slow or missing download never blocks the first frame.
+   */
+  private async loadScenery(): Promise<void> {
+    const token = ++this.sceneryToken;
+    const scenery = await loadAtelierScenery(this.renderer).catch(() => null);
+
+    if (this.disposed || token !== this.sceneryToken) {
+      scenery?.dispose();
+      return;
+    }
+
+    this.scenery?.dispose();
+    this.scenery = scenery;
+    if (!scenery) return;
+
+    this.scene.environment = scenery.environment;
+    this.scene.environmentIntensity = 0.56;
+    this.scene.environmentRotation.set(0, 0.42, 0);
+
+    if (scenery.snow) this.atmosphere.setSnowMaps(scenery.snow);
+    if (scenery.bark) this.tree.setBarkMaps(scenery.bark);
+
+    this.realis = {
+      hdri: true,
+      snowMaps: scenery.snow !== null,
+      barkMaps: scenery.bark !== null,
+      shadows: this.detail.shadows,
+      toneMapping: 'agx',
+    };
   }
 
   private startPassage(gift: GiftId): void {

@@ -1,0 +1,213 @@
+# P5 gate — Realis
+
+Phase P5 turns the P4 clearing from a shaded diorama into a filmic scene: real
+image-based lighting, real cast shadows, real snow and bark detail, and a
+print-film transfer curve. It also starts the "seven worlds" arc, one version at
+a time. This document records what shipped, what was measured, and what is still
+open.
+
+P5 is deliberately incremental. Each version below has its own acceptance
+evidence; the gate closes only after `v5.3.0`.
+
+| Version  | Scope                                                | State    |
+| -------- | ---------------------------------------------------- | -------- |
+| `v5.0.0` | Rendering foundation: CC0 scenery, IBL, AgX, shadows | Shipping |
+| `v5.1.0` | Hand-grab the lid and pull it open                   | Planned  |
+| `v5.2.0` | Ember Hearth — the first authored world              | Planned  |
+| `v5.3.0` | The remaining six worlds, then the P5 gate           | Planned  |
+
+## v5.0.0 — rendering foundation
+
+### What ships
+
+- **Pinned CC0 scenery, same origin.** `npm run setup:scenery` downloads a
+  Winter Evening HDRI plus Snow 02 and Willow Bark texture sets into
+  `public/scenery/`, refusing any file whose byte length or SHA-256 differs from
+  `scripts/scenery-manifest.mjs`. The directory is gitignored. At runtime the
+  browser only ever reads `./scenery/...` from this origin.
+- **Image-based lighting.** The HDRI is converted to a PMREM environment and
+  replaces the procedural environment, with its own rotation and intensity.
+- **AgX.** `Runtime` now uses `AgXToneMapping` at exposure `1.24` instead of
+  ACES at `1.08`, so the fairy lights and the moonlit snow roll off without the
+  orange skew ACES gives a night scene. The grade pass still owns the print look.
+- **Cast shadows.** The moon light casts PCF shadows at `1024²` (`high`,
+  `ultra`) or `2048²` (`cinematic`). Three r187 dropped `PCFSoftShadowMap`, so
+  `PCFShadowMap` it is; the softness comes from the map size and the shadow
+  camera extent. The authored ground shader cannot receive a shadow map, so a
+  `ShadowMaterial` catcher sits `0.012` above it and adds only the silhouette;
+  the painted tree shadow fades to `0.24` strength underneath so the two do not
+  double up.
+- **Surface detail.** The snow diffuse/normal/roughness maps modulate the ground
+  shader's albedo and glints in world space. The trunk takes the bark albedo,
+  normal and roughness maps. Gift wrap gets a procedurally generated paper-grain
+  normal map — no file, no licence.
+- **Graceful fallback.** Every file is probed with a same-origin `HEAD` first,
+  and an HTML app shell answering `200` counts as missing. When the scenery is
+  absent the scene keeps the P4 procedural sky, snow and bark; `low` and
+  software tiers never request the files at all.
+- **Observable.** `__NOEL__.snapshot().realis` reports which parts of the
+  pipeline are actually active (`hdri`, `snowMaps`, `barkMaps`, `shadows`,
+  `toneMapping`), so a build that silently fell back is visible in the debug
+  snapshot and in the benchmark record.
+
+### What this version does not do
+
+- No new worlds yet. Each gift still opens its P4 passage; the authored art
+  worlds land in `v5.2.0` and `v5.3.0`.
+- No hand-grab yet. Pinch-and-pull arrives in `v5.1.0`; pointer, keyboard and
+  touch stay the only required inputs.
+- The gift wrap grain is procedural, not a scanned paper texture.
+
+### Asset budget
+
+| File set                         | Bytes       | Licence |
+| -------------------------------- | ----------- | ------- |
+| Winter Evening HDRI (2k)         | 5,890,947   | CC0 1.0 |
+| Snow 02 diffuse/normal/rough     | 1,553,444   | CC0 1.0 |
+| Willow Bark diffuse/normal/rough | 2,590,339   | CC0 1.0 |
+| **Total**                        | **9.57 MB** | CC0 1.0 |
+
+The manifest budget is `16 MB`; `scripts/check-project.mjs` fails if the set
+grows past it. Sources and licences are listed in [`ASSETS.md`](ASSETS.md).
+Nothing is committed: the deployment and release workflows run
+`npm run setup:scenery -- --strict` and then `node scripts/check-scenery.mjs dist`.
+
+## Evidence
+
+### Unit and browser suites
+
+| Suite                  | Result                                                          |
+| ---------------------- | --------------------------------------------------------------- |
+| `npm run test`         | `211` unit tests pass across `22` files                         |
+| `npm run test:browser` | `34` Playwright journeys, axe at WCAG 2A/AA                     |
+| `npm run check`        | integrity contract, including the new realis and scenery checks |
+
+The `tests/unit/scenery.test.ts` suite covers the URL builder, the HTML-fallback
+classifier and the `HEAD` probe, including a rejected request — the paths that
+decide whether a stale deploy quietly degrades the look.
+
+### Frame pacing per tier
+
+Recorded by `npm run benchmark:atelier -- --out=p5-atelier.json` in
+`docs/benchmarks/p5-atelier.json`. 240 measured frames per tier after a 45-frame
+warm-up, `1440 × 900`, device scale factor `1`.
+
+| Field   | Value                                              |
+| ------- | -------------------------------------------------- |
+| OS      | Windows 11 Home (win32 x64)                        |
+| CPU     | 13th Gen Intel Core i7-13650HX, 20 logical cores   |
+| Memory  | 15.7 GB                                            |
+| GPU     | NVIDIA GeForce RTX 5060 Laptop GPU via ANGLE/D3D11 |
+| Browser | Chrome 158.0.8127.108, headless                    |
+| Node    | v26.13.1                                           |
+| Locale  | `vi`                                               |
+
+| Requested   | Resolved    | FPS  | Median  | p95     | p99     | Max     | Draw calls | Triangles |
+| ----------- | ----------- | ---- | ------- | ------- | ------- | ------- | ---------- | --------- |
+| `auto`      | `high`      | 60.1 | 16.7 ms | 16.9 ms | 17.3 ms | 17.8 ms | 222        | 1,134,410 |
+| `high`      | `high`      | 60.1 | 16.7 ms | 16.9 ms | 17.5 ms | 17.8 ms | 222        | 1,134,410 |
+| `ultra`     | `ultra`     | 60.1 | 16.7 ms | 17.1 ms | 17.6 ms | 17.8 ms | 222        | 1,540,714 |
+| `cinematic` | `cinematic` | 60.1 | 16.7 ms | 17.1 ms | 17.7 ms | 17.8 ms | 222        | 1,946,298 |
+
+`AUTO` still resolves to `HIGH` on this machine. `CINEMATIC` remains manual
+opt-in with its visible warning. The benchmark recorded
+`realis: { hdri: true, snowMaps: true, barkMaps: true, shadows: true,
+toneMapping: 'agx' }` and zero console errors, so the numbers describe the full
+pipeline, not the fallback.
+
+### Before and after, honestly
+
+Comparing with `docs/benchmarks/p4-atelier.json` on the same machine and the same
+viewport:
+
+| Metric                     | P4 (`v4.2.3`) | P5 (`v5.0.0`) | Change       |
+| -------------------------- | ------------- | ------------- | ------------ |
+| Draw calls per frame       | 99            | 222           | +123         |
+| Triangles, `high`          | 998,094       | 1,134,410     | +136,316     |
+| Triangles, `cinematic`     | 1,741,862     | 1,946,298     | +204,436     |
+| p95 frame time, every tier | 16.9 ms       | 16.9–17.1 ms  | within noise |
+
+The draw-call and triangle increases are the shadow pass: Three renders every
+caster a second time into the shadow map, and `renderer.info` counts both passes.
+The frame times did not move because they are pinned to the display refresh —
+**this measurement cannot resolve a cost smaller than one frame**, so it proves
+"no dropped frames at `1440 × 900` on this GPU", not "the added passes are free".
+
+A GPU-bound A/B was attempted to break that ceiling (`--viewport=2560x1440
+--dpr=2`, effective `5120 × 2880`) and abandoned: repeated runs of the same build
+returned p95 values from `33 ms` to `2283 ms`. That instability is the
+measurement environment, not the scene, and publishing either end of it would be
+dishonest. No GPU-cost claim is made for the IBL or shadow passes.
+
+### Focus pull
+
+Selecting gift `1` moved the depth-of-field focus distance from **14.743** to
+**11.274** world units and settled within `0.02` units in **2881 ms**. Both
+numbers differ from the P4 gate (`14.757 → 12.759`, `1101 ms`) because the P4
+figure predates the `v4.2.0` gift passages, which move the camera before the
+message card appears. It is a property of the focus spring plus the passage, not
+a claim about perceived responsiveness.
+
+## Local quality gate
+
+```bash
+npm ci
+npm run setup:scenery -- --strict   # optional for unit work, required for the look
+npm run verify                      # typecheck, lint, format, 211 unit tests, integrity, build
+npm run test:browser                # 34 Playwright journeys + axe checks
+npm run benchmark:atelier -- --out=p5-atelier.json
+
+# deployment and release builds add:
+npm run setup:assets -- --download-model --strict
+npm run setup:scenery -- --strict
+node scripts/check-gesture-assets.mjs dist
+node scripts/check-scenery.mjs dist
+```
+
+`npm run verify` passes on a clean clone without the scenery: the loader falls
+back to the procedural look and the integrity check accepts either state.
+
+## Accessibility
+
+Unchanged from P4 and still enforced:
+
+- Every projected target is a real `<button>` with `aria-label` and `aria-pressed`.
+- The intro, stage, message card, settings dialog and consent dialog have axe
+  checks at `wcag2a` and `wcag2aa`.
+- Motion follows the OS query and the in-app setting, mirrored onto
+  `<html data-motion>`.
+- The added eyecandy is purely visual: no new focusable element, no new live
+  region, no new keyboard path.
+
+## Privacy
+
+The scenery changes one data surface: the browser now fetches seven static files
+from its own origin during the session. There is still no third-party request,
+no CDN, no camera, no audio capture, no telemetry and no storage beyond
+`localStorage`. [`PRIVACY.md`](PRIVACY.md) records the file list and the size.
+
+## Not measured
+
+- Mobile and low-end GPU behaviour. The `low` tier skips the scenery entirely by
+  design, but that path has no frame-time evidence.
+- The GPU cost of IBL and the shadow pass, for the reason above.
+- Thermal behaviour over a long session.
+- Any visual comparison against another engine or site; the "filmic" judgement
+  here is a subjective art call, not a metric.
+
+## Risks
+
+- **Download dependency.** A deployment needs `dl.polyhaven.org` reachable once.
+  A changed upstream file fails the build instead of silently changing the look.
+- **Shadow acne.** `bias -0.0004` and `normalBias 0.03` are tuned for this scene;
+  new geometry may need retuning.
+- **Snow map tiling.** `< 1 m` texel scale keeps the repeat invisible at the
+  authored camera distances; a closer camera would need a second UV scale.
+- **Memory.** The PMREM target and three texture sets add roughly `24 MB` of GPU
+  texture memory at `1k` resolution. Not measured; not claimed.
+
+## Rollback
+
+Revert the release merge commit. The scenery is additive and gitignored, so a
+revert restores the `v4.2.3` procedural look with no storage or data migration.
+Re-running **Deploy GitHub Pages** on `v4.2.3` is the fastest live rollback.
