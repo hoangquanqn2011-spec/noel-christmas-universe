@@ -71,8 +71,11 @@ export class Runtime implements Disposable {
     this.renderer.setClearColor(0x030407, 1);
     this.renderer.info.autoReset = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    // AgX rolls the warm fairy lights and the moonlit snow off the top end
+    // without the orange skew ACES gives a night scene. The grade pass still
+    // owns the print look.
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1.24;
 
     this.scene = this.createScene();
 

@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.2.3" src="https://img.shields.io/badge/live-v4.2.3-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.2.3" src="https://img.shields.io/badge/live-v5.0.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P4-GATE.md"><img alt="P4 shipped" src="https://img.shields.io/badge/P4-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
@@ -51,18 +51,20 @@ quanh gốc. Bạn bước vào, rê chuột hoặc chạm, và camera lấy né
 bạn chọn trong khi phần còn lại của khung hình mềm đi.
 
 NOËL được xây như một cảnh phim — có nhịp, có khoảng lặng, có giới hạn — chứ không
-phải một hiệu ứng trình diễn. Cây, quà, tuyết, bầu trời và ánh sáng đều được sinh
-ra bằng code lúc chạy; không có texture, model hay request mạng nào.
+phải một hiệu ứng trình diễn. Cây, quà, tuyết và bầu trời đều được sinh ra bằng
+code lúc chạy. Từ `v5.0.0`, ánh sáng môi trường và bề mặt tuyết/vỏ cây lấy từ bảy
+file CC0 được tải sẵn lúc build và phục vụ từ chính domain này — không CDN, không
+request bên thứ ba lúc chạy.
 
 ## Điều làm nên NOËL
 
 | Tính năng                     | Điều bạn cảm nhận                                                                                                                    |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Không asset ngoài.                |
+| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.          |
 | **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                  |
-| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần. Đo được 1,1 giây để ổn định.                        |
+| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                     |
 | **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Tay rơi khỏi khung hình được giữ mềm 180 ms. |
-| **Ánh sáng có tầng**          | Bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim. Vật phát sáng nằm trên layer riêng để không phá độ sâu.                  |
+| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                   |
 | **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                                              |
 | **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.                      |
 | **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                         |
@@ -156,7 +158,7 @@ thiết. Mọi phép đo ghi lại GPU, phiên bản trình duyệt, viewport v�
 
 Bằng chứng: [`docs/benchmarks/`](docs/benchmarks/) · gate:
 [`P1`](docs/P1-GATE.md) · [`P2`](docs/P2-GATE.md) · [`P3`](docs/P3-GATE.md) ·
-[`P4`](docs/P4-GATE.md).
+[`P4`](docs/P4-GATE.md) · [`P5`](docs/P5-GATE.md).
 
 ## Riêng tư theo thiết kế
 
@@ -167,6 +169,8 @@ Bằng chứng: [`docs/benchmarks/`](docs/benchmarks/) · gate:
   tự dừng khi tab bị ẩn hoặc WebGL context mất.
 - MediaPipe runtime và model là asset same-origin, được tạo bằng
   `npm run setup:assets`; không commit binary vào repository.
+- HDRI và texture tuyết/vỏ cây là bảy file CC0 same-origin, được tạo bằng
+  `npm run setup:scenery`; không commit binary và không gọi CDN lúc chạy.
 
 Đọc toàn bộ data inventory tại [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
@@ -210,6 +214,7 @@ bình thường khi chưa có asset.
 | `npm run benchmark:atelier`      | Đo khung hình, draw call, tam giác và focus pull của Atelier  |
 | `npm run benchmark:hand-camera`  | Đo chi phí khung hình của hand camera bằng landmark tổng hợp  |
 | `npm run measure:camera`         | Đo webcam thật (cần người và camera)                          |
+| `npm run setup:scenery`          | Tải HDRI + texture CC0 đã pin vào `public/scenery/`           |
 | `npm run check`                  | Kiểm tra file, version, i18n, privacy và bằng chứng benchmark |
 | `npm run docs:screenshots`       | Chụp lại ảnh tài liệu                                         |
 
@@ -218,23 +223,25 @@ Playwright Chromium.
 
 ## Lộ trình
 
-| Phase | Chủ đề                            | Trạng thái |
-| ----- | --------------------------------- | ---------- |
-| P0    | Nền tảng và pipeline giao hàng    | ✅ đã ship |
-| P1    | Particle engine và bảy trạng thái | ✅ đã ship |
-| P2    | Bốn thế giới dữ liệu              | ✅ đã ship |
-| P3    | Camera đồng thuận và hai bàn tay  | ✅ đã ship |
-| P4    | Atelier: một cảnh Giáng sinh 3D   | ✅ đã ship |
-| P5    | Hiệu năng, accessibility, polish  | kế hoạch   |
-| P6    | Release hardening và handover     | kế hoạch   |
+| Phase | Chủ đề                                              | Trạng thái |
+| ----- | --------------------------------------------------- | ---------- |
+| P0    | Nền tảng và pipeline giao hàng                      | ✅ đã ship |
+| P1    | Particle engine và bảy trạng thái                   | ✅ đã ship |
+| P2    | Bốn thế giới dữ liệu                                | ✅ đã ship |
+| P3    | Camera đồng thuận và hai bàn tay                    | ✅ đã ship |
+| P4    | Atelier: một cảnh Giáng sinh 3D                     | ✅ đã ship |
+| P5    | Realis: ánh sáng phim, bàn tay mở quà, bảy thế giới | đang làm   |
+| P6    | Release hardening và handover                       | kế hoạch   |
 
 P4 đã ship dưới dạng `v4.0.0`; `v4.1.0` thêm hand camera; `v4.2.0` thêm bảy
 hành trình món quà; `v4.2.1` thêm chòm sao bàn tay và lấy nét bằng đầu ngón trỏ;
 `v4.2.2` làm tracking bền hơn qua dropout, pinch liên tục và giữ nút dừng camera
 trên màn hình nhỏ; `v4.2.3` đưa mô hình MediaPipe vào bản dựng Pages và Release,
-để camera hoạt động trên bản live.
+để camera hoạt động trên bản live. `v5.0.0` mở P5 bằng nền tảng render mới: HDRI
+CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, texture tuyết và vỏ cây — tất cả
+tải sẵn lúc build và phục vụ same-origin.
 Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
-[`docs/P4-GATE.md`](docs/P4-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)
+[`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)
 và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -244,7 +251,8 @@ và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
 | ---------------------------------------------------- | --------------------------------------------- |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)       | Luồng render, simulation, input và lifecycle  |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md)             | ADR: những lựa chọn và cái giá của chúng      |
-| [`docs/P0`](docs/P0-GATE.md)…[`P4`](docs/P4-GATE.md) | Gate criteria và bằng chứng từng phase        |
+| [`docs/P0`](docs/P0-GATE.md)…[`P5`](docs/P5-GATE.md) | Gate criteria và bằng chứng từng phase        |
+| [`docs/ASSETS.md`](docs/ASSETS.md)                   | Mọi asset, nguồn, licence và cách pin         |
 | [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md)         | Mapping tay → camera, focus và khung theo tay |
 | [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)     | Bảy thế giới, timing, skip và accessibility   |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md)                 | Data inventory và chính sách camera           |
@@ -269,8 +277,14 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P4 is live:** `v4.2.3` at
+- **P5 is in progress:** `v5.0.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+- **Filmic foundation:** the clearing is lit by a pinned CC0 HDRI through a PMREM
+  environment, tone-mapped with AgX, and grounded by PCF soft shadows. Snow and
+  bark read CC0 albedo/normal/roughness maps, gift wrap carries procedural paper
+  grain, and the whole set is downloaded at build time and served from this
+  origin. A build without it keeps the procedural look and reports
+  `realis.hdri: false`.
 - **Gift passages:** opening any of the seven gifts carries the clearing into
   that gift's own world — palette, lights, film grade, motes and a camera move —
   then reveals its message. The journey is 2.2 s, skippable by button or Escape,
@@ -284,9 +298,10 @@ bilingual message.
   persistent Stop control stays reachable on mobile. The MediaPipe runtime and
   the pinned hand model ship with the build, so the camera loads both from the
   same origin.
-- **The clearing is procedural:** tree, gifts, sky, snow, light and textures are
-  generated at runtime. The only bundled model is the local MediaPipe hand
-  landmarker; there are no runtime network requests.
+- **The clearing stays mostly procedural:** tree geometry, gifts, sky, snowfall
+  and gift wrap are generated at runtime. The only bundled binaries are the local
+  MediaPipe hand landmarker and seven CC0 scenery files; there are no runtime
+  third-party requests.
 - **P3 is shipped:** consent-gated MediaPipe tracking, one-hand pointer, pinch
   and push bursts, two-hand scale/rotation, plus a pointer/keyboard/touch
   fallback. No accuracy or latency claim is made until it is measured on a real
@@ -294,7 +309,7 @@ bilingual message.
 - **Privacy:** local-only camera processing, no recording, no upload,
   `localStorage` settings, no analytics or third-party runtime requests.
 - **Performance:** capability budgets, not promises. Measured evidence lives in
-  [`docs/P4-GATE.md`](docs/P4-GATE.md) and [`docs/benchmarks/`](docs/benchmarks/).
+  [`docs/P5-GATE.md`](docs/P5-GATE.md) and [`docs/benchmarks/`](docs/benchmarks/).
 
 ```bash
 npm ci
@@ -308,7 +323,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v4.2.3`) kèm GitHub Release.
+- Release là annotated tag (`v0.1.0` … `v5.0.0`) kèm GitHub Release.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
   commit. Không xóa tag đã release; ghi lại sự cố.

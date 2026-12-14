@@ -27,6 +27,12 @@ export interface ChristmasTreeHandles {
   readonly star: THREE.Group;
   update(delta: number, elapsed: number, energy: number): void;
   setPalette(palette: TreePalette): void;
+  /** Optional CC0 bark albedo, normal and roughness maps for the trunk. */
+  setBarkMaps(
+    maps: { diffuse: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture } | null,
+  ): void;
+  /** Real shadows are only rendered on tiers that can afford the extra pass. */
+  setShadowCasting(enabled: boolean): void;
   dispose(): void;
 }
 
@@ -703,6 +709,34 @@ export class ChristmasTree implements ChristmasTreeHandles {
       .setRGB(palette.cool[0], palette.cool[1], palette.cool[2])
       .lerp(this.warm, 0.12);
     this.rimLight.intensity = 1.75;
+  }
+
+  setBarkMaps(
+    maps: { diffuse: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture } | null,
+  ): void {
+    const material = this.trunk.material;
+
+    if (maps) {
+      for (const texture of [maps.diffuse, maps.normal, maps.roughness]) {
+        texture.repeat.set(2.6, 1.8);
+        texture.needsUpdate = true;
+      }
+    }
+
+    material.map = maps?.diffuse ?? null;
+    material.normalMap = maps?.normal ?? null;
+    material.roughnessMap = maps?.roughness ?? null;
+    material.normalScale.set(maps ? 0.85 : 1, maps ? 0.85 : 1);
+    material.color.setHex(maps ? 0x9b8168 : 0x1d120c);
+    material.roughness = maps ? 0.84 : 0.96;
+    material.needsUpdate = true;
+  }
+
+  setShadowCasting(enabled: boolean): void {
+    this.trunk.castShadow = enabled;
+    this.core.castShadow = enabled;
+    this.branchMesh.castShadow = enabled;
+    this.baubleMesh.castShadow = enabled;
   }
 
   update(delta: number, elapsed: number, energy: number): void {

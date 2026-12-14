@@ -23,6 +23,13 @@ export interface AtelierDetail {
   readonly bloomStrength: number;
   readonly maxBlur: number;
   readonly aperture: number;
+  /** Image-based lighting and the optional CC0 surface maps. */
+  readonly ibl: boolean;
+  /** Real cast shadows from the moon light; the ground keeps its shader. */
+  readonly shadows: boolean;
+  readonly shadowMapSize: number;
+  readonly snowDetail: boolean;
+  readonly barkDetail: boolean;
 }
 
 const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
@@ -43,6 +50,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     bloomStrength: 0.34,
     maxBlur: 0,
     aperture: 0,
+    ibl: false,
+    shadows: false,
+    shadowMapSize: 0,
+    snowDetail: false,
+    barkDetail: false,
   },
   balanced: {
     tier: 'balanced',
@@ -61,6 +73,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     bloomStrength: 0.4,
     maxBlur: 0.0038,
     aperture: 0.0045,
+    ibl: true,
+    shadows: true,
+    shadowMapSize: 1024,
+    snowDetail: true,
+    barkDetail: true,
   },
   high: {
     tier: 'high',
@@ -79,6 +96,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     bloomStrength: 0.46,
     maxBlur: 0.0046,
     aperture: 0.0055,
+    ibl: true,
+    shadows: true,
+    shadowMapSize: 1024,
+    snowDetail: true,
+    barkDetail: true,
   },
   ultra: {
     tier: 'ultra',
@@ -97,6 +119,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     bloomStrength: 0.5,
     maxBlur: 0.0052,
     aperture: 0.006,
+    ibl: true,
+    shadows: true,
+    shadowMapSize: 2048,
+    snowDetail: true,
+    barkDetail: true,
   },
   cinematic: {
     tier: 'cinematic',
@@ -115,6 +142,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     bloomStrength: 0.54,
     maxBlur: 0.0058,
     aperture: 0.0065,
+    ibl: true,
+    shadows: true,
+    shadowMapSize: 2048,
+    snowDetail: true,
+    barkDetail: true,
   },
 };
 

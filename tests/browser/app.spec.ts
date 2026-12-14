@@ -74,6 +74,29 @@ test('enters the clearing and exposes a WebGL2 scene', async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test('reports which realis pipeline the build is using', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+
+  // CI builds do not provision the CC0 scenery, so this asserts the shape of
+  // the report, not that the files are present. A deployment that forgot
+  // `npm run setup:scenery` shows `hdri: false` here and in the benchmark.
+  const realis = (await readSnapshot(page)).realis;
+  expect(typeof realis.hdri).toBe('boolean');
+  expect(typeof realis.snowMaps).toBe('boolean');
+  expect(typeof realis.barkMaps).toBe('boolean');
+  expect(typeof realis.shadows).toBe('boolean');
+  expect(realis.toneMapping).toBe('agx');
+
+  // No scenery means no texture maps either; the procedural look must self-report.
+  if (!realis.hdri) {
+    expect(realis.snowMaps).toBe(false);
+    expect(realis.barkMaps).toBe(false);
+  }
+});
+
 test('selects gifts and the star from the keyboard', async ({ page }) => {
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');

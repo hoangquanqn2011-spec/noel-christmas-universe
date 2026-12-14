@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GIFT_IDS, type GiftId } from '@/contracts';
 import { clamp, damp } from '@/shared/math';
 import type { AtelierDetail } from './detail';
-import { createGlowTexture } from './textures';
+import { createGlowTexture, createPaperNormalTexture } from './textures';
 
 export { GIFT_IDS };
 export type { GiftId };
@@ -254,6 +254,7 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
   const shadowTexture = createContactShadowTexture();
   const glowTexture = createGlowTexture();
   const beamTexture = createBeamTexture();
+  const paperNormal = createPaperNormalTexture();
   const shadowGeometry = new THREE.PlaneGeometry(1, 1);
   const snowMaterial = new THREE.MeshStandardMaterial({
     color: 0xdfe9f2,
@@ -277,6 +278,8 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
       clearcoat: 0.4,
       clearcoatRoughness: 0.3,
       envMapIntensity: 0.9,
+      normalMap: paperNormal,
+      normalScale: new THREE.Vector2(0.22, 0.22),
     });
 
     const boxGeometry = new RoundedBoxGeometry(
@@ -434,6 +437,14 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     shadow.layers.set(1);
     group.add(shadow);
 
+    if (detail.shadows) {
+      gift.traverse((object) => {
+        if (object instanceof THREE.Mesh && (object.layers.mask & 1) !== 0) {
+          object.castShadow = true;
+        }
+      });
+    }
+
     group.add(gift);
     gifts.push({
       spec,
@@ -548,6 +559,7 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     shadowTexture.dispose();
     glowTexture.dispose();
     beamTexture.dispose();
+    paperNormal.dispose();
     group.clear();
   };
 

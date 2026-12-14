@@ -19,6 +19,12 @@ export interface AtelierAtmosphereHandles {
   update(elapsed: number): void;
   setPalette(palette: AtmospherePalette): void;
   setReducedMotion(reduced: boolean): void;
+  /** Optional CC0 snow albedo, normal and roughness maps. */
+  setSnowMaps(
+    maps: { diffuse: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture } | null,
+  ): void;
+  /** Fade the painted tree shadow when real cast shadows are active. */
+  setFakeShadow(strength: number): void;
   dispose(): void;
 }
 
@@ -152,6 +158,13 @@ const groundFragment = /* glsl */ `
   uniform vec3 uWarm;
   uniform vec3 uCool;
   uniform vec3 uFog;
+  uniform sampler2D uSnowMap;
+  uniform sampler2D uNormalMap;
+  uniform sampler2D uRoughMap;
+  uniform float uDetailStrength;
+  uniform float uDetailScale;
+  uniform float uFakeShadow;
+  uniform vec3 uMoonDir;
 
   float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -181,7 +194,23 @@ const groundFragment = /* glsl */ `
     vec2 p = vWorldPosition.xz;
     float distanceToTree = length(p);
     float surface = snowSurface(p);
+    vec2 detailUv = p * uDetailScale;
+    vec3 snowDetail = texture2D(uSnowMap, detailUv).rgb;
+    vec3 normalSample = texture2D(uNormalMap, detailUv).xyz * 2.0 - 1.0;
+    float roughness = texture2D(uRoughMap, detailUv).g;
     vec3 color = mix(uShade, uSnow, smoothstep(0.24, 0.8, surface));
+
+    // The CC0 snow map adds real grain under the painted drifts. It is divided
+    // by its rough mid-grey so the map modulates brightness instead of dimming
+    // the whole clearing, and its normal map is sampled in world space: the
+    // ground is flat, so the tangent frame is simply X/Z.
+    float grain = dot(snowDetail, vec3(0.299, 0.587, 0.114));
+    color *= mix(1.0, clamp(grain / 0.74, 0.38, 1.45), uDetailStrength);
+    vec3 normalWorld = normalize(
+      vec3(normalSample.x * 0.55, max(normalSample.z, 0.12), normalSample.y * 0.55)
+    );
+    float ndl = max(dot(normalWorld, normalize(uMoonDir)), 0.0);
+    color *= mix(1.0, 0.9 + ndl * 0.24, uDetailStrength);
 
     // Warm light pools under the tree and spills toward the gifts.
     float warmPool = exp(-distanceToTree * distanceToTree * 0.06);
@@ -195,15 +224,17 @@ const groundFragment = /* glsl */ `
     vec2 shadowOffset = vec2(0.42, 0.36);
     vec2 shadowP = (p - shadowOffset) / vec2(1.65, 1.15);
     float treeShadow = 1.0 - smoothstep(0.0, 1.0, length(shadowP));
-    color *= 1.0 - treeShadow * 0.32;
+    color *= 1.0 - treeShadow * 0.32 * uFakeShadow;
 
-    // Fine glints catch the fairy lights at grazing angles.
+    // Fine glints catch the fairy lights at grazing angles. The roughness map
+    // damps the glints where the snow is soft rather than icy.
     vec2 cell = floor(p * 88.0);
     float glintSeed = hash21(cell);
     vec2 local = fract(p * 88.0) - 0.5;
     float glint = smoothstep(0.09, 0.0, length(local)) * step(0.993, glintSeed);
     float twinkle = 0.55 + 0.45 * sin(uTime * (1.2 + glintSeed * 3.0) * uMotion + glintSeed * 30.0);
-    color += vec3(0.74, 0.82, 0.95) * glint * twinkle * (0.3 + warmPool * 0.5);
+    float glintFade = mix(1.0, smoothstep(0.24, 0.8, roughness), uDetailStrength);
+    color += vec3(0.74, 0.82, 0.95) * glint * twinkle * (0.3 + warmPool * 0.5) * glintFade;
 
     // Distance fade into the night, tinted by the same warm haze as the sky.
     float fog = smoothstep(7.0, 19.0, distanceToTree);
@@ -238,6 +269,14 @@ const createSky = (): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> => 
   return sky;
 };
 
+const createPixelTexture = (red: number, green: number, blue: number): THREE.DataTexture => {
+  const texture = new THREE.DataTexture(new Uint8Array([red, green, blue, 255]), 1, 1);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+};
+
 const createGround = (segments: number): THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial> => {
   const geometry = new THREE.CircleGeometry(64, segments);
   geometry.rotateX(-Math.PI / 2);
@@ -250,6 +289,14 @@ const createGround = (segments: number): THREE.Mesh<THREE.CircleGeometry, THREE.
       uWarm: { value: new THREE.Color(0xcf9a5e) },
       uCool: { value: new THREE.Color(0x5f83ad) },
       uFog: { value: new THREE.Color(0x08111c) },
+      uSnowMap: { value: createPixelTexture(255, 255, 255) },
+      uNormalMap: { value: createPixelTexture(128, 128, 255) },
+      uRoughMap: { value: createPixelTexture(255, 255, 255) },
+      uDetailStrength: { value: 0 },
+      uDetailScale: { value: 0.19 },
+      uFakeShadow: { value: 1 },
+      // Matches the moon light in AtelierScene; the map only shades the grain.
+      uMoonDir: { value: new THREE.Vector3(-0.44, 0.74, -0.53).normalize() },
     },
     vertexShader: groundVertex,
     fragmentShader: groundFragment,
@@ -372,8 +419,18 @@ export const buildAtmosphere = (detail: AtelierDetail): AtelierAtmosphereHandles
     uWarm: { value: THREE.Color };
     uCool: { value: THREE.Color };
     uFog: { value: THREE.Color };
+    uSnowMap: { value: THREE.Texture };
+    uNormalMap: { value: THREE.Texture };
+    uRoughMap: { value: THREE.Texture };
+    uDetailStrength: { value: number };
+    uFakeShadow: { value: number };
   };
   const uniformsList = [skyUniforms, groundUniforms];
+  const fallbackTextures = [
+    groundUniforms.uSnowMap.value,
+    groundUniforms.uNormalMap.value,
+    groundUniforms.uRoughMap.value,
+  ];
 
   return {
     group,
@@ -392,6 +449,15 @@ export const buildAtmosphere = (detail: AtelierDetail): AtelierAtmosphereHandles
       groundUniforms.uCool.value.copy(palette.cool);
       groundUniforms.uFog.value.copy(palette.fog);
     },
+    setSnowMaps: (maps) => {
+      groundUniforms.uSnowMap.value = maps?.diffuse ?? fallbackTextures[0]!;
+      groundUniforms.uNormalMap.value = maps?.normal ?? fallbackTextures[1]!;
+      groundUniforms.uRoughMap.value = maps?.roughness ?? fallbackTextures[2]!;
+      groundUniforms.uDetailStrength.value = maps ? 1 : 0;
+    },
+    setFakeShadow: (strength) => {
+      groundUniforms.uFakeShadow.value = strength;
+    },
     setReducedMotion: (reduced) => {
       for (const uniforms of uniformsList) uniforms.uMotion.value = reduced ? 0 : 1;
     },
@@ -400,6 +466,7 @@ export const buildAtmosphere = (detail: AtelierDetail): AtelierAtmosphereHandles
       sky.material.dispose();
       ground.geometry.dispose();
       ground.material.dispose();
+      for (const texture of fallbackTextures) texture.dispose();
       pines.dispose();
       group.clear();
     },

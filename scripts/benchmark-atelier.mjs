@@ -34,6 +34,18 @@ const frames = Math.max(60, Number(options.get('frames') ?? 240));
 const headed = options.has('headed');
 const browserName = options.get('browser') ?? 'chrome';
 const skipBuild = options.has('no-build');
+/**
+ * Frame times are capped by the display refresh, which hides any GPU cost that
+ * still fits in one frame. Passing a larger `--viewport` or `--dpr` pushes the
+ * scene past that ceiling so the before/after delta becomes visible; the default
+ * run stays at the shipped size.
+ */
+const viewportOption = options.get('viewport') ?? '1440x900';
+const [viewportWidth, viewportHeight] = viewportOption.split('x').map(Number);
+if (!Number.isFinite(viewportWidth) || !Number.isFinite(viewportHeight)) {
+  throw new Error(`Invalid --viewport=${viewportOption}; expected WIDTHxHEIGHT.`);
+}
+const deviceScaleFactor = Number(options.get('dpr') ?? 1);
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const requestedTiers = (options.get('tiers') ?? 'auto,high,ultra,cinematic')
   .split(',')
@@ -101,8 +113,8 @@ try {
   if (browserName === 'chrome') launchOptions.channel = 'chrome';
   const browser = await chromium.launch(launchOptions);
   const page = await browser.newPage({
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 1,
+    viewport: { width: viewportWidth, height: viewportHeight },
+    deviceScaleFactor,
     colorScheme: 'dark',
   });
 
@@ -127,6 +139,7 @@ try {
       locale: snapshot.locale,
       capabilities: snapshot.capabilities,
       recommendedTier: snapshot.quality.tier,
+      realis: snapshot.realis ?? null,
       glRenderer: debug
         ? `${gl.getParameter(debug.UNMASKED_VENDOR_WEBGL)} / ${gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)}`
         : null,
@@ -250,8 +263,8 @@ try {
       node: process.version,
       browser: `${browserName} ${browser.version()}`,
       headed,
-      viewport: '1440x900',
-      deviceScaleFactor: 1,
+      viewport: `${viewportWidth}x${viewportHeight}`,
+      deviceScaleFactor,
       ...environment,
     },
     settings: { framesPerTier: frames, tiers: results.map((result) => result.requested) },
@@ -262,7 +275,7 @@ try {
 
   const outputDirectory = path.join(root, 'docs', 'benchmarks');
   await mkdir(outputDirectory, { recursive: true });
-  const outputFile = path.join(outputDirectory, 'p4-atelier.json');
+  const outputFile = path.join(outputDirectory, options.get('out') ?? 'p5-atelier.json');
   await writeFile(outputFile, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
 
   console.info(`\nWrote ${path.relative(root, outputFile)}.`);

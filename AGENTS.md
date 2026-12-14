@@ -33,7 +33,7 @@ document is updated with evidence and the version tag exists.
 | P2    | Four data-driven environments and art direction    |
 | P3    | Two-hand MediaPipe gestures plus input fallback    |
 | P4    | Atelier scene, depth of field and premium messages |
-| P5    | Performance, accessibility and polish              |
+| P5    | Realis: filmic rendering, hand-grab, seven worlds  |
 | P6    | Release hardening, documentation and handover      |
 
 Do not start the next phase while the current gate is red.
@@ -116,8 +116,14 @@ A change is not ready when any of these fail, even if the feature "works".
   `node scripts/check-gesture-assets.mjs dist`. Units and the local build still
   work without the assets, but the camera cannot start.
 - Prefer procedural visuals and audio over large binary assets.
+- CC0 scenery assets are generated with `npm run setup:scenery` and are not
+  committed. The HDRI and the snow/bark texture sets are pinned by byte length
+  and SHA-256 in `scripts/scenery-manifest.mjs`; Deploy and Release run
+  `npm run setup:scenery -- --strict` and then
+  `node scripts/check-scenery.mjs dist`. Keep the set inside the manifest budget
+  (`16 MB`) and list every file in `docs/ASSETS.md`.
 - Record licences for every new asset in the PR. The MediaPipe runtime and hand
-  landmarker are Apache-2.0.
+  landmarker are Apache-2.0; the Poly Haven scenery is CC0 1.0.
 
 ## 10. Versioning, release and rollback
 
@@ -143,9 +149,15 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `4.2.3` (P4 line, 2026-12-13). The P4 gate itself shipped `4.0.0`.
+- Version: `5.0.0` (P5 line, 2026-12-14). The P4 gate itself shipped `4.0.0`.
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
+  Since `5.0.0` it is lit by a pinned CC0 HDRI through a PMREM environment,
+  tone-mapped with AgX, and shadowed by a PCF shadow pass that lands on a
+  `ShadowMaterial` catcher above the shader ground; the snow and the trunk read
+  CC0 albedo/normal/roughness maps and gift wrap carries a procedural paper-grain
+  normal. All of it is optional: a build without `npm run setup:scenery` keeps
+  the procedural look and reports `realis.hdri: false`.
 - Input: pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and projected accessible
   target buttons; the optional P3 camera pipeline feeds gesture strength but is
   never required. Since `4.1.0`, tracked hands also frame the camera and rack
@@ -159,8 +171,10 @@ A change is not ready when any of these fail, even if the feature "works".
   `docs/HAND-CAMERA.md`.
 - Passages: since `4.2.0`, opening a gift plays a 2.2 s skippable journey into
   that gift's palette, motes and camera move; the message card waits for
-  arrival. See `docs/GIFT-PASSAGES.md`.
+  arrival. See `docs/GIFT-PASSAGES.md`. The per-gift authored worlds replace this
+  in `5.2.0` and `5.3.0`.
 - Audio: none.
 - Environments: Golden, Frozen, Classic and Cyber presets are retained in the
   repository and settings for a revert, but the Atelier does not render them.
-- Next gate: P5 — performance, accessibility and polish.
+- Next gate: P5 — Realis. `5.0.0` is the rendering foundation; hand-grab and the
+  seven worlds follow. See `docs/P5-GATE.md`.

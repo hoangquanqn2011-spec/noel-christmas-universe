@@ -4,6 +4,61 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] — 2026-12-14
+
+P5 opens with the rendering foundation: the clearing is now lit, shadowed and
+textured like a photograph instead of a diorama.
+
+### Added
+
+- **Filmic lighting.** A pinned CC0 Winter Evening HDRI replaces the procedural
+  environment through a PMREM map, and the renderer switches from ACES to AgX at
+  exposure `1.24`, so fairy lights and moonlit snow roll off without an orange
+  skew.
+- **Real cast shadows.** The moon light casts PCF shadows (`1024²` on `HIGH` and
+  `ULTRA`, `2048²` on `CINEMATIC`) onto a `ShadowMaterial` catcher above the
+  authored ground shader. The painted tree shadow fades underneath, so the two
+  do not double up.
+- **Surface detail.** CC0 Snow 02 albedo/normal/roughness maps modulate the
+  ground shader in world space, Willow Bark maps dress the trunk, and gift wrap
+  gains a procedurally generated paper-grain normal map.
+- **`npm run setup:scenery`.** Downloads seven CC0 files (`9.57 MB`) into
+  `public/scenery/`, refusing any byte length or SHA-256 that differs from
+  `scripts/scenery-manifest.mjs`. `--strict` makes a missing file fatal for a
+  deployment build; `scripts/check-scenery.mjs dist` proves the built site has
+  them.
+- **`snapshot().realis`** reports which parts of the pipeline are live
+  (`hdri`, `snowMaps`, `barkMaps`, `shadows`, `toneMapping`), so a silent
+  fallback is visible in the debug snapshot and in the benchmark record.
+- `tests/unit/scenery.test.ts` covers the URL builder, the HTML-fallback
+  classifier and the `HEAD` probe.
+- `npm run benchmark:atelier` accepts `--viewport` and `--dpr` and writes
+  `docs/benchmarks/p5-atelier.json` by default.
+
+### Changed
+
+- The integrity check now requires the scenery scripts, the P5 gate and
+  `docs/ASSETS.md`, and validates the realis fields in the benchmark record.
+- Deploy and Release run `npm run setup:scenery -- --strict` and
+  `node scripts/check-scenery.mjs dist`, and the live asset check fetches the
+  HDRI and all six texture files.
+- `docs/ROADMAP.md`, `docs/PRIVACY.md`, `AGENTS.md` and `README.md` describe the
+  Realis phase and the new asset policy.
+
+### Performance
+
+- `1440 × 900`, 240 frames per tier: `60.1` fps on every tier, p95 `16.9–17.1 ms`,
+  unchanged from the P4 gate. Draw calls per frame rose from `99` to `222` and
+  triangles by `136k`–`204k` because Three renders the casters a second time into
+  the shadow map. The display cap cannot resolve the added GPU cost, so none is
+  claimed. See `docs/P5-GATE.md`.
+
+### Security
+
+- Scenery is downloaded at build time only and served same-origin; the browser
+  never contacts Poly Haven. The new `fetch()` allowance is limited to the
+  scenery probe, added to the integrity contract.
+
 ## [4.2.3] — 2026-12-13
 
 ### Fixed

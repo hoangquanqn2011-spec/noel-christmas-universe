@@ -112,18 +112,31 @@ evidence is recorded in [`P4-GATE.md`](P4-GATE.md); the particle stage, state
 rail, world rail and Journey overlay are no longer rendered. Audio remains
 unbuilt.
 
-## P5 — Performance, accessibility and polish
+## P5 — Realis: filmic rendering and seven art worlds
 
-**Theme:** premium is consistency under load.
+**Theme:** premium is consistency under load, and a clearing that behaves like a
+photograph rather than a diorama.
 
-- Benchmark harness with p50/p95 frame times and GPU timings.
+- **v5.0.0 — rendering foundation.** Pinned CC0 scenery (Winter Evening HDRI,
+  Snow 02, Willow Bark) downloaded at build time into a gitignored
+  `public/scenery/` and served same-origin; PMREM image-based lighting; AgX
+  tone mapping; PCF soft shadows on a `ShadowMaterial` catcher; snow detail and
+  bark maps; procedural gift-wrap grain; `snapshot().realis` reporting which
+  pipeline is live. See [`P5-GATE.md`](P5-GATE.md).
+- **v5.1.0 — hand-grab.** A tracked pinch grabs a lid, a pull opens it, and
+  releasing lets the lid settle. Pointer, keyboard and touch keep a direct path.
+- **v5.2.0 — Ember Hearth.** The first authored world: a warm interior for gift
+  `1` with its own props, light rig, grade and ambient sound-free palette.
+- **v5.3.0 — the remaining six worlds**, one per gift, then the gate.
 - Adaptive resolution and quality governor, still capped at `ULTRA` for AUTO.
 - Full keyboard map, screen-reader pass, contrast audit and focus review.
 - Mobile thermal and battery checks.
-- Motion, color and audio preference matrix.
+- Motion, colour and audio preference matrix.
 
 **Gate:** measured performance budget met on target hardware; no serious axe
-violations; documented device matrix.
+violations; every world has its own evidence; documented device matrix. Until
+then the GPU cost of IBL and the shadow pass stays unclaimed — see the "not
+measured" section of [`P5-GATE.md`](P5-GATE.md).
 
 ## P6 — Release hardening and handover
 

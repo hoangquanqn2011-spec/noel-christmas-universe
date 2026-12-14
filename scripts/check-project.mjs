@@ -60,8 +60,10 @@ const REQUIRED_FILES = [
   'docs/P2-GATE.md',
   'docs/P3-GATE.md',
   'docs/P4-GATE.md',
+  'docs/P5-GATE.md',
   'docs/PRIVACY.md',
   'docs/ROADMAP.md',
+  'docs/ASSETS.md',
   'docs/benchmarks/p1-particles.json',
   'docs/benchmarks/p2-environments.json',
   'docs/benchmarks/p3-gestures.json',
@@ -79,6 +81,9 @@ const REQUIRED_FILES = [
   'scripts/benchmark-atelier.mjs',
   'scripts/benchmark-hand-camera.mjs',
   'scripts/measure-camera.mjs',
+  'scripts/scenery-manifest.mjs',
+  'scripts/setup-scenery.mjs',
+  'scripts/check-scenery.mjs',
   'src/app/App.ts',
   'src/config/app.ts',
   'src/config/environments.ts',
@@ -88,6 +93,7 @@ const REQUIRED_FILES = [
   'src/features/atelier/handCamera.ts',
   'src/features/atelier/motes.ts',
   'src/features/atelier/passages.ts',
+  'src/features/atelier/scenery.ts',
   'src/features/environments/EnvironmentMixer.ts',
   'src/features/gestures/FeatureExtractor.ts',
   'src/features/gestures/GestureStateMachine.ts',
@@ -116,6 +122,7 @@ const REQUIRED_FILES = [
   'tests/unit/hand-camera.test.ts',
   'tests/unit/particles.test.ts',
   'tests/unit/passages.test.ts',
+  'tests/unit/scenery.test.ts',
   'tests/unit/quality.test.ts',
   'tests/unit/gesture-state-machine.test.ts',
   'tests/unit/hand-tracker.test.ts',
@@ -142,6 +149,7 @@ const REQUIRED_SCRIPTS = [
   'lint',
   'preview',
   'setup:assets',
+  'setup:scenery',
   'test',
   'test:browser',
   'typecheck',
@@ -466,7 +474,7 @@ await check('gesture benchmark evidence', async () => {
 });
 
 await check('atelier benchmark evidence', async () => {
-  const report = JSON.parse(await read('docs/benchmarks/p4-atelier.json'));
+  const report = JSON.parse(await read('docs/benchmarks/p5-atelier.json'));
 
   assert(report.schema === 1, 'Unexpected atelier benchmark schema version.');
   assert(
@@ -477,6 +485,14 @@ await check('atelier benchmark evidence', async () => {
   assert(report.environment?.browser, 'The atelier benchmark must record the browser version.');
   assert(report.environment?.cpu, 'The atelier benchmark must record the CPU.');
   assert(report.environment?.glRenderer, 'The atelier benchmark must record the GPU.');
+  assert(
+    typeof report.environment?.realis?.hdri === 'boolean',
+    'The atelier benchmark must record which image pipeline was active.',
+  );
+  assert(
+    Number.isFinite(report.environment?.deviceScaleFactor),
+    'The atelier benchmark must record the device scale factor.',
+  );
   assert(
     report.results?.length >= 1,
     'The atelier benchmark must measure at least one quality tier.',
@@ -680,7 +696,7 @@ await check('camera and network surface', async () => {
     },
     {
       pattern: /\bfetch\s*\(/,
-      allowed: ['src/features/vision/AssetValidator.ts'],
+      allowed: ['src/features/vision/AssetValidator.ts', 'src/features/atelier/scenery.ts'],
       label: 'fetch()',
     },
     { pattern: /new\s+WebSocket\b/, allowed: [], label: 'WebSocket' },
@@ -730,6 +746,60 @@ await check('repository boundaries', async () => {
   );
 });
 
+await check('realis contract', async () => {
+  const detail = await read('src/features/atelier/detail.ts');
+  for (const field of ['ibl', 'shadows', 'shadowMapSize', 'snowDetail', 'barkDetail']) {
+    assert(detail.includes(`${field}:`), `AtelierDetail is missing ${field}.`);
+  }
+
+  const scene = await read('src/features/atelier/AtelierScene.ts');
+  for (const token of ['loadScenery', 'ShadowMaterial', 'environmentRotation', 'setSnowMaps']) {
+    assert(scene.includes(token), `AtelierScene is missing ${token}.`);
+  }
+
+  const runtime = await read('src/render/Runtime.ts');
+  assert(
+    runtime.includes('AgXToneMapping'),
+    'The renderer must keep the AgX tone mapping for the P5 filmic target.',
+  );
+
+  const scenerySource = await read('src/features/atelier/scenery.ts');
+  assert(
+    !/https?:\/\//.test(scenerySource),
+    'The runtime scenery loader must not contain a remote URL.',
+  );
+
+  const manifest = await import('../scripts/scenery-manifest.mjs');
+  assert(
+    manifest.SCENERY_ASSETS.length === 7,
+    `Expected 7 scenery files, found ${manifest.SCENERY_ASSETS.length}.`,
+  );
+  assert(
+    manifest.SCENERY_TOTAL_BYTES <= manifest.SCENERY_BUDGET_BYTES,
+    `Scenery is ${manifest.SCENERY_TOTAL_BYTES} bytes, over the ${manifest.SCENERY_BUDGET_BYTES} budget.`,
+  );
+
+  for (const asset of manifest.SCENERY_ASSETS) {
+    assert(asset.license === 'CC0-1.0', `${asset.dest} must stay CC0-1.0.`);
+    assert(/^[a-f0-9]{64}$/.test(asset.sha256), `${asset.dest} needs a pinned SHA-256.`);
+    assert(asset.bytes > 0, `${asset.dest} needs a pinned byte length.`);
+  }
+
+  const gate = await read('docs/P5-GATE.md');
+  assert(gate.includes('v5.0.0'), 'docs/P5-GATE.md must record the v5.0.0 milestone.');
+  assert(gate.includes('CC0'), 'docs/P5-GATE.md must record the CC0 asset policy.');
+
+  const assetDoc = await read('docs/ASSETS.md');
+  assert(assetDoc.includes('CC0'), 'docs/ASSETS.md must record the CC0 licences.');
+
+  for (const asset of manifest.SCENERY_ASSETS) {
+    assert(
+      asset.url.startsWith('https://dl.polyhaven.org/'),
+      `${asset.dest} must come from the Poly Haven origin.`,
+    );
+  }
+});
+
 await check('workflow contract', async () => {
   const ci = await read('.github/workflows/ci.yml');
   for (const command of ['npm ci', 'npm run verify', 'npm run test:browser']) {
@@ -742,8 +812,11 @@ await check('workflow contract', async () => {
   }
   for (const command of [
     'npm run setup:assets -- --download-model --strict',
+    'npm run setup:scenery -- --strict',
     'node scripts/check-gesture-assets.mjs dist',
+    'node scripts/check-scenery.mjs dist',
     'mediapipe/models/hand_landmarker.task',
+    'scenery/hdri/winter_evening_2k.hdr',
   ]) {
     assert(deploy.includes(command), `Pages workflow is missing "${command}".`);
   }
@@ -751,7 +824,9 @@ await check('workflow contract', async () => {
   const release = await read('.github/workflows/release.yml');
   for (const command of [
     'npm run setup:assets -- --download-model --strict',
+    'npm run setup:scenery -- --strict',
     'node scripts/check-gesture-assets.mjs dist',
+    'node scripts/check-scenery.mjs dist',
     'noel-${GITHUB_REF_NAME}-dist.zip',
   ]) {
     assert(release.includes(command), `Release workflow is missing "${command}".`);
