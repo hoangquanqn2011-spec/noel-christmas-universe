@@ -4,6 +4,23 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Intro screen.** The opening screen now reveals in sequence (seven-star
+  ornament, eyebrow, title, subtitle, actions, notes) over a drifting aurora and
+  a light snowfall, with a gold gradient title and a shimmering call to action.
+  Everything is CSS-only and switches off under `prefers-reduced-motion`.
+
+### Added
+
+- **Boot splash.** A text-free NOËL wordmark and seven-dot loader covers the
+  blank canvas until `html[data-ready='true']`, then fades out. It hides itself
+  after 25 s and under `<noscript>`, so it can never trap a failed start.
+- **Share metadata.** Open Graph and Twitter card tags, a canonical URL and
+  `public/social-preview.png` (1280 × 640), so shared links show a real preview.
+
 ## [5.0.0] — 2026-12-14
 
 P5 opens with the rendering foundation: the clearing is now lit, shadowed and

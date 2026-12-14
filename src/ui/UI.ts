@@ -184,7 +184,9 @@ const template = `
 
     <div class="intro" data-intro data-ui="intro">
       <div class="intro-glow" aria-hidden="true"></div>
+      <div class="intro-aurora" aria-hidden="true"></div>
       <div class="intro-inner">
+        <div class="intro-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <p class="intro-eyebrow" data-intro-eyebrow></p>
         <p class="intro-title" data-intro-title></p>
         <p class="intro-subtitle" data-intro-subtitle></p>
