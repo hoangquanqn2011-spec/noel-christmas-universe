@@ -26,6 +26,11 @@ P5 continues: the lid can now be taken by hand.
 - `tests/unit/grab.test.ts` covers acquisition, monotonic pull, both commit
   paths, cancellation, cooldowns and preview; a ninth hand-camera journey
   drives the full synthetic pinch-and-pull through the real pipeline.
+- **Boot splash.** A text-free NOËL wordmark and seven-dot loader covers the
+  blank canvas until `html[data-ready='true']`, then fades out. It hides itself
+  after 25 s and under `<noscript>`, so it can never trap a failed start.
+- **Share metadata.** Open Graph and Twitter card tags, a canonical URL and
+  `public/social-preview.png` (1280 × 640), so shared links show a real preview.
 
 ### Changed
 
@@ -34,13 +39,17 @@ P5 continues: the lid can now be taken by hand.
 - The integrity contract now requires `src/features/atelier/grab.ts` and
   `tests/unit/grab.test.ts`, and checks that the scene steps and exposes the
   grab state.
+- **Intro screen.** The opening screen now reveals in sequence (seven-star
+  ornament, eyebrow, title, subtitle, actions, notes) over a drifting aurora and
+  a light snowfall, with a gold gradient title and a shimmering call to action.
+  Everything is CSS-only and switches off under `prefers-reduced-motion`.
 
 ### Performance
 
 - `npm run benchmark:atelier -- --out=p5-atelier-5.1.json` re-ran the harness on
-  the `v5.1.0` build: `60.1` fps on every tier, p95 `16.9–17.1 ms`, `222` draw
-  calls, the same triangle counts as `v5.0.0`, full `realis` and zero console
-  errors. The grab step is not separable at the display cap, so no cost is
+  the `v5.1.0` build: `60.1` fps on every tier, p95 `16.9 ms` on every tier,
+  `222` draw calls, the same triangle counts as `v5.0.0`, full `realis` and zero
+  console errors. The grab step is not separable at the display cap, so no cost is
   claimed. See `docs/benchmarks/p5-atelier-5.1.json`.
 
 ### Unchanged

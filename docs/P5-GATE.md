@@ -159,13 +159,13 @@ pipeline, not the fallback.
 ### v5.1.0 frame pacing
 
 `npm run benchmark:atelier -- --out=p5-atelier-5.1.json` re-ran the same harness
-on the `v5.1.0` build: `60.1` fps on every tier, p95 `16.9–17.1 ms`, `222` draw
-calls and the same triangle counts as `v5.0.0`. `realis` stayed fully active
-(`hdri`, `snowMaps`, `barkMaps`, `shadows`, `toneMapping: 'agx'`) and the run
-logged no console errors. The grab adds one pure state-machine step per frame;
-the display cap cannot resolve that cost, so no claim is made that it is free.
-The focus pull measured `14.749 → 11.293` in `2684 ms` on the same run. Evidence:
-`docs/benchmarks/p5-atelier-5.1.json`.
+on the `v5.1.0` build: `60.1` fps on every tier, p95 `16.9 ms` on every tier,
+`222` draw calls and the same triangle counts as `v5.0.0`. `realis` stayed fully
+active (`hdri`, `snowMaps`, `barkMaps`, `shadows`, `toneMapping: 'agx'`) and the
+run logged no console errors. The grab adds one pure state-machine step per
+frame; the display cap cannot resolve that cost, so no claim is made that it is
+free. The focus pull measured `14.749 → 11.298` in `2666 ms` on the same run.
+Evidence: `docs/benchmarks/p5-atelier-5.1.json`.
 
 ### Before and after, honestly
 
