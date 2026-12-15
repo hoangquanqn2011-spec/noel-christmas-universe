@@ -345,8 +345,16 @@ test('grabs a lid with a pinch and opens it with an upward pull', async ({ page 
   expect(pulled?.pull).toBeGreaterThan(0.6);
 
   await injectHands(page, [handAt(again, again.y - 0.16, 0)], 8);
-  await expect(page.locator('[data-passage]')).toBeVisible();
+  // The journey may already have arrived on a slow software-WebGL runner, so
+  // assert the passage state rather than the transient overlay visibility.
+  await expect
+    .poll(
+      async () =>
+        (await page.evaluate(() => window.__NOEL__?.snapshot().passage ?? null))?.gift ?? null,
+    )
+    .toBe('ember');
   const passage = await page.evaluate(() => window.__NOEL__?.snapshot().passage ?? null);
   expect(passage?.gift).toBe('ember');
+  expect(passage?.phase).not.toBe('idle');
   expect((await readGrab())?.phase).toBe('idle');
 });
