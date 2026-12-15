@@ -48,6 +48,11 @@ so a slow tab still completes the journey in the authored time.
 use smoothstep windows offset from each other so the veil opens before the
 camera commits.
 
+When a `v5.1.0` hand grab commits, the passage begins at the lid aperture the
+hand left behind (`grabHandoff`), and the authored opening continues from that
+height instead of restarting at zero. A pointer, keyboard or touch selection has
+no handoff and starts at zero as before.
+
 ## 3. The seven worlds
 
 | Gift       | World (vi / en)                      | Accent    | Signature                                          |

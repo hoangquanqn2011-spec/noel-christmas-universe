@@ -123,8 +123,10 @@ photograph rather than a diorama.
   tone mapping; PCF soft shadows on a `ShadowMaterial` catcher; snow detail and
   bark maps; procedural gift-wrap grain; `snapshot().realis` reporting which
   pipeline is live. See [`P5-GATE.md`](P5-GATE.md).
-- **v5.1.0 — hand-grab.** A tracked pinch grabs a lid, a pull opens it, and
-  releasing lets the lid settle. Pointer, keyboard and touch keep a direct path.
+- **v5.1.0 — hand-grab.** _(shipped)_ A tracked pinch near a lid grabs it, an
+  upward pull previews the opening, and release past 38% (or holding past 82%)
+  hands the gift to its passage at the current lid aperture. Pointer, keyboard
+  and touch keep a direct path.
 - **v5.2.0 — Ember Hearth.** The first authored world: a warm interior for gift
   `1` with its own props, light rig, grade and ambient sound-free palette.
 - **v5.3.0 — the remaining six worlds**, one per gift, then the gate.

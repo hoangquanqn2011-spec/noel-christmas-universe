@@ -1,7 +1,13 @@
 import type { Capabilities, QualitySnapshot } from './capabilities';
 import type { CameraSnapshot } from './camera';
 import type { GestureSnapshot } from './gestures';
-import type { AtelierTargetId, GiftId, PassageSnapshot, RealisSnapshot } from './atelier';
+import type {
+  AtelierTargetId,
+  GiftId,
+  GrabSnapshot,
+  PassageSnapshot,
+  RealisSnapshot,
+} from './atelier';
 import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
 import type { PerfSample } from './perf';
 import type { ToastMessage } from './settings';
@@ -46,6 +52,7 @@ export interface DebugSnapshot {
   readonly selected: AtelierTargetId | null;
   readonly hovered: GiftId | null;
   readonly passage: PassageSnapshot;
+  readonly grab: GrabSnapshot;
   readonly realis: RealisSnapshot;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;

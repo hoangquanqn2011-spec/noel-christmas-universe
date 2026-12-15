@@ -50,6 +50,9 @@ access before an explicit user action.
      handCamera.ts
   hand offsets · dolly · pinch · aim
           │
+      grab.ts
+  pinch · pull · lid preview
+          │
      passages.ts + motes.ts
   seven worlds · palette · arrival
           │
@@ -226,6 +229,19 @@ download never blocks the opening.
 Assets are provisioned by `npm run setup:scenery`, pinned in
 `scripts/scenery-manifest.mjs` and checked in the built site by
 `scripts/check-scenery.mjs`. See [`ASSETS.md`](ASSETS.md) and ADR-032.
+
+### 5.1.2 Pinch-grab (v5.1.0)
+
+`grab.ts` is a pure state machine: `idle → held → opening | cancelled → idle`.
+The scene projects the seven lid anchors, uses `handFocusPoint` plus the pinch
+bit, and acquires the nearest lid inside `0.16` normalized units. While held,
+`pull` is the upward travel over `0.2`, monotonic; releasing at `0.38` or staying
+pinched past `0.82` commits. A commit becomes a normal `select(gift)`, so the
+passage, focus pull, message card and accessibility path are reused rather than
+duplicated. The preview aperture (`pull × 0.62`) is stored as `grabHandoff` and
+the passage opens from it, so the lid does not snap between the two owners.
+`AtelierSnapshot.grab` exposes `phase`, `gift` and `pull`. Pointer, keyboard and
+touch never enter this path.
 
 ### 5.2 Depth of field and the focus pull
 
@@ -404,7 +420,8 @@ interface AppEventMap {
   particle determinism and wrap volumes, environment schema validity, palette
   contrast, mixer behavior, camera lifecycle and asset validation, one-euro
   smoothing, hand identity, metric features, gesture hysteresis and decay,
-  hand-camera offsets and reduced-motion guards, input arbitration, tracker
+  hand-camera offsets and reduced-motion guards, grab acquisition/commit/cancel,
+  input arbitration, tracker
   delegate/loop behavior, atelier detail budgets and gift layout invariants.
 - **Browser (Playwright):** intro copy and locale, entry into the clearing,
   WebGL2 status, language persistence across reload, settings changes, gift and
@@ -412,8 +429,8 @@ interface AppEventMap {
   message card focus, mobile layout, quality rebuild, reduced motion, camera
   consent/deny/stop/hide, synthetic gesture injection, pinch and two-hand
   shaping, hand-camera focus/dolly/frame bounds/selection priority/clearing,
-  tracker-failure fallback, and axe checks for the intro, stage, message card,
-  settings dialog and camera consent.
+  pinch-grab preview and passage handoff, tracker-failure fallback, and axe
+  checks for the intro, stage, message card, settings dialog and camera consent.
 - **Atelier benchmark (`npm run benchmark:atelier`):** production build, Chrome
   at 1440 × 900, per-tier rAF percentiles, draw calls, triangles, points and the
   focus-pull settle time. Writes `docs/benchmarks/p4-atelier.json`.

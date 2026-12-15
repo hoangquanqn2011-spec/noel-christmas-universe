@@ -149,7 +149,7 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `5.0.0` (P5 line, 2026-12-14). The P4 gate itself shipped `4.0.0`.
+- Version: `5.1.0` (P5 line, 2026-12-15). The P4 gate itself shipped `4.0.0`.
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
   Since `5.0.0` it is lit by a pinned CC0 HDRI through a PMREM environment,
@@ -167,8 +167,9 @@ A change is not ready when any of these fail, even if the feature "works".
   the pinch aperture is continuous, and focus falls back across fingertips with a
   `220 ms` hold. Since `4.2.3`, the Pages and Release builds prepare the MediaPipe
   runtime and the pinned hand model, so the live camera loads them from the same
-  origin instead of showing the missing-assets toast. See
-  `docs/HAND-CAMERA.md`.
+  origin instead of showing the missing-assets toast. Since `5.1.0`, a pinch near
+  a lid grabs it and an upward pull opens the gift, with the passage inheriting
+  the lid aperture. See `docs/HAND-CAMERA.md`.
 - Passages: since `4.2.0`, opening a gift plays a 2.2 s skippable journey into
   that gift's palette, motes and camera move; the message card waits for
   arrival. See `docs/GIFT-PASSAGES.md`. The per-gift authored worlds replace this
@@ -176,5 +177,6 @@ A change is not ready when any of these fail, even if the feature "works".
 - Audio: none.
 - Environments: Golden, Frozen, Classic and Cyber presets are retained in the
   repository and settings for a revert, but the Atelier does not render them.
-- Next gate: P5 — Realis. `5.0.0` is the rendering foundation; hand-grab and the
-  seven worlds follow. See `docs/P5-GATE.md`.
+- Next gate: P5 — Realis. `5.0.0` is the rendering foundation and `5.1.0` adds
+  hand-grab; the seven authored worlds follow, starting with Ember Hearth. See
+  `docs/P5-GATE.md`.

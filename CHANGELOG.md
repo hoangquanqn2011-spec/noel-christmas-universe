@@ -4,6 +4,56 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0] — 2026-12-15
+
+P5 continues: the lid can now be taken by hand.
+
+### Added
+
+- **Pinch-grab.** With the optional camera on, a pinch within `0.16` normalized
+  screen units of a projected lid grabs that gift. Upward travel pulls the lid
+  open; releasing past `38%` of the pull — or holding past `82%` — hands the
+  gift to its `v4.2.0` passage. `grab.ts` is a pure state machine, so the
+  acquire, commit, cancel and cooldown rules are tested without a browser or a
+  camera.
+- **Lid preview.** While the pinch is held, the lid lifts up to `62%` of its
+  full travel and the beam grows to match. Releasing early settles the lid back
+  over `220 ms` and blocks a re-grab for another `220 ms`; a commit keeps the
+  current lid height and lets the passage continue from it, so the lid never
+  snaps at the handoff.
+- **`snapshot().grab`** reports `phase` (`idle`, `held`, `opening`,
+  `cancelled`), `gift` and `pull`, which is what the browser journey asserts.
+- `tests/unit/grab.test.ts` covers acquisition, monotonic pull, both commit
+  paths, cancellation, cooldowns and preview; a ninth hand-camera journey
+  drives the full synthetic pinch-and-pull through the real pipeline.
+
+### Changed
+
+- `gifts.update()` accepts a lid `preview`, and the passage and the grab share
+  one `opened` value so the two cannot fight over the lid.
+- The integrity contract now requires `src/features/atelier/grab.ts` and
+  `tests/unit/grab.test.ts`, and checks that the scene steps and exposes the
+  grab state.
+
+### Performance
+
+- `npm run benchmark:atelier -- --out=p5-atelier-5.1.json` re-ran the harness on
+  the `v5.1.0` build: `60.1` fps on every tier, p95 `16.9–17.1 ms`, `222` draw
+  calls, the same triangle counts as `v5.0.0`, full `realis` and zero console
+  errors. The grab step is not separable at the display cap, so no cost is
+  claimed. See `docs/benchmarks/p5-atelier-5.1.json`.
+
+### Unchanged
+
+- Pointer, keyboard (`1`–`7`, `0`, `Esc`) and touch still open a gift directly;
+  no drag is required and no new focusable control was added. The camera stays
+  optional and consent-gated.
+
+### Not measured
+
+- Real-webcam grab accuracy and latency. All hand evidence is synthetic; no
+  claim is made that a pinch lands on a lid in a real camera session.
+
 ## [5.0.0] — 2026-12-14
 
 P5 opens with the rendering foundation: the clearing is now lit, shadowed and

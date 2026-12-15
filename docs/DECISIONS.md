@@ -592,6 +592,38 @@ pass; that cost is recorded in `docs/P5-GATE.md` instead of being claimed away.
 Adding a file means updating the manifest, the post-build check and
 `docs/ASSETS.md` in the same pull request.
 
+## ADR-033 — A pinch grabs a lid; the passage inherits its aperture
+
+**Date:** 2026-12-15 · **Status:** accepted · **Phase:** P5 (v5.1.0)
+
+**Decision:** hand input opens gifts through a pure state machine in
+`src/features/atelier/grab.ts`, not through a synthesised click. A pinch inside
+`0.16` normalized screen units of a projected lid acquires that gift; upward
+travel over `0.2` is the pull. Releasing at `0.38` or holding past `0.82`
+commits, which calls the existing `select(gift)`. Below `0.38` the lid settles
+back over `220 ms` with a `220 ms` retry cooldown; a commit applies `600 ms`.
+The preview lifts the lid to `62%` of the pull, and the scene saves it as
+`grabHandoff`, so the passage opens from the height the hand left behind.
+Pointer, keyboard and touch keep the direct `select(gift)` path and never enter
+the state machine.
+
+**Why:** the hand camera already owned an aim (`handFocusPoint`) and a pinch
+bit, and the passage already owned the lid during `opening`. Turning the grab
+into a second lid animation would have created two owners and a visible snap at
+the handoff. Reusing `select()` also reuses the focus pull, the message card,
+`aria-pressed`, Escape, reduced-motion arrival and every axe-covered surface.
+Keeping the thresholds in a module with no Three.js or DOM dependency makes
+them testable in milliseconds instead of through a browser and a camera.
+
+**Consequences:** the gesture has two commit paths, so a lingering pinch cannot
+hold a lid at 90% forever; the `600 ms` cooldown covers the moment after a
+commit. Real-webcam reliability is unknown: the evidence is synthetic
+MediaPipe-shaped frames, and the thresholds may need retuning against real
+hands. Two tracked hands share one averaged aim, so the pinch bit is global
+while the aim is combined; this is acceptable for a single-user scene but is
+the first place to revisit if a two-hand grab feels ambiguous. The grab adds no
+focusable element, storage, network request or camera permission.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                         |

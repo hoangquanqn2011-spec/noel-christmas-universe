@@ -288,3 +288,65 @@ test('freezes the camera offsets under reduced motion but keeps the frame', asyn
 
   await expect(page.locator('[data-hand-frame]').first()).toBeVisible();
 });
+
+test('grabs a lid with a pinch and opens it with an upward pull', async ({ page }) => {
+  const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
+  test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  const target = page.locator('[data-target="ember"]');
+  await expect(target).toBeVisible();
+
+  const readGrab = async () => page.evaluate(() => window.__NOEL__?.snapshot().grab ?? null);
+
+  // The fixture's index tip sits 0.05 left and 0.03 above the palm; offsetting
+  // the injection puts the pinch midpoint on the projected lid anchor. The
+  // landmarks arrive mirrored, so the injection x is flipped around 1.
+  const aimOf = async (): Promise<{ x: number; y: number }> => {
+    const box = await target.boundingBox();
+    const viewport = page.viewportSize();
+    if (!box || !viewport) throw new Error('The ember target has no projected box.');
+    return {
+      x: (box.x + box.width / 2) / viewport.width,
+      y: (box.y + box.height / 2) / viewport.height,
+    };
+  };
+  const handAt = (aim: { x: number; y: number }, y: number, pinch: number) => ({
+    x: 1.05 - aim.x,
+    y: y + 0.03,
+    pinch,
+  });
+
+  const aim = await aimOf();
+  await injectHands(page, [handAt(aim, aim.y, 0.9)], 6);
+  const grabbed = await readGrab();
+  expect(grabbed?.phase).toBe('held');
+  expect(grabbed?.gift).toBe('ember');
+
+  // A short pull that is released early must settle without opening anything.
+  await injectHands(page, [handAt(aim, aim.y - 0.02, 0.9)], 3);
+  await injectHands(page, [handAt(aim, aim.y - 0.02, 0)], 5);
+  expect((await readGrab())?.phase).not.toBe('opening');
+  expect((await page.evaluate(() => window.__NOEL__?.snapshot().passage ?? null))?.gift).toBeNull();
+
+  // Let the lid settle and the retry cooldown expire with the hands lowered.
+  await injectHands(page, [], 4);
+  await expect.poll(async () => (await readGrab())?.phase, { timeout: 4000 }).toBe('idle');
+  await page.waitForTimeout(350);
+
+  // Pull far enough, then release. The passage takes the gift over.
+  const again = await aimOf();
+  await injectHands(page, [handAt(again, again.y, 0.9)], 12);
+  expect((await readGrab())?.gift).toBe('ember');
+  for (const step of [0.04, 0.08, 0.12, 0.16]) {
+    await injectHands(page, [handAt(again, again.y - step, 0.9)], 3);
+  }
+  const pulled = await readGrab();
+  expect(pulled?.pull).toBeGreaterThan(0.6);
+
+  await injectHands(page, [handAt(again, again.y - 0.16, 0)], 8);
+  await expect(page.locator('[data-passage]')).toBeVisible();
+  const passage = await page.evaluate(() => window.__NOEL__?.snapshot().passage ?? null);
+  expect(passage?.gift).toBe('ember');
+  expect((await readGrab())?.phase).toBe('idle');
+});

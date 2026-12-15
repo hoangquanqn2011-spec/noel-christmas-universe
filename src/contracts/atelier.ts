@@ -76,6 +76,22 @@ export const PROCEDURAL_REALIS_SNAPSHOT: RealisSnapshot = {
   toneMapping: 'agx',
 };
 
+/** How a camera pinch is currently interacting with a gift lid. */
+export type GrabPhase = 'idle' | 'held' | 'opening' | 'cancelled';
+
+export interface GrabSnapshot {
+  readonly phase: GrabPhase;
+  readonly gift: GiftId | null;
+  /** [0, 1] upward pull since the pinch closed. */
+  readonly pull: number;
+}
+
+export const IDLE_GRAB_SNAPSHOT: GrabSnapshot = {
+  phase: 'idle',
+  gift: null,
+  pull: 0,
+};
+
 export interface AtelierSnapshot {
   readonly selected: AtelierTargetId | null;
   readonly hovered: GiftId | null;
@@ -97,6 +113,7 @@ export interface AtelierSnapshot {
   readonly aperture: number;
   readonly focusSource: FocusSource;
   readonly passage: PassageSnapshot;
+  readonly grab: GrabSnapshot;
   readonly realis: RealisSnapshot;
 }
 
