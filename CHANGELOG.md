@@ -4,6 +4,64 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.0] — 2026-12-16
+
+P5's first authored world: the ember gift no longer opens onto a tinted
+clearing — it opens onto a fireplace.
+
+### Added
+
+- **Ember Hearth.** Opening gift `ember` raises a fieldstone fireplace behind
+  the tree: two piers of instanced stones, a mantel, a chimney, a snow cap, a
+  hearth slab, a dark firebox, a coal bed and crossed additive flame planes
+  over a warm glow. A point light with deterministic flicker lights the fire,
+  and a garland of fifteen bulbs runs along the mantel. Everything is built
+  procedurally from `src/features/atelier/hearth.ts` — no binary asset.
+- **A world rides the passage.** `WorldSnapshot { id, mix, props, light }` joins
+  `AtelierSnapshot` and `DebugSnapshot`; `__NOEL__.snapshot().world` reports
+  which world is live, how far the passage has blended it in, and how many props
+  it owns. The hearth fades, warms and settles with the existing `2.2 s`
+  journey and is hidden again when the passage ends.
+- **Responsive placement.** `hearthPosition(giftX, giftZ, aspect)` moves the
+  fireplace as the frame narrows, so it stays inside a phone viewport instead of
+  being cropped. `resize()` re-runs the layout.
+- **Tier budgets.** `hearthStones`/`hearthCoals` scale from `18` stones and
+  `10` coals on `LOW` to `48` and `26` on `CINEMATIC`, using the existing detail
+  spec.
+- `tests/unit/hearth.test.ts` covers the stone and coal layouts, the flicker
+  envelope, the reveal, the position function and disposal; a browser journey
+  opens the ember gift, asserts the world is active and that leaving it returns
+  `world` to `null`.
+
+### Changed
+
+- The integrity contract now requires `src/features/atelier/hearth.ts` and
+  `tests/unit/hearth.test.ts`, asserts that the scene builds, steps and exposes
+  the authored world, and validates the v5.2.0 benchmark's `world` record.
+- The atelier benchmark gained a `world` block: it selects `ember`, samples
+  240 frames after a `1.5 s` settle and records tier, fps, p95, draw calls,
+  triangles, mix, prop count and light intensity.
+
+### Performance
+
+- `npm run benchmark:atelier -- --out=p5-atelier-5.2.json` measured `60.1` fps
+  and p95 `16.9 ms` with the Ember Hearth fully blended on `CINEMATIC`, with
+  `256` draw calls (up from `222`) and `2,007,514` triangles. The scene is
+  display-capped, so this records no dropped frames — not a claim that the
+  hearth is free. See `docs/benchmarks/p5-atelier-5.2.json`.
+
+### Unchanged
+
+- Pointer, keyboard and touch still open a gift directly, and the camera stays
+  optional and consent-gated. The seven gift passages themselves are unchanged;
+  the authored world is additive and leaves the other six as they were.
+
+### Not measured
+
+- The other six worlds do not exist yet (`v5.3.0`). The hearth's GPU cost at
+  viewports larger than `1440 × 900`, on mobile or on a low-end GPU is not
+  measured and is not claimed.
+
 ## [5.1.0] — 2026-12-15
 
 P5 continues: the lid can now be taken by hand.

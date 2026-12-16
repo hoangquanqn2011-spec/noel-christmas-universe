@@ -69,6 +69,19 @@ Copy lives in both dictionaries under `atelier.<id>.world` and
 `atelier.<id>.line`; the overlay labels are `atelier.passage.*`. No user-facing
 string is hard-coded in the UI.
 
+### 3.1 Authored worlds (v5.2.0)
+
+A passage can now also bring its own set. `hearth.ts` builds the Ember Hearth —
+fieldstone piers, mantel and chimney, snow cap, hearth slab, a dark firebox, a
+coal bed, crossed additive flame planes, a warm flickering point light and a
+mantel garland — once at scene start. `AtelierScene` places it from
+`hearthPosition(giftX, giftZ, aspect)` and blends it with the passage progress:
+fade, light intensity and flame scale all follow `hearthReveal`, so the
+fireplace arrives with the `2.2 s` journey and is hidden again when the passage
+ends or another gift is chosen. It adds no network request and no binary; the
+`ember` row above still describes the palette, motes and camera move. Other
+gifts keep the plain passage until their world ships (`v5.3.0`).
+
 ## 4. Input and accessibility
 
 - Pressing `1`–`7`, clicking a gift or activating its projected control starts

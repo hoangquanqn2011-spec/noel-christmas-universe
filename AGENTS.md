@@ -149,7 +149,7 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `5.1.0` (P5 line, 2026-12-15). The P4 gate itself shipped `4.0.0`.
+- Version: `5.2.0` (P5 line, 2026-12-16). The P4 gate itself shipped `4.0.0`.
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
   Since `5.0.0` it is lit by a pinned CC0 HDRI through a PMREM environment,
@@ -172,11 +172,13 @@ A change is not ready when any of these fail, even if the feature "works".
   the lid aperture. See `docs/HAND-CAMERA.md`.
 - Passages: since `4.2.0`, opening a gift plays a 2.2 s skippable journey into
   that gift's palette, motes and camera move; the message card waits for
-  arrival. See `docs/GIFT-PASSAGES.md`. The per-gift authored worlds replace this
-  in `5.2.0` and `5.3.0`.
+  arrival. Since `5.2.0`, opening the ember gift also raises the authored Ember
+  Hearth, a procedural fieldstone fireplace that fades in with the passage and is
+  hidden when it ends. The remaining six worlds land in `5.3.0`. See
+  `docs/GIFT-PASSAGES.md` and `docs/ARCHITECTURE.md`.
 - Audio: none.
 - Environments: Golden, Frozen, Classic and Cyber presets are retained in the
   repository and settings for a revert, but the Atelier does not render them.
-- Next gate: P5 — Realis. `5.0.0` is the rendering foundation and `5.1.0` adds
-  hand-grab; the seven authored worlds follow, starting with Ember Hearth. See
-  `docs/P5-GATE.md`.
+- Next gate: P5 — Realis. `5.0.0` is the rendering foundation, `5.1.0` adds
+  hand-grab and `5.2.0` raises the first authored world, Ember Hearth; the other
+  six worlds follow in `5.3.0`. See `docs/P5-GATE.md`.

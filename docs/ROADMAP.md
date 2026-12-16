@@ -127,8 +127,13 @@ photograph rather than a diorama.
   upward pull previews the opening, and release past 38% (or holding past 82%)
   hands the gift to its passage at the current lid aperture. Pointer, keyboard
   and touch keep a direct path.
-- **v5.2.0 — Ember Hearth.** The first authored world: a warm interior for gift
-  `1` with its own props, light rig, grade and ambient sound-free palette.
+- **v5.2.0 — Ember Hearth.** _(shipped)_ The first authored world: opening the
+  ember gift raises a procedural fieldstone fireplace behind the tree — piers,
+  mantel, chimney, snow cap, hearth slab, coal bed, crossed flame planes, a
+  flickering warm light and a mantel garland. It blends in with the `2.2 s`
+  passage, repositions itself on narrow frames, scales its stone and coal
+  budgets per tier, and reports itself through `snapshot().world`. Evidence:
+  [`P5-GATE.md`](P5-GATE.md).
 - **v5.3.0 — the remaining six worlds**, one per gift, then the gate.
 - Adaptive resolution and quality governor, still capped at `ULTRA` for AUTO.
 - Full keyboard map, screen-reader pass, contrast audit and focus review.

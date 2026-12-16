@@ -32,7 +32,7 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v5.1.0` (P5) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v5.2.0` (P5) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
 > bảy món quà và một ngôi sao. Mở một món quà để đi qua hành trình 2,2 giây vào
 > thế giới riêng của nó; bật camera (tùy chọn) để bàn tay dẫn camera, vẽ chòm sao
@@ -240,7 +240,10 @@ trên màn hình nhỏ; `v4.2.3` đưa mô hình MediaPipe vào bản dựng Pag
 để camera hoạt động trên bản live. `v5.0.0` mở P5 bằng nền tảng render mới: HDRI
 CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, texture tuyết và vỏ cây — tất cả
 tải sẵn lúc build và phục vụ same-origin. `v5.1.0` thêm thao tác chụm tay kéo nắp
-quà: nắp mở theo tay, và hành trình món quà tiếp quản đúng độ mở đó.
+quà: nắp mở theo tay, và hành trình món quà tiếp quản đúng độ mở đó. `v5.2.0` mở
+thế giới đầu tiên: món quà ember dựng lên một lò sưởi đá thủ tục — bệ, kệ, ống
+khói, than hồng, ngọn lửa và ánh sáng nhấp nháy — hiện ra cùng hành trình và tự
+ẩn đi khi rời khỏi món quà.
 Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
 [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)
 và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
@@ -278,7 +281,7 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P5 is in progress:** `v5.1.0` at
+- **P5 is in progress:** `v5.2.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 - **Pinch-grab:** with the optional camera on, pinching near a lid and pulling
   upward opens that gift. The lid follows the hand up to 62% of its travel, a
@@ -295,7 +298,10 @@ bilingual message.
 - **Gift passages:** opening any of the seven gifts carries the clearing into
   that gift's own world — palette, lights, film grade, motes and a camera move —
   then reveals its message. The journey is 2.2 s, skippable by button or Escape,
-  and reduced motion jumps straight to arrival while keeping the palette.
+  and reduced motion jumps straight to arrival while keeping the palette. Since
+  `v5.2.0`, the ember gift also raises its authored Ember Hearth: a procedural
+  fieldstone fireplace with a coal bed, flames, a flickering light and a mantel
+  garland that fades in with the passage and disappears when you leave.
 - **Hand camera:** with the optional camera on, one hand frames the orbit and
   height, two hands dolly by spread, and a continuously read pinch opens the
   bokeh aperture. A fine constellation traces the fingers, and the index fingertip
@@ -330,7 +336,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v5.1.0`) kèm GitHub Release.
+- Release là annotated tag (`v0.1.0` … `v5.2.0`) kèm GitHub Release.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
   commit. Không xóa tag đã release; ghi lại sự cố.
