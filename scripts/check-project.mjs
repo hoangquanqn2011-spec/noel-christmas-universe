@@ -91,6 +91,7 @@ const REQUIRED_FILES = [
   'src/config/vision.ts',
   'src/contracts/particles.ts',
   'src/features/atelier/handCamera.ts',
+  'src/features/atelier/grab.ts',
   'src/features/atelier/motes.ts',
   'src/features/atelier/passages.ts',
   'src/features/atelier/scenery.ts',
@@ -119,6 +120,7 @@ const REQUIRED_FILES = [
   'tests/browser/hand-camera.spec.ts',
   'tests/fixtures/hands.ts',
   'tests/unit/environments.test.ts',
+  'tests/unit/grab.test.ts',
   'tests/unit/hand-camera.test.ts',
   'tests/unit/particles.test.ts',
   'tests/unit/passages.test.ts',
@@ -344,6 +346,10 @@ await check('environment and atelier scene contract', async () => {
   assert(
     sceneSource.includes('onAnchors'),
     'The Atelier scene must project accessible target anchors.',
+  );
+  assert(
+    sceneSource.includes('stepGrab') && sceneSource.includes('grab:'),
+    'The Atelier scene must step and expose the pinch-grab state machine.',
   );
 
   const giftsSource = await read('src/features/atelier/gifts.ts');
@@ -787,6 +793,7 @@ await check('realis contract', async () => {
 
   const gate = await read('docs/P5-GATE.md');
   assert(gate.includes('v5.0.0'), 'docs/P5-GATE.md must record the v5.0.0 milestone.');
+  assert(gate.includes('v5.1.0'), 'docs/P5-GATE.md must record the v5.1.0 milestone.');
   assert(gate.includes('CC0'), 'docs/P5-GATE.md must record the CC0 asset policy.');
 
   const assetDoc = await read('docs/ASSETS.md');

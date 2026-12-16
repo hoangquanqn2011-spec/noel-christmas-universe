@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v4.2.3" src="https://img.shields.io/badge/live-v5.0.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v5.1.0" src="https://img.shields.io/badge/live-v5.1.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P4-GATE.md"><img alt="P4 shipped" src="https://img.shields.io/badge/P4-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
@@ -32,12 +32,12 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v4.2.3` (P4) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v5.1.0` (P5) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
 > bảy món quà và một ngôi sao. Mở một món quà để đi qua hành trình 2,2 giây vào
 > thế giới riêng của nó; bật camera (tùy chọn) để bàn tay dẫn camera, vẽ chòm sao
-> bàn tay và lấy nét bằng đầu ngón trỏ.
-> Mọi con số hiệu năng nằm trong [`docs/P4-GATE.md`](docs/P4-GATE.md) và không
+> bàn tay, lấy nét bằng đầu ngón trỏ và chụm tay kéo nắp quà lên.
+> Mọi con số hiệu năng nằm trong [`docs/P5-GATE.md`](docs/P5-GATE.md) và không
 > phải lời hứa cho thiết bị của bạn.
 
 ---
@@ -58,17 +58,17 @@ request bên thứ ba lúc chạy.
 
 ## Điều làm nên NOËL
 
-| Tính năng                     | Điều bạn cảm nhận                                                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.          |
-| **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                  |
-| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                     |
-| **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Tay rơi khỏi khung hình được giữ mềm 180 ms. |
-| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                   |
-| **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                                              |
-| **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.                      |
-| **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                         |
-| **Đo lường công khai**        | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                       |
+| Tính năng                     | Điều bạn cảm nhận                                                                                                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.                                                 |
+| **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                                                         |
+| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                                                            |
+| **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Chụm tay gần nắp quà và kéo lên để mở. Tay rơi khỏi khung hình được giữ mềm 180 ms. |
+| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                                                          |
+| **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                                                                                     |
+| **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.                                                             |
+| **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                                                                |
+| **Đo lường công khai**        | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                                                              |
 
 ## Khoảng rừng
 
@@ -239,7 +239,8 @@ hành trình món quà; `v4.2.1` thêm chòm sao bàn tay và lấy nét bằng 
 trên màn hình nhỏ; `v4.2.3` đưa mô hình MediaPipe vào bản dựng Pages và Release,
 để camera hoạt động trên bản live. `v5.0.0` mở P5 bằng nền tảng render mới: HDRI
 CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, texture tuyết và vỏ cây — tất cả
-tải sẵn lúc build và phục vụ same-origin.
+tải sẵn lúc build và phục vụ same-origin. `v5.1.0` thêm thao tác chụm tay kéo nắp
+quà: nắp mở theo tay, và hành trình món quà tiếp quản đúng độ mở đó.
 Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
 [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)
 và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
@@ -277,8 +278,14 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P5 is in progress:** `v5.0.0` at
+- **P5 is in progress:** `v5.1.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+- **Pinch-grab:** with the optional camera on, pinching near a lid and pulling
+  upward opens that gift. The lid follows the hand up to 62% of its travel, a
+  short pull settles back, and a real pull hands the current aperture to the
+  gift passage so the lid never snaps. Pointer, keyboard and touch still open a
+  gift directly. The grab thresholds are covered by unit tests and a synthetic
+  browser journey; real-webcam reliability is not claimed.
 - **Filmic foundation:** the clearing is lit by a pinned CC0 HDRI through a PMREM
   environment, tone-mapped with AgX, and grounded by PCF soft shadows. Snow and
   bark read CC0 albedo/normal/roughness maps, gift wrap carries procedural paper
@@ -323,7 +330,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v5.0.0`) kèm GitHub Release.
+- Release là annotated tag (`v0.1.0` … `v5.1.0`) kèm GitHub Release.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
   commit. Không xóa tag đã release; ghi lại sự cố.

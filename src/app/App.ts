@@ -23,6 +23,7 @@ import {
   ATELIER_TARGET_IDS,
   IDLE_CAMERA_SNAPSHOT,
   IDLE_GESTURE_SNAPSHOT,
+  IDLE_GRAB_SNAPSHOT,
   IDLE_PASSAGE_SNAPSHOT,
   NEUTRAL_GESTURE_CONTROL,
   PROCEDURAL_REALIS_SNAPSHOT,
@@ -359,6 +360,7 @@ export class App {
 
   getSnapshot(): DebugSnapshot {
     const settings = this.store.get();
+    const atelier = this.runtime?.getSnapshot();
 
     return {
       ready: this.ready,
@@ -372,7 +374,8 @@ export class App {
       selected: this.selected,
       hovered: this.hovered,
       passage: this.passage,
-      realis: this.runtime?.getSnapshot().realis ?? PROCEDURAL_REALIS_SNAPSHOT,
+      grab: atelier?.grab ?? IDLE_GRAB_SNAPSHOT,
+      realis: atelier?.realis ?? PROCEDURAL_REALIS_SNAPSHOT,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
     };

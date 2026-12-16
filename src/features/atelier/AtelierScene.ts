@@ -26,9 +26,18 @@ import {
   type AtelierAtmosphereHandles,
 } from './atmosphere';
 import { GIFT_BY_ID, buildGiftField, type GiftFieldHandles } from './gifts';
+import {
+  createGrabState,
+  grabPreview,
+  GRAB,
+  resetGrab,
+  updateGrab as stepGrab,
+  type GrabState,
+} from './grab';
 import { createGradePass } from './grade';
 import {
   handFocusAims,
+  handFocusPoint,
   mapHandCamera,
   NEUTRAL_HAND_CAMERA,
   type HandCameraState,
@@ -231,6 +240,8 @@ export class AtelierScene {
   private handDolly = 0;
   private handPinch = 0;
   private handFocusHold = 0;
+  private grabState: GrabState = createGrabState();
+  private grabHandoff: { readonly gift: GiftId; readonly amount: number } | null = null;
   private focusSource: FocusSource = 'tree';
   private width = 1;
   private height = 1;
@@ -448,6 +459,8 @@ export class AtelierScene {
 
     const previous = this.selected;
     this.selected = next;
+    this.grabState = resetGrab(performance.now(), 0);
+    this.grabHandoff = null;
 
     if (next !== null && next !== 'star') {
       if (next !== previous || this.passagePhase === 'idle') this.startPassage(next);
@@ -545,6 +558,11 @@ export class AtelierScene {
         phase: this.passagePhase,
         progress: this.passageProgress,
       },
+      grab: {
+        phase: this.grabState.phase,
+        gift: this.grabState.gift,
+        pull: this.grabState.pull,
+      },
       realis: { ...this.realis },
     };
   }
@@ -563,10 +581,18 @@ export class AtelierScene {
     this.elapsed = elapsed;
     this.intro = damp(this.intro, this.introTarget, 1.7, delta);
     this.updatePassage(performance.now(), delta);
+    this.updateGrab(delta);
 
     this.updateCamera(delta, false);
     this.tree.update(delta, this.elapsed, this.computeEnergy());
-    this.gifts.update(delta, this.elapsed, this.hovered, this.selectedGiftId(), this.passageOpen);
+    this.gifts.update(
+      delta,
+      this.elapsed,
+      this.hovered,
+      this.selectedGiftId(),
+      this.passageOpen,
+      this.grabHandoff ?? grabPreview(this.grabState),
+    );
     this.atmosphere.update(this.elapsed);
     this.snowfall.update(this.elapsed);
     this.passageMotes.update(this.elapsed);
@@ -1002,6 +1028,60 @@ export class AtelierScene {
     }
 
     return false;
+  }
+
+  /**
+   * A pinch on a lid becomes an upward pull. Committing it selects the gift, so
+   * the passage takes the lid over from wherever the hand left it instead of
+   * snapping shut and reopening.
+   */
+  private updateGrab(delta: number): void {
+    const now = performance.now();
+    const aim = handFocusPoint(this.hands);
+    const pinching = this.hands.some((hand) => hand.isPinching);
+    const target = aim !== null && this.selected === null ? this.nearestLid(aim) : null;
+
+    this.grabState = stepGrab(this.grabState, {
+      aim,
+      pinching,
+      target,
+      nowMs: now,
+      deltaMs: delta * 1000,
+    });
+
+    if (
+      this.grabHandoff !== null &&
+      (this.passageGift !== this.grabHandoff.gift || this.passageOpen >= this.grabHandoff.amount)
+    ) {
+      this.grabHandoff = null;
+    }
+
+    if (this.grabState.phase === 'opening' && this.grabState.gift !== null) {
+      const preview = grabPreview(this.grabState);
+      const gift = this.grabState.gift;
+      this.select(gift);
+      this.grabState = resetGrab(now, GRAB.commitCooldownMs);
+      this.grabHandoff = preview;
+    }
+  }
+
+  /** The gift whose projected lid anchor is closest to the aim, within reach. */
+  private nearestLid(aim: { readonly x: number; readonly y: number }): GiftId | null {
+    let best: GiftId | null = null;
+    let bestDistance: number = GRAB.acquireRadius;
+
+    for (const anchor of this.anchors) {
+      if (anchor.id === 'star' || !anchor.visible) continue;
+      const dx = anchor.x / this.width - aim.x;
+      const dy = anchor.y / this.height - aim.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = anchor.id;
+      }
+    }
+
+    return best;
   }
 
   private updateFocus(delta: number): void {

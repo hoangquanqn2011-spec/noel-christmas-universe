@@ -173,6 +173,7 @@ export interface GiftFieldHandles {
     hovered: GiftId | null,
     selected: GiftId | null,
     opening?: number,
+    preview?: { readonly gift: GiftId; readonly amount: number } | null,
   ): void;
   setViewport(spread: number): void;
   getGift(id: GiftId): GiftHandle | undefined;
@@ -484,11 +485,14 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     hovered: GiftId | null,
     selected: GiftId | null,
     opening = 0,
+    preview: { readonly gift: GiftId; readonly amount: number } | null = null,
   ): void => {
     for (const gift of gifts) {
       const isHovered = hovered === gift.spec.id;
       const isSelected = selected === gift.spec.id;
-      const targetOpen = isSelected ? clamp(opening, 0, 1) : 0;
+      const grabbed =
+        preview !== null && preview.gift === gift.spec.id ? clamp(preview.amount, 0, 1) : 0;
+      const targetOpen = isSelected ? Math.max(clamp(opening, 0, 1), grabbed) : grabbed;
       gift.opened = damp(gift.opened, targetOpen, 7, delta);
 
       const open = gift.opened;

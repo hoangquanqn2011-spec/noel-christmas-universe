@@ -12,7 +12,7 @@ evidence; the gate closes only after `v5.3.0`.
 | Version  | Scope                                                | State    |
 | -------- | ---------------------------------------------------- | -------- |
 | `v5.0.0` | Rendering foundation: CC0 scenery, IBL, AgX, shadows | Shipping |
-| `v5.1.0` | Hand-grab the lid and pull it open                   | Planned  |
+| `v5.1.0` | Hand-grab the lid and pull it open                   | Shipping |
 | `v5.2.0` | Ember Hearth — the first authored world              | Planned  |
 | `v5.3.0` | The remaining six worlds, then the P5 gate           | Planned  |
 
@@ -72,19 +72,60 @@ grows past it. Sources and licences are listed in [`ASSETS.md`](ASSETS.md).
 Nothing is committed: the deployment and release workflows run
 `npm run setup:scenery -- --strict` and then `node scripts/check-scenery.mjs dist`.
 
+## v5.1.0 — hand-grab
+
+### What ships
+
+- **Pinch to take the lid.** `handFocusPoint` — the same averaged index-tip aim
+  that racks focus — is projected against the seven lid anchors. A pinch inside
+  `0.16` normalized screen units acquires the nearest gift. The pull is the
+  upward travel since acquisition divided by `0.2`; it is monotonic while held,
+  so a hand dipping mid-pull cannot slam the lid shut, and the gift stays
+  grabbed even if the aim crosses another lid.
+- **Two commit paths.** Releasing at `38%` of the pull opens the gift, and so
+  does staying pinched past `82%`; both hand the gift to the existing passage.
+  Releasing below `38%` cancels: the lid settles back over `220 ms`, and a
+  re-grab is blocked for `220 ms`. A commit blocks reacquisition for `600 ms`.
+- **Lid preview and handoff.** While held, the lid lifts up to `62%` of its
+  full travel and the beam grows with it. On commit the passage inherits that
+  aperture and continues from it, so the lid does not snap between the hand and
+  the animation. `gifts.update()` keeps one `opened` value for the passage and
+  the preview, taking the larger of the two.
+- **Observable.** `snapshot().grab` reports `phase`, `gift` and `pull`. The
+  state machine lives in `src/features/atelier/grab.ts` and has no Three.js or
+  DOM dependency.
+- **No new required input.** A pointer click, `1`–`7`, `0` or a tap still opens
+  a gift directly. The grab listens only to the optional camera; it adds no
+  focusable element, no keyboard path and no live region.
+
+### What this version does not do
+
+- No authored world yet. A grab opens the `v4.2.0` passage; Ember Hearth is
+  `v5.2.0`.
+- No real-webcam evidence. The journeys inject synthetic MediaPipe-shaped
+  frames; accuracy, latency and how a real pinch feels are still unmeasured.
+- No haptics, no audio and no pointer-drag analogue.
+
 ## Evidence
 
 ### Unit and browser suites
 
 | Suite                  | Result                                                          |
 | ---------------------- | --------------------------------------------------------------- |
-| `npm run test`         | `211` unit tests pass across `22` files                         |
-| `npm run test:browser` | `34` Playwright journeys, axe at WCAG 2A/AA                     |
+| `npm run test`         | `221` unit tests pass across `23` files                         |
+| `npm run test:browser` | `36` Playwright journeys, axe at WCAG 2A/AA                     |
 | `npm run check`        | integrity contract, including the new realis and scenery checks |
 
 The `tests/unit/scenery.test.ts` suite covers the URL builder, the HTML-fallback
 classifier and the `HEAD` probe, including a rejected request — the paths that
 decide whether a stale deploy quietly degrades the look.
+
+`tests/unit/grab.test.ts` covers acquisition inside and outside the radius, the
+monotonic pull, both commit paths, release-cancel, both cooldowns, the preview
+envelope and the lid handoff. The ninth journey in
+`tests/browser/hand-camera.spec.ts` injects a synthetic pinch, grabs the ember
+lid, checks that a short pull settles without a passage, then pulls past the
+release threshold and asserts that the passage opens on the same gift.
 
 ### Frame pacing per tier
 
@@ -114,6 +155,17 @@ opt-in with its visible warning. The benchmark recorded
 `realis: { hdri: true, snowMaps: true, barkMaps: true, shadows: true,
 toneMapping: 'agx' }` and zero console errors, so the numbers describe the full
 pipeline, not the fallback.
+
+### v5.1.0 frame pacing
+
+`npm run benchmark:atelier -- --out=p5-atelier-5.1.json` re-ran the same harness
+on the `v5.1.0` build: `60.1` fps on every tier, p95 `16.9 ms` on every tier,
+`222` draw calls and the same triangle counts as `v5.0.0`. `realis` stayed fully
+active (`hdri`, `snowMaps`, `barkMaps`, `shadows`, `toneMapping: 'agx'`) and the
+run logged no console errors. The grab adds one pure state-machine step per
+frame; the display cap cannot resolve that cost, so no claim is made that it is
+free. The focus pull measured `14.749 → 11.298` in `2666 ms` on the same run.
+Evidence: `docs/benchmarks/p5-atelier-5.1.json`.
 
 ### Before and after, honestly
 
@@ -153,8 +205,8 @@ a claim about perceived responsiveness.
 ```bash
 npm ci
 npm run setup:scenery -- --strict   # optional for unit work, required for the look
-npm run verify                      # typecheck, lint, format, 211 unit tests, integrity, build
-npm run test:browser                # 34 Playwright journeys + axe checks
+npm run verify                      # typecheck, lint, format, 221 unit tests, integrity, build
+npm run test:browser                # 36 Playwright journeys + axe checks
 npm run benchmark:atelier -- --out=p5-atelier.json
 
 # deployment and release builds add:
@@ -191,6 +243,7 @@ no CDN, no camera, no audio capture, no telemetry and no storage beyond
 - Mobile and low-end GPU behaviour. The `low` tier skips the scenery entirely by
   design, but that path has no frame-time evidence.
 - The GPU cost of IBL and the shadow pass, for the reason above.
+- Real-webcam grab accuracy and latency; the grab evidence is synthetic only.
 - Thermal behaviour over a long session.
 - Any visual comparison against another engine or site; the "filmic" judgement
   here is a subjective art call, not a metric.
@@ -210,4 +263,6 @@ no CDN, no camera, no audio capture, no telemetry and no storage beyond
 
 Revert the release merge commit. The scenery is additive and gitignored, so a
 revert restores the `v4.2.3` procedural look with no storage or data migration.
+Reverting `v5.1.0` alone drops the grab and leaves pointer, keyboard, touch and
+the hand camera intact; the grab stores nothing and adds no migration.
 Re-running **Deploy GitHub Pages** on `v4.2.3` is the fastest live rollback.
