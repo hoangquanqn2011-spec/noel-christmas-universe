@@ -194,6 +194,41 @@ test('carries every gift through its own passage to its message', async ({ page 
   }
 });
 
+test('dresses the clearing as the Ember Hearth, then settles it back', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await holdPassage(page);
+  await page.keyboard.press('1');
+  await skipPassage(page);
+  await expect(
+    messageCard(page).getByRole('heading', { name: 'Điều ấm áp nhất không nằm trong hộp quà.' }),
+  ).toBeVisible();
+
+  await expect
+    .poll(async () => (await readSnapshot(page)).world.mix, { timeout: 10_000 })
+    .toBeGreaterThan(0.9);
+
+  const hearth = (await readSnapshot(page)).world;
+  expect(hearth.id).toBe('ember');
+  expect(hearth.props).toBeGreaterThan(0);
+  expect(hearth.light).toBeGreaterThan(0);
+
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(async () => (await readSnapshot(page)).world.mix, { timeout: 10_000 })
+    .toBeLessThan(0.05);
+  expect((await readSnapshot(page)).world).toMatchObject({ id: null, props: 0, light: 0 });
+
+  await page.keyboard.press('2');
+  await skipPassage(page);
+  await expect(
+    messageCard(page).getByRole('heading', { name: 'Một mùa sinh ra từ đất.' }),
+  ).toBeVisible();
+  expect((await readSnapshot(page)).world).toMatchObject({ id: null, mix: 0, props: 0, light: 0 });
+});
+
 test('skips the journey with Escape before revealing the message', async ({ page }) => {
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');

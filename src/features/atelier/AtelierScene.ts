@@ -16,8 +16,14 @@ import type {
   PassageSnapshot,
   QualityTier,
   RealisSnapshot,
+  WorldSnapshot,
 } from '@/contracts';
-import { ATELIER_TARGET_IDS, GIFT_IDS, IDLE_PASSAGE_SNAPSHOT } from '@/contracts';
+import {
+  ATELIER_TARGET_IDS,
+  GIFT_IDS,
+  IDLE_PASSAGE_SNAPSHOT,
+  IDLE_WORLD_SNAPSHOT,
+} from '@/contracts';
 import { getQualityTier } from '@/config/quality';
 import { clamp, damp } from '@/shared/math';
 import {
@@ -35,6 +41,7 @@ import {
   type GrabState,
 } from './grab';
 import { createGradePass } from './grade';
+import { buildHearth, hearthPosition, type HearthHandles } from './hearth';
 import {
   handFocusAims,
   handFocusPoint,
@@ -187,6 +194,10 @@ export class AtelierScene {
   private passageWorld = 0;
   private passageCamera = 0;
   private lastPassage: PassageSnapshot = IDLE_PASSAGE_SNAPSHOT;
+  private readonly hearth: HearthHandles;
+  private worldId: GiftId | null = null;
+  private worldMix = 0;
+  private lastWorld: WorldSnapshot = IDLE_WORLD_SNAPSHOT;
   private environment: {
     texture: THREE.Texture;
     dispose: () => void;
@@ -346,6 +357,9 @@ export class AtelierScene {
     this.passageMotes = buildPassageMotes();
     this.scene.add(this.passageMotes.object3d);
 
+    this.hearth = buildHearth(this.detail);
+    this.scene.add(this.hearth.group);
+
     this.starHit = new THREE.Mesh(
       new THREE.SphereGeometry(0.44, 12, 8),
       new THREE.MeshBasicMaterial({ visible: false }),
@@ -428,6 +442,11 @@ export class AtelierScene {
       MAX_DISTANCE,
     );
 
+    const ember = GIFT_BY_ID.ember;
+    this.hearth.group.position.fromArray(
+      hearthPosition(ember.position[0], ember.position[2], aspect),
+    );
+
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
     this.composer.setPixelRatio(this.pixelRatio);
@@ -451,6 +470,7 @@ export class AtelierScene {
     this.snowfall.setReducedMotion(reduced);
     this.atmosphere.setReducedMotion(reduced);
     this.passageMotes.setReducedMotion(reduced);
+    this.hearth.setReducedMotion(reduced);
   }
 
   select(target: AtelierTargetId | null, announce = true, instant = false): void {
@@ -563,6 +583,7 @@ export class AtelierScene {
         gift: this.grabState.gift,
         pull: this.grabState.pull,
       },
+      world: { ...this.lastWorld },
       realis: { ...this.realis },
     };
   }
@@ -581,6 +602,7 @@ export class AtelierScene {
     this.elapsed = elapsed;
     this.intro = damp(this.intro, this.introTarget, 1.7, delta);
     this.updatePassage(performance.now(), delta);
+    this.updateWorld();
     this.updateGrab(delta);
 
     this.updateCamera(delta, false);
@@ -630,6 +652,8 @@ export class AtelierScene {
     this.snowfall.dispose();
     this.scene.remove(this.passageMotes.object3d);
     this.passageMotes.dispose();
+    this.scene.remove(this.hearth.group);
+    this.hearth.dispose();
     this.tree.star.remove(this.starHit);
     this.starHit.geometry.dispose();
     this.starHit.material.dispose();
@@ -796,6 +820,28 @@ export class AtelierScene {
 
     this.emitPassage();
     this.applyPassageLook(delta);
+  }
+
+  /**
+   * The Ember Hearth rides the passage mix, so the fireplace rises with the
+   * gift's world and settles back into the snow when another gift is chosen.
+   */
+  private updateWorld(): void {
+    if (this.passageGift === 'ember') this.worldId = 'ember';
+
+    const mix = this.worldId === 'ember' ? this.passageWorld : 0;
+    this.worldMix = mix;
+    this.hearth.update(this.elapsed, mix);
+
+    if (this.passageGift !== 'ember' && mix < 0.01) this.worldId = null;
+
+    const present = this.worldId !== null;
+    this.lastWorld = {
+      id: this.worldId,
+      mix: present ? this.worldMix : 0,
+      props: present ? this.hearth.props : 0,
+      light: present ? this.hearth.lightIntensity : 0,
+    };
   }
 
   private emitPassage(force = false): void {

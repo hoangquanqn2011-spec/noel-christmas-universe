@@ -92,6 +92,7 @@ const REQUIRED_FILES = [
   'src/contracts/particles.ts',
   'src/features/atelier/handCamera.ts',
   'src/features/atelier/grab.ts',
+  'src/features/atelier/hearth.ts',
   'src/features/atelier/motes.ts',
   'src/features/atelier/passages.ts',
   'src/features/atelier/scenery.ts',
@@ -122,6 +123,7 @@ const REQUIRED_FILES = [
   'tests/unit/environments.test.ts',
   'tests/unit/grab.test.ts',
   'tests/unit/hand-camera.test.ts',
+  'tests/unit/hearth.test.ts',
   'tests/unit/particles.test.ts',
   'tests/unit/passages.test.ts',
   'tests/unit/scenery.test.ts',
@@ -351,6 +353,12 @@ await check('environment and atelier scene contract', async () => {
     sceneSource.includes('stepGrab') && sceneSource.includes('grab:'),
     'The Atelier scene must step and expose the pinch-grab state machine.',
   );
+  assert(
+    sceneSource.includes('buildHearth') &&
+      sceneSource.includes('updateWorld') &&
+      sceneSource.includes('world:'),
+    'The Atelier scene must build, step and expose the authored world.',
+  );
 
   const giftsSource = await read('src/features/atelier/gifts.ts');
   assert(
@@ -535,6 +543,21 @@ await check('atelier benchmark evidence', async () => {
   assert(
     Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
     `The atelier benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+
+  const latest = JSON.parse(await read('docs/benchmarks/p5-atelier-5.2.json'));
+  assert(latest.schema === 1, 'Unexpected v5.2.0 benchmark schema version.');
+  assert(
+    latest.world?.props > 0 && latest.world?.mix >= 0.9,
+    'The v5.2.0 benchmark must measure the Ember Hearth while it is present.',
+  );
+  assert(
+    latest.world?.drawCalls > 0 && latest.world?.p95Ms > 0,
+    'The v5.2.0 benchmark must record the hearth frame time and draw calls.',
+  );
+  assert(
+    Array.isArray(latest.consoleErrors) && latest.consoleErrors.length === 0,
+    `The v5.2.0 benchmark recorded console errors: ${(latest.consoleErrors ?? []).join('; ')}`,
   );
 });
 
@@ -794,6 +817,7 @@ await check('realis contract', async () => {
   const gate = await read('docs/P5-GATE.md');
   assert(gate.includes('v5.0.0'), 'docs/P5-GATE.md must record the v5.0.0 milestone.');
   assert(gate.includes('v5.1.0'), 'docs/P5-GATE.md must record the v5.1.0 milestone.');
+  assert(gate.includes('v5.2.0'), 'docs/P5-GATE.md must record the v5.2.0 milestone.');
   assert(gate.includes('CC0'), 'docs/P5-GATE.md must record the CC0 asset policy.');
 
   const assetDoc = await read('docs/ASSETS.md');

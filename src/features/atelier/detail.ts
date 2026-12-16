@@ -30,6 +30,9 @@ export interface AtelierDetail {
   readonly shadowMapSize: number;
   readonly snowDetail: boolean;
   readonly barkDetail: boolean;
+  /** Authored world props for the Ember Hearth passage. */
+  readonly hearthStones: number;
+  readonly hearthCoals: number;
 }
 
 const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
@@ -55,6 +58,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     shadowMapSize: 0,
     snowDetail: false,
     barkDetail: false,
+    hearthStones: 18,
+    hearthCoals: 10,
   },
   balanced: {
     tier: 'balanced',
@@ -78,6 +83,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     shadowMapSize: 1024,
     snowDetail: true,
     barkDetail: true,
+    hearthStones: 26,
+    hearthCoals: 14,
   },
   high: {
     tier: 'high',
@@ -101,6 +108,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     shadowMapSize: 1024,
     snowDetail: true,
     barkDetail: true,
+    hearthStones: 32,
+    hearthCoals: 18,
   },
   ultra: {
     tier: 'ultra',
@@ -124,6 +133,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     shadowMapSize: 2048,
     snowDetail: true,
     barkDetail: true,
+    hearthStones: 40,
+    hearthCoals: 22,
   },
   cinematic: {
     tier: 'cinematic',
@@ -147,6 +158,8 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     shadowMapSize: 2048,
     snowDetail: true,
     barkDetail: true,
+    hearthStones: 48,
+    hearthCoals: 26,
   },
 };
 

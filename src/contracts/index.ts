@@ -20,12 +20,14 @@ export type {
   PassagePhase,
   PassageSnapshot,
   RealisSnapshot,
+  WorldSnapshot,
 } from './atelier';
 export {
   ATELIER_TARGET_IDS,
   GIFT_IDS,
   IDLE_GRAB_SNAPSHOT,
   IDLE_PASSAGE_SNAPSHOT,
+  IDLE_WORLD_SNAPSHOT,
   PASSAGE_PHASES,
   PROCEDURAL_REALIS_SNAPSHOT,
   isAtelierTarget,
