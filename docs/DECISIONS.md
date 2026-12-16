@@ -624,6 +624,40 @@ while the aim is combined; this is acceptable for a single-user scene but is
 the first place to revisit if a two-hand grab feels ambiguous. The grab adds no
 focusable element, storage, network request or camera permission.
 
+## ADR-034 — Authored worlds are procedural sets blended by the passage
+
+**Date:** 2026-12-16 · **Status:** accepted · **Phase:** P5 (v5.2.0)
+
+**Decision:** each gift's art world is a procedural set built once at scene
+start, not a scene swap and not a binary asset. The Ember Hearth lives in
+`src/features/atelier/hearth.ts`: instanced fieldstones, a dark firebox, an
+instanced coal bed, three crossed additive flame planes, a glow plane, a
+flickering point light and a mantel garland. `AtelierScene` positions it with
+`hearthPosition(giftX, giftZ, aspect)`, re-runs that on `resize()`, and blends
+it with the existing passage progress through `hearthReveal(mix)`, which
+drives opacity, light intensity and flame scale. The
+world reports `{ id, mix, props, light }` through `snapshot().world` and owns
+its own disposal.
+
+**Why:** the `v4.2.0` passage already had the one thing a world needs — a
+timeline that carries the camera, palette and grade toward a gift. Introducing a
+second timeline, a loading step or a scene replacement would have created a
+visible cut and a second owner of the frame. Building the set procedurally keeps
+the asset budget and the privacy surface untouched (no download, no licence, no
+CDN), and keeping the geometry shared and instanced keeps it inside a modest
+draw-call budget. Pure layout functions (`hearthStoneLayout`, `hearthCoalLayout`,
+`hearthFlicker`, `hearthReveal`, `hearthPosition`) make the set testable in
+milliseconds without a browser.
+
+**Consequences:** the world is additive scenery; input, focus, the message card,
+`aria-pressed`, Escape and reduced motion are unchanged. The scene builds the
+hearth even when the ember gift is never opened, so a hidden set costs memory but
+no draw calls. `world.props` is a stable count, not a draw-call guarantee.
+Six gifts still have no authored world until `v5.3.0`; the ember world is the
+pattern they will follow. Frame evidence at `1440 × 900` records `+34` draw
+calls and `+61,216` triangles on `CINEMATIC` with no dropped frames; the cost on
+mobile and larger viewports is not measured.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                         |

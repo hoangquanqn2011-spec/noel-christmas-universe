@@ -243,6 +243,34 @@ the passage opens from it, so the lid does not snap between the two owners.
 `AtelierSnapshot.grab` exposes `phase`, `gift` and `pull`. Pointer, keyboard and
 touch never enter this path.
 
+### 5.1.3 Authored worlds — Ember Hearth (v5.2.0)
+
+`hearth.ts` builds the first authored set: instanced fieldstones for the piers,
+mantel and chimney, a hearth slab, a merged snow cap, a dark firebox, instanced
+coals, three crossed additive flame planes, a glow plane, a flickering point
+light and fifteen instanced mantel bulbs. The geometry is shared and built once
+at scene start; the world is not rebuilt when a gift is selected.
+
+- **Blend, do not cut.** `hearthReveal(mix)` maps the blend to fade, light
+  intensity and flame scale. `AtelierScene.updateWorld` runs it every frame from
+  the passage progress, so the fireplace arrives and leaves with the existing
+  journey instead of a scene swap. The entrance follows the wall-clock passage
+  directly; a `520 ms` wall-clock fade hides the set after the passage closes.
+- **Responsive placement.** `hearthPosition(giftX, giftZ, aspect)` returns the
+  fireplace origin; `resize()` calls it again so a narrow viewport keeps the
+  fire in frame.
+- **Budgets.** `detail.hearthStones` and `detail.hearthCoals` scale with the
+  tier; the additive flame and glow planes are transparent with
+  `depthWrite: false`, so they add light without occluding the set.
+- **Observability.** `AtelierSnapshot.world` is `null` in the base clearing and
+  `{ id: 'ember', mix, props, light }` while the hearth is live; the browser
+  journey and the benchmark's `world` block both read it.
+- **Disposal.** The builder returns a `dispose()` that frees every geometry,
+  material and the flame texture; the scene calls it on teardown.
+
+Only the ember world exists; the other six gifts still run the plain `v4.2.0`
+passage until `v5.3.0`.
+
 ### 5.2 Depth of field and the focus pull
 
 `BokehPass` renders scene depth with a second camera that shares the main

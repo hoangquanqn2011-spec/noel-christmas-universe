@@ -25,6 +25,7 @@ import {
   IDLE_GESTURE_SNAPSHOT,
   IDLE_GRAB_SNAPSHOT,
   IDLE_PASSAGE_SNAPSHOT,
+  IDLE_WORLD_SNAPSHOT,
   NEUTRAL_GESTURE_CONTROL,
   PROCEDURAL_REALIS_SNAPSHOT,
 } from '@/contracts';
@@ -375,6 +376,7 @@ export class App {
       hovered: this.hovered,
       passage: this.passage,
       grab: atelier?.grab ?? IDLE_GRAB_SNAPSHOT,
+      world: atelier?.world ?? IDLE_WORLD_SNAPSHOT,
       realis: atelier?.realis ?? PROCEDURAL_REALIS_SNAPSHOT,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,

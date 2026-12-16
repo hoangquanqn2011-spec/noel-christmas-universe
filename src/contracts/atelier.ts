@@ -92,6 +92,24 @@ export const IDLE_GRAB_SNAPSHOT: GrabSnapshot = {
   pull: 0,
 };
 
+/** The authored world the clearing is currently dressed as. */
+export interface WorldSnapshot {
+  readonly id: GiftId | null;
+  /** How much of the authored world is present, in [0, 1]. */
+  readonly mix: number;
+  /** Authored props built for the world (stones plus coals). */
+  readonly props: number;
+  /** Fire point-light intensity, zero when the world is asleep. */
+  readonly light: number;
+}
+
+export const IDLE_WORLD_SNAPSHOT: WorldSnapshot = {
+  id: null,
+  mix: 0,
+  props: 0,
+  light: 0,
+};
+
 export interface AtelierSnapshot {
   readonly selected: AtelierTargetId | null;
   readonly hovered: GiftId | null;
@@ -114,6 +132,7 @@ export interface AtelierSnapshot {
   readonly focusSource: FocusSource;
   readonly passage: PassageSnapshot;
   readonly grab: GrabSnapshot;
+  readonly world: WorldSnapshot;
   readonly realis: RealisSnapshot;
 }
 

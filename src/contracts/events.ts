@@ -7,6 +7,7 @@ import type {
   GrabSnapshot,
   PassageSnapshot,
   RealisSnapshot,
+  WorldSnapshot,
 } from './atelier';
 import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
 import type { PerfSample } from './perf';
@@ -53,6 +54,7 @@ export interface DebugSnapshot {
   readonly hovered: GiftId | null;
   readonly passage: PassageSnapshot;
   readonly grab: GrabSnapshot;
+  readonly world: WorldSnapshot;
   readonly realis: RealisSnapshot;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;

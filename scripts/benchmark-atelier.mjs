@@ -251,6 +251,38 @@ try {
     `focus pull  ${focusPull.fromFocus} → ${focusPull.toFocus} in ${focusPull.elapsedMs} ms`,
   );
 
+  // Authored-world cost: open the Ember Hearth at the final tier, let it settle,
+  // then sample the same frame-time distribution as the tier runs.
+  await page.evaluate(() => {
+    const api = window.__NOEL__;
+    api.closeMessage();
+    api.selectGift('ember');
+    api.skipPassage();
+  });
+  await sleep(1500);
+  const worldSnapshot = await page.evaluate(() => window.__NOEL__.snapshot());
+  await sampleFrames(30);
+  const worldDeltas = await sampleFrames(frames);
+  const worldSorted = [...worldDeltas].sort((a, b) => a - b);
+  const worldAverage = worldDeltas.reduce((sum, value) => sum + value, 0) / worldDeltas.length;
+  const world = {
+    tier: worldSnapshot.quality?.tier ?? worldSnapshot.tier ?? 'unknown',
+    frames: worldDeltas.length,
+    fps: round(1000 / worldAverage, 1),
+    p95Ms: round(percentile(worldSorted, 0.95)),
+    drawCalls: worldSnapshot.perf?.drawCalls ?? 0,
+    triangles: worldSnapshot.perf?.triangles ?? 0,
+    mix: round(worldSnapshot.world?.mix ?? 0, 3),
+    props: worldSnapshot.world?.props ?? 0,
+    light: round(worldSnapshot.world?.light ?? 0, 2),
+  };
+  console.info(
+    `world     ${world.tier} ${String(world.fps).padStart(5)} fps · p95 ${String(world.p95Ms).padStart(5)} ms · ` +
+      `draws ${world.drawCalls} · mix ${world.mix} · props ${world.props}`,
+  );
+  await page.evaluate(() => window.__NOEL__.closeMessage());
+  await sleep(400);
+
   const report = {
     schema: 1,
     generatedAt: new Date().toISOString(),
@@ -270,6 +302,7 @@ try {
     settings: { framesPerTier: frames, tiers: results.map((result) => result.requested) },
     results,
     focusPull,
+    world,
     consoleErrors,
   };
 

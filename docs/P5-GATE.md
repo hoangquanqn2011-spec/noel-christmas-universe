@@ -13,7 +13,7 @@ evidence; the gate closes only after `v5.3.0`.
 | -------- | ---------------------------------------------------- | -------- |
 | `v5.0.0` | Rendering foundation: CC0 scenery, IBL, AgX, shadows | Shipping |
 | `v5.1.0` | Hand-grab the lid and pull it open                   | Shipping |
-| `v5.2.0` | Ember Hearth — the first authored world              | Planned  |
+| `v5.2.0` | Ember Hearth — the first authored world              | Shipping |
 | `v5.3.0` | The remaining six worlds, then the P5 gate           | Planned  |
 
 ## v5.0.0 — rendering foundation
@@ -106,14 +106,53 @@ Nothing is committed: the deployment and release workflows run
   frames; accuracy, latency and how a real pinch feels are still unmeasured.
 - No haptics, no audio and no pointer-drag analogue.
 
+## v5.2.0 — Ember Hearth
+
+### What ships
+
+- **A real place behind the ember gift.** Opening gift `ember` raises a
+  fieldstone fireplace in the clearing: two piers of instanced stones, a mantel,
+  a chimney, a snow cap, a hearth slab, a dark firebox, an instanced coal bed and
+  three crossed additive flame planes over a warm glow plane. A point light with
+  a deterministic flicker lights the fire and the nearby snow, and fifteen
+  instanced bulbs run along the mantel.
+- **Procedural, no asset.** The whole world is built by
+  `src/features/atelier/hearth.ts` from shared geometry and generated flame and
+  glow sprites (`createFlameTexture()`, `createGlowTexture()`); it adds no
+  download, no licence and no binary. Stone and coal layouts are pure functions,
+  so they are tested without a renderer.
+- **Blended by the passage.** The world does not pop: `hearthReveal(mix)` maps
+  the passage blend to fade-in, light intensity and flame scale, so the hearth
+  arrives with the existing `2.2 s` journey, holds while the message card is
+  open, and fades out over `520 ms` once the passage ends — by `Esc` or by
+  choosing another gift.
+- **Responsive.** `hearthPosition(giftX, giftZ, aspect)` re-places the
+  fireplace as the aspect ratio changes; `resize()` re-runs it, so a narrow
+  viewport keeps the fire in frame instead of cropping it.
+- **Observable.** `AtelierSnapshot.world` and `DebugSnapshot.world` carry
+  `{ id, mix, props, light }`; `__NOEL__.snapshot().world` is `null` in the base
+  clearing and `ember` while the hearth is live. This is what the browser
+  journey and the benchmark's `world` block assert.
+- **Tiered.** `detail.ts` budgets `hearthStones` (`18`–`48`) and `hearthCoals`
+  (`10`–`26`) per quality tier; `LOW` gets the smallest fire without losing the
+  composition.
+
+### What this version does not do
+
+- Six gifts still open the `v4.2.0` passage with no authored world.
+- No new input. Pointer, keyboard, touch and the optional hand grab open the
+  ember gift exactly as before; the world is scenery, not a control.
+- No audio, no haptics and no interior camera cut. The journey stays the same
+  blend it was in `v4.2.0`; only the set changes.
+
 ## Evidence
 
 ### Unit and browser suites
 
 | Suite                  | Result                                                          |
 | ---------------------- | --------------------------------------------------------------- |
-| `npm run test`         | `221` unit tests pass across `23` files                         |
-| `npm run test:browser` | `36` Playwright journeys, axe at WCAG 2A/AA                     |
+| `npm run test`         | `230` unit tests pass across `24` files                         |
+| `npm run test:browser` | `37` Playwright journeys, axe at WCAG 2A/AA                     |
 | `npm run check`        | integrity contract, including the new realis and scenery checks |
 
 The `tests/unit/scenery.test.ts` suite covers the URL builder, the HTML-fallback
@@ -167,6 +206,20 @@ frame; the display cap cannot resolve that cost, so no claim is made that it is
 free. The focus pull measured `14.749 → 11.298` in `2666 ms` on the same run.
 Evidence: `docs/benchmarks/p5-atelier-5.1.json`.
 
+### v5.2.0 frame pacing
+
+`npm run benchmark:atelier -- --out=p5-atelier-5.2.json` re-ran the harness on
+the `v5.2.0` build with the Ember Hearth open. The base tiers stayed at `60.1`
+fps with p95 `16.9–17 ms` and `222` draw calls. The `world` block selects the
+ember gift, lets the `1.5 s` reveal settle and samples 240 frames: `CINEMATIC`
+held `60.1` fps at p95 `16.9 ms` with `256` draw calls, `2,007,514` triangles,
+`world.mix = 1`, `world.props = 89` and `world.light = 2.25`. That is `+34`
+draw calls and `+61,216` triangles over the same tier without the world. The
+scene is display-capped, so these numbers show that no frame was dropped at
+`1440 × 900` on this GPU; they do not show that the hearth costs nothing.
+`realis` stayed fully active and the run logged no console errors. Evidence:
+`docs/benchmarks/p5-atelier-5.2.json`.
+
 ### Before and after, honestly
 
 Comparing with `docs/benchmarks/p4-atelier.json` on the same machine and the same
@@ -205,8 +258,8 @@ a claim about perceived responsiveness.
 ```bash
 npm ci
 npm run setup:scenery -- --strict   # optional for unit work, required for the look
-npm run verify                      # typecheck, lint, format, 221 unit tests, integrity, build
-npm run test:browser                # 36 Playwright journeys + axe checks
+npm run verify                      # typecheck, lint, format, 230 unit tests, integrity, build
+npm run test:browser                # 37 Playwright journeys + axe checks
 npm run benchmark:atelier -- --out=p5-atelier.json
 
 # deployment and release builds add:
@@ -244,6 +297,8 @@ no CDN, no camera, no audio capture, no telemetry and no storage beyond
   design, but that path has no frame-time evidence.
 - The GPU cost of IBL and the shadow pass, for the reason above.
 - Real-webcam grab accuracy and latency; the grab evidence is synthetic only.
+- The six authored worlds still to come; only the Ember Hearth exists.
+- The hearth's frame cost above `1440 × 900`, on mobile or on a low-end GPU.
 - Thermal behaviour over a long session.
 - Any visual comparison against another engine or site; the "filmic" judgement
   here is a subjective art call, not a metric.
@@ -265,4 +320,6 @@ Revert the release merge commit. The scenery is additive and gitignored, so a
 revert restores the `v4.2.3` procedural look with no storage or data migration.
 Reverting `v5.1.0` alone drops the grab and leaves pointer, keyboard, touch and
 the hand camera intact; the grab stores nothing and adds no migration.
+Reverting `v5.2.0` removes the Ember Hearth and restores the plain ember
+passage; the world is built at runtime and stores nothing.
 Re-running **Deploy GitHub Pages** on `v4.2.3` is the fastest live rollback.

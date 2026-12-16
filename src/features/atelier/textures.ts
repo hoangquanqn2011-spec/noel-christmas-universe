@@ -65,6 +65,51 @@ export const createSparkleTexture = (): THREE.CanvasTexture => {
 };
 
 /**
+ * A procedural flame card: a soft teardrop of light on a transparent field.
+ *
+ * The Hearth draws it on two crossed additive planes, so the fire reads as a
+ * volume from the passage camera without a sprite sheet or a texture download.
+ * The shape is a closed-form profile rather than noise, which keeps it
+ * deterministic across browsers and cheap enough for the low tier.
+ */
+export const createFlameTexture = (width = 128, height = 192): THREE.CanvasTexture => {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+
+  if (context) {
+    const image = context.createImageData(width, height);
+
+    for (let y = 0; y < height; y += 1) {
+      // t = 0 at the coals, 1 at the tip.
+      const t = 1 - y / (height - 1);
+      const bulge = Math.sin(Math.PI * Math.min(1, 0.08 + t * 0.98));
+      const halfWidth = (0.3 + 0.7 * bulge) * (1 - Math.pow(t, 1.4));
+      const heat = Math.pow(1 - t, 1.35);
+      const tipFade = Math.min(1, (1 - t) / 0.08);
+
+      for (let x = 0; x < width; x += 1) {
+        const u = (x / (width - 1)) * 2 - 1;
+        const edge = 1 - Math.min(1, Math.abs(u) / Math.max(0.001, halfWidth));
+        const alpha = Math.pow(edge, 1.4) * tipFade;
+        const index = (y * width + x) * 4;
+        image.data[index] = 255;
+        image.data[index + 1] = Math.round(118 + 124 * heat);
+        image.data[index + 2] = Math.round(24 + 150 * heat * heat * heat);
+        image.data[index + 3] = Math.round(alpha * 255);
+      }
+    }
+
+    context.putImageData(image, 0, 0);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+};
+
+/**
  * A tileable paper-grain normal map generated in a canvas.
  *
  * Gift wrap is the one surface where a flat physical material reads as plastic.
