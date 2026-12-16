@@ -69,6 +69,7 @@ const REQUIRED_FILES = [
   'docs/benchmarks/p3-gestures.json',
   'docs/benchmarks/p4-atelier.json',
   'docs/benchmarks/p4-hand-camera.json',
+  'docs/benchmarks/p5-atelier-5.3.json',
   'eslint.config.js',
   'index.html',
   'package-lock.json',
@@ -93,6 +94,7 @@ const REQUIRED_FILES = [
   'src/features/atelier/handCamera.ts',
   'src/features/atelier/grab.ts',
   'src/features/atelier/hearth.ts',
+  'src/features/atelier/worlds.ts',
   'src/features/atelier/motes.ts',
   'src/features/atelier/passages.ts',
   'src/features/atelier/scenery.ts',
@@ -124,6 +126,7 @@ const REQUIRED_FILES = [
   'tests/unit/grab.test.ts',
   'tests/unit/hand-camera.test.ts',
   'tests/unit/hearth.test.ts',
+  'tests/unit/worlds.test.ts',
   'tests/unit/particles.test.ts',
   'tests/unit/passages.test.ts',
   'tests/unit/scenery.test.ts',
@@ -354,10 +357,11 @@ await check('environment and atelier scene contract', async () => {
     'The Atelier scene must step and expose the pinch-grab state machine.',
   );
   assert(
-    sceneSource.includes('buildHearth') &&
+    sceneSource.includes('buildWorlds') &&
+      sceneSource.includes('worldPosition') &&
       sceneSource.includes('updateWorld') &&
       sceneSource.includes('world:'),
-    'The Atelier scene must build, step and expose the authored world.',
+    'The Atelier scene must build, place, step and expose the authored worlds.',
   );
 
   const giftsSource = await read('src/features/atelier/gifts.ts');
@@ -545,19 +549,30 @@ await check('atelier benchmark evidence', async () => {
     `The atelier benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
   );
 
-  const latest = JSON.parse(await read('docs/benchmarks/p5-atelier-5.2.json'));
-  assert(latest.schema === 1, 'Unexpected v5.2.0 benchmark schema version.');
+  const latest = JSON.parse(await read('docs/benchmarks/p5-atelier-5.3.json'));
+  assert(latest.schema === 1, 'Unexpected v5.3.0 benchmark schema version.');
+  assert(
+    Array.isArray(latest.worlds) && latest.worlds.length === 7,
+    'The v5.3.0 benchmark must measure all seven authored worlds.',
+  );
+  const worldIds = new Set(['ember', 'pine', 'ivory', 'midnight', 'gilded', 'plum', 'frost']);
+  for (const world of latest.worlds) {
+    assert(worldIds.delete(world.id), `Unexpected or duplicated world ${world.id}.`);
+    assert(world.mix >= 0.9, `${world.id} was not fully blended when measured.`);
+    assert(world.props > 0, `${world.id} reported no props.`);
+    assert(world.light > 0, `${world.id} reported no light.`);
+    assert(world.drawCalls > 0 && world.triangles > 0, `${world.id} recorded no geometry.`);
+    assert(world.frames >= 60, `${world.id} recorded too few frames.`);
+    assert(Number.isFinite(world.p95Ms) && world.p95Ms > 0, `${world.id} has no p95 frame time.`);
+  }
+  assert(worldIds.size === 0, 'The v5.3.0 benchmark is missing an authored world.');
   assert(
     latest.world?.props > 0 && latest.world?.mix >= 0.9,
-    'The v5.2.0 benchmark must measure the Ember Hearth while it is present.',
-  );
-  assert(
-    latest.world?.drawCalls > 0 && latest.world?.p95Ms > 0,
-    'The v5.2.0 benchmark must record the hearth frame time and draw calls.',
+    'The v5.3.0 benchmark must keep the Ember Hearth `world` record.',
   );
   assert(
     Array.isArray(latest.consoleErrors) && latest.consoleErrors.length === 0,
-    `The v5.2.0 benchmark recorded console errors: ${(latest.consoleErrors ?? []).join('; ')}`,
+    `The v5.3.0 benchmark recorded console errors: ${(latest.consoleErrors ?? []).join('; ')}`,
   );
 });
 
@@ -818,6 +833,7 @@ await check('realis contract', async () => {
   assert(gate.includes('v5.0.0'), 'docs/P5-GATE.md must record the v5.0.0 milestone.');
   assert(gate.includes('v5.1.0'), 'docs/P5-GATE.md must record the v5.1.0 milestone.');
   assert(gate.includes('v5.2.0'), 'docs/P5-GATE.md must record the v5.2.0 milestone.');
+  assert(gate.includes('v5.3.0'), 'docs/P5-GATE.md must record the v5.3.0 milestone.');
   assert(gate.includes('CC0'), 'docs/P5-GATE.md must record the CC0 asset policy.');
 
   const assetDoc = await read('docs/ASSETS.md');

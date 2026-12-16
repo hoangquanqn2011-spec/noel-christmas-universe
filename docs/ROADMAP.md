@@ -134,16 +134,22 @@ photograph rather than a diorama.
   passage, repositions itself on narrow frames, scales its stone and coal
   budgets per tier, and reports itself through `snapshot().world`. Evidence:
   [`P5-GATE.md`](P5-GATE.md).
-- **v5.3.0 — the remaining six worlds**, one per gift, then the gate.
-- Adaptive resolution and quality governor, still capped at `ULTRA` for AUTO.
+- **v5.3.0 — the remaining six worlds.** _(shipped)_ Pine, ivory, midnight,
+  gilded, plum and frost each get a procedural set built once at scene start:
+  a snow-capped pine stand with a lantern, an ivory arch, a brass telescope on a
+  stone dais, a five-candle candelabra, a blossoming plum tree and an ice door.
+  The sets flank the journey panel, blend with the passage, cross-fade over
+  `520 ms`, scale their instanced detail per tier, and report themselves through
+  `snapshot().world`. The seven-world benchmark and browser journey are in
+  [`P5-GATE.md`](P5-GATE.md).
+- Adaptive resolution and quality governor.
 - Full keyboard map, screen-reader pass, contrast audit and focus review.
-- Mobile thermal and battery checks.
 - Motion, colour and audio preference matrix.
 
-**Gate:** measured performance budget met on target hardware; no serious axe
-violations; every world has its own evidence; documented device matrix. Until
-then the GPU cost of IBL and the shadow pass stays unclaimed — see the "not
-measured" section of [`P5-GATE.md`](P5-GATE.md).
+**Gate:** measured performance budget met on the reference hardware; no serious
+axe violations; every world has its own evidence. The seven-world table and the
+explicit not-measured list are in [`P5-GATE.md`](P5-GATE.md). Mobile, low-end,
+thermal and real-webcam measurements are carried into P6.
 
 ## P6 — Release hardening and handover
 
@@ -151,6 +157,9 @@ measured" section of [`P5-GATE.md`](P5-GATE.md).
 
 - Reproducible release artifacts and signed tags.
 - Incident, rollback and postmortem templates exercised once.
+- Mobile and low-end device matrix, thermal and battery checks.
+- Adaptive resolution and quality governor.
+- Real-webcam calibration for pinch, openness and push thresholds.
 - Final architecture, privacy, asset and contribution documentation.
 - Archive of benchmark evidence and known limitations.
 - Handover checklist for a new maintainer or AI agent.

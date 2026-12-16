@@ -41,7 +41,8 @@ import {
   type GrabState,
 } from './grab';
 import { createGradePass } from './grade';
-import { buildHearth, hearthPosition, type HearthHandles } from './hearth';
+import { hearthPosition } from './hearth';
+import { buildWorlds, worldPosition, type WorldHandles } from './worlds';
 import {
   handFocusAims,
   handFocusPoint,
@@ -196,11 +197,12 @@ export class AtelierScene {
   private passageWorld = 0;
   private passageCamera = 0;
   private lastPassage: PassageSnapshot = IDLE_PASSAGE_SNAPSHOT;
-  private readonly hearth: HearthHandles;
+  private readonly worlds: Readonly<Record<GiftId, WorldHandles>>;
   private worldId: GiftId | null = null;
+  private outgoingWorldId: GiftId | null = null;
   private worldMix = 0;
-  private worldExitFrom = 0;
-  private worldExitAt = 0;
+  private outgoingMix = 0;
+  private outgoingExitAt = 0;
   private lastWorld: WorldSnapshot = IDLE_WORLD_SNAPSHOT;
   private environment: {
     texture: THREE.Texture;
@@ -361,8 +363,8 @@ export class AtelierScene {
     this.passageMotes = buildPassageMotes();
     this.scene.add(this.passageMotes.object3d);
 
-    this.hearth = buildHearth(this.detail);
-    this.scene.add(this.hearth.group);
+    this.worlds = buildWorlds(this.detail);
+    for (const handle of Object.values(this.worlds)) this.scene.add(handle.group);
 
     this.starHit = new THREE.Mesh(
       new THREE.SphereGeometry(0.44, 12, 8),
@@ -447,9 +449,16 @@ export class AtelierScene {
     );
 
     const ember = GIFT_BY_ID.ember;
-    this.hearth.group.position.fromArray(
+    this.worlds.ember.group.position.fromArray(
       hearthPosition(ember.position[0], ember.position[2], aspect),
     );
+    for (const id of GIFT_IDS) {
+      if (id === 'ember') continue;
+      const gift = GIFT_BY_ID[id];
+      this.worlds[id].group.position.fromArray(
+        worldPosition(id, gift.position[0], gift.position[2], aspect),
+      );
+    }
 
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
@@ -474,7 +483,7 @@ export class AtelierScene {
     this.snowfall.setReducedMotion(reduced);
     this.atmosphere.setReducedMotion(reduced);
     this.passageMotes.setReducedMotion(reduced);
-    this.hearth.setReducedMotion(reduced);
+    for (const handle of Object.values(this.worlds)) handle.setReducedMotion(reduced);
   }
 
   select(target: AtelierTargetId | null, announce = true, instant = false): void {
@@ -656,8 +665,10 @@ export class AtelierScene {
     this.snowfall.dispose();
     this.scene.remove(this.passageMotes.object3d);
     this.passageMotes.dispose();
-    this.scene.remove(this.hearth.group);
-    this.hearth.dispose();
+    for (const handle of Object.values(this.worlds)) {
+      this.scene.remove(handle.group);
+      handle.dispose();
+    }
     this.tree.star.remove(this.starHit);
     this.starHit.geometry.dispose();
     this.starHit.material.dispose();
@@ -827,49 +838,59 @@ export class AtelierScene {
   }
 
   /**
-   * The Ember Hearth rides the passage mix, so the fireplace rises with the
-   * gift's world and settles back into the snow when another gift is chosen.
-   *
-   * The entrance follows the wall-clock passage directly instead of the
-   * frame-damped palette mix: a slow tab must still dress the set by the time
-   * the message card arrives. The exit is a short wall-clock fade, so a slow
-   * frame rate cannot leave a fireplace standing after the passage closes.
+   * Every authored world rides the passage mix: the selected gift's set rises
+   * with the wall-clock journey and the previous set fades out over a short
+   * wall-clock window, so a slow tab cannot leave scenery half-dressed or
+   * standing after the passage closes. Only one set is visible at a time.
    */
   private updateWorld(): void {
     const now = performance.now();
+    const active = this.passageGift;
 
-    if (this.passageGift === 'ember') {
-      this.worldId = 'ember';
-      this.worldExitAt = 0;
-      this.worldMix = this.reducedMotion ? 1 : passageWorldAt(this.passageProgress);
-    } else if (this.worldId === 'ember') {
-      if (this.reducedMotion) {
-        this.worldMix = 0;
-        this.worldId = null;
-      } else {
-        if (this.worldExitAt === 0) {
-          this.worldExitAt = now;
-          this.worldExitFrom = this.worldMix;
-        }
-        const t = clamp((now - this.worldExitAt) / WORLD_EXIT_MS, 0, 1);
-        this.worldMix = this.worldExitFrom * (1 - t * t * (3 - 2 * t));
-        if (t >= 1) {
-          this.worldMix = 0;
-          this.worldId = null;
-        }
+    if (active && active !== this.worldId) {
+      if (this.worldId) {
+        this.outgoingWorldId = this.worldId;
+        this.outgoingMix = this.worldMix;
+        this.outgoingExitAt = now;
       }
-    } else {
+      this.worldId = active;
       this.worldMix = 0;
     }
 
-    this.hearth.update(this.elapsed, this.worldMix);
+    if (!active && this.worldId) {
+      this.outgoingWorldId = this.worldId;
+      this.outgoingMix = this.worldMix;
+      this.outgoingExitAt = now;
+      this.worldId = null;
+      this.worldMix = 0;
+    }
 
-    const present = this.worldId !== null;
+    if (this.worldId) {
+      this.worldMix = this.reducedMotion ? 1 : passageWorldAt(this.passageProgress);
+      this.worlds[this.worldId].update(this.elapsed, this.worldMix);
+    }
+
+    if (this.outgoingWorldId) {
+      if (this.reducedMotion) {
+        this.worlds[this.outgoingWorldId].update(this.elapsed, 0);
+        this.outgoingWorldId = null;
+      } else {
+        const t = clamp((now - this.outgoingExitAt) / WORLD_EXIT_MS, 0, 1);
+        const fade = this.outgoingMix * (1 - t * t * (3 - 2 * t));
+        this.worlds[this.outgoingWorldId].update(this.elapsed, fade);
+        if (t >= 1) {
+          this.worlds[this.outgoingWorldId].update(this.elapsed, 0);
+          this.outgoingWorldId = null;
+        }
+      }
+    }
+
+    const activeWorld = this.worldId ? this.worlds[this.worldId] : null;
     this.lastWorld = {
       id: this.worldId,
-      mix: present ? this.worldMix : 0,
-      props: present ? this.hearth.props : 0,
-      light: present ? this.hearth.lightIntensity : 0,
+      mix: activeWorld ? this.worldMix : 0,
+      props: activeWorld ? activeWorld.props : 0,
+      light: activeWorld ? activeWorld.lightIntensity : 0,
     };
   }
 
