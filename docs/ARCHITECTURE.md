@@ -254,7 +254,8 @@ at scene start; the world is not rebuilt when a gift is selected.
 - **Blend, do not cut.** `hearthReveal(mix)` maps the blend to fade, light
   intensity and flame scale. `AtelierScene.updateWorld` runs it every frame from
   the passage progress, so the fireplace arrives and leaves with the existing
-  journey instead of a scene swap.
+  journey instead of a scene swap. The entrance follows the wall-clock passage
+  directly; a `520 ms` wall-clock fade hides the set after the passage closes.
 - **Responsive placement.** `hearthPosition(giftX, giftZ, aspect)` returns the
   fireplace origin; `resize()` calls it again so a narrow viewport keeps the
   fire in frame.

@@ -21,7 +21,9 @@ clearing — it opens onto a fireplace.
   `AtelierSnapshot` and `DebugSnapshot`; `__NOEL__.snapshot().world` reports
   which world is live, how far the passage has blended it in, and how many props
   it owns. The hearth fades, warms and settles with the existing `2.2 s`
-  journey and is hidden again when the passage ends.
+  journey and hides again with a `520 ms` fade when the passage ends. The
+  entrance follows the wall-clock passage directly, so a slow tab still dresses
+  the set by the time the message card arrives.
 - **Responsive placement.** `hearthPosition(giftX, giftZ, aspect)` moves the
   fireplace as the frame narrows, so it stays inside a phone viewport instead of
   being cropped. `resize()` re-runs the layout.

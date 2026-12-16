@@ -93,6 +93,8 @@ const MAX_DISTANCE = 16.5;
 const MIN_DISTANCE = 9.7;
 /** Keep the last hand focus through a brief ray miss, then return to the tree. */
 const HAND_FOCUS_HOLD_SECONDS = 0.22;
+/** Wall-clock fade for an authored world after its passage closes. */
+const WORLD_EXIT_MS = 520;
 
 const BASE_ATMOSPHERE = {
   zenith: new THREE.Color(0x010206),
@@ -197,6 +199,8 @@ export class AtelierScene {
   private readonly hearth: HearthHandles;
   private worldId: GiftId | null = null;
   private worldMix = 0;
+  private worldExitFrom = 0;
+  private worldExitAt = 0;
   private lastWorld: WorldSnapshot = IDLE_WORLD_SNAPSHOT;
   private environment: {
     texture: THREE.Texture;
@@ -825,15 +829,40 @@ export class AtelierScene {
   /**
    * The Ember Hearth rides the passage mix, so the fireplace rises with the
    * gift's world and settles back into the snow when another gift is chosen.
+   *
+   * The entrance follows the wall-clock passage directly instead of the
+   * frame-damped palette mix: a slow tab must still dress the set by the time
+   * the message card arrives. The exit is a short wall-clock fade, so a slow
+   * frame rate cannot leave a fireplace standing after the passage closes.
    */
   private updateWorld(): void {
-    if (this.passageGift === 'ember') this.worldId = 'ember';
+    const now = performance.now();
 
-    const mix = this.worldId === 'ember' ? this.passageWorld : 0;
-    this.worldMix = mix;
-    this.hearth.update(this.elapsed, mix);
+    if (this.passageGift === 'ember') {
+      this.worldId = 'ember';
+      this.worldExitAt = 0;
+      this.worldMix = this.reducedMotion ? 1 : passageWorldAt(this.passageProgress);
+    } else if (this.worldId === 'ember') {
+      if (this.reducedMotion) {
+        this.worldMix = 0;
+        this.worldId = null;
+      } else {
+        if (this.worldExitAt === 0) {
+          this.worldExitAt = now;
+          this.worldExitFrom = this.worldMix;
+        }
+        const t = clamp((now - this.worldExitAt) / WORLD_EXIT_MS, 0, 1);
+        this.worldMix = this.worldExitFrom * (1 - t * t * (3 - 2 * t));
+        if (t >= 1) {
+          this.worldMix = 0;
+          this.worldId = null;
+        }
+      }
+    } else {
+      this.worldMix = 0;
+    }
 
-    if (this.passageGift !== 'ember' && mix < 0.01) this.worldId = null;
+    this.hearth.update(this.elapsed, this.worldMix);
 
     const present = this.worldId !== null;
     this.lastWorld = {

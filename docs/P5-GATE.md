@@ -124,8 +124,8 @@ Nothing is committed: the deployment and release workflows run
 - **Blended by the passage.** The world does not pop: `hearthReveal(mix)` maps
   the passage blend to fade-in, light intensity and flame scale, so the hearth
   arrives with the existing `2.2 s` journey, holds while the message card is
-  open, and fades out once the passage ends — by `Esc` or by choosing another
-  gift.
+  open, and fades out over `520 ms` once the passage ends — by `Esc` or by
+  choosing another gift.
 - **Responsive.** `hearthPosition(giftX, giftZ, aspect)` re-places the
   fireplace as the aspect ratio changes; `resize()` re-runs it, so a narrow
   viewport keeps the fire in frame instead of cropping it.
