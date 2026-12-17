@@ -84,7 +84,7 @@ To verify a local checkout against a downloaded archive plus its checksum:
 ```bash
 npm run setup:scenery -- --strict    # if the archive contains scenery
 npm run build
-npm run package:release -- --verify release/noel-vX.Y.Z-dist.zip --dist dist
+node scripts/package-release.mjs --verify release/noel-vX.Y.Z-dist.zip --dist dist
 ```
 
 The archive is deterministic: entries are sorted by path, timestamps are pinned

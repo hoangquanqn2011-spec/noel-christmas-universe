@@ -36,9 +36,10 @@ npm run test:browser      # Playwright journeys + axe; slow under software GL
 ```
 
 Expected at `v6.0.0`: `npm run verify` passes with zero warnings, `npm run
-package:release` prints the same SHA-256 twice (compared internally) and writes
-`release/noel-v6.0.0-dist.zip` plus `.sha256`; browser tests cover the clearing,
-seven worlds, settings, governor, camera consent and axe checks. A clean clone
+package:release` packages `dist/` twice, confirms identical bytes, writes
+`release/noel-v6.0.0-dist.zip` plus `.sha256` and prints the checksum; browser
+tests cover the clearing, seven worlds, settings, governor, camera consent and
+axe checks. A clean clone
 without `public/scenery/` or `public/mediapipe/` still passes `verify`: scenery
 falls back to procedural and the camera cannot start until the assets are
 prepared.
