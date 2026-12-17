@@ -691,6 +691,10 @@ await check('release packaging and P6 handover evidence', async () => {
   for (const token of ['v6.0.0', 'v5.3.0', 'deploy-pages.yml', 'Run ID', 'Conclusion']) {
     assert(drill.includes(token), `The rollback drill record is missing ${token}.`);
   }
+  assert(
+    (drill.match(/\b\d{11}\b/g) ?? []).length >= 2,
+    'The rollback drill record must include the workflow run IDs.',
+  );
   const runbook = await read('docs/RELEASE-RUNBOOK.md');
   for (const token of [
     'workflow_dispatch',

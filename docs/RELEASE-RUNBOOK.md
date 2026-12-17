@@ -109,8 +109,14 @@ migration is needed.
 gh workflow run deploy-pages.yml --ref main -f ref=v5.3.0
 gh run list --workflow=deploy-pages.yml --limit 3
 gh run watch <run-id>
+# After success, confirm the live bundle reports 5.3.0. If it is stale,
+# re-dispatch once before changing anything else.
 # 3. Verify the live bundle reports the rolled-back version, and the same-origin
 #    MediaPipe and scenery assets answer non-HTML content types.
+#    If the live bundle is stale after the run succeeds, re-dispatch once:
+#    actions/deploy-pages stamps pages_build_version with the workflow run SHA
+#    (main), and the 2026-12-17 drill observed one dispatch report success
+#    without updating the live HTML until it was re-dispatched.
 # 4. Restore forward with a fixed tag (or main once the fix is merged):
 gh workflow run deploy-pages.yml --ref main -f ref=v6.0.0
 ```

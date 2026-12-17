@@ -129,22 +129,29 @@ below one frame and says nothing about physical mobile or low-end GPUs.
 ## 5. Rollback drill — 2026-12-17
 
 The drill exercised the documented recovery path live through
-`.github/workflows/deploy-pages.yml` (`workflow_dispatch`, input `ref`):
+`.github/workflows/deploy-pages.yml` (`workflow_dispatch` from `main`, input
+`ref`):
 
-1. Deploy the `v6.0.0` release candidate and verify the live bundle reports
-   `6.0.0`.
-2. Dispatch the same workflow with `ref=v5.3.0`, wait for success and verify the
-   live bundle reports `5.3.0` and the same-origin MediaPipe/scenery assets
-   respond with non-HTML content types.
-3. Dispatch again for the candidate and verify live `6.0.0`.
+1. Deploy the `v6.0.0` release candidate (`50008668576`) and verify the live
+   bundle reports `6.0.0` with the same-origin MediaPipe/scenery assets and a
+   clean smoke journey.
+2. Dispatch the same workflow with `ref=v5.3.0` (`50008979268`), verify the live
+   bundle reports `5.3.0`, the same-origin assets respond with non-HTML content
+   types and the smoke journey is clean.
+3. Restore the candidate (`50009295009` reported success but the live bundle
+   stayed stale at `5.3.0`; a re-dispatch `50010436372` updated live to
+   `6.0.0`). The runbook now requires checking the live bundle after every
+   deployment and re-dispatching once if stale.
 
-Run IDs, conclusions and live checks are recorded in
+A direct branch dispatch (`50008068605`) was rejected by the `github-pages`
+environment protection rule before deploying; dispatching from `main` with the
+`ref` input is the working path. Full run IDs, bundle hashes and live checks are
+recorded in
 [`incidents/2026-12-17-rollback-drill.md`](incidents/2026-12-17-rollback-drill.md).
 The drill used the incident, rollback and postmortem templates once. No
 `localStorage` migration was needed because `noel.settings.v1` is unchanged
 across P4–P6. After the PR merges, the final `main` deploy is verified live at
-`6.0.0` as the release acceptance check (recorded in the release PR and runbook
-follow-through).
+`6.0.0` as the release acceptance check (recorded in the release PR).
 
 ## 6. Local quality gate
 
