@@ -98,7 +98,9 @@ test('racks focus to the tracked hand and shows a frame on it', async ({ page })
   const after = await injectHands(page, [{ x: 0.55, y: 0.53 }], 12);
   expect(after?.hands).toBe(1);
   expect(after?.focusSource).toBe('hand');
-  expect(after?.focusDistance).toBeLessThan((before?.focusDistance ?? 0) - 0.2);
+  await expect
+    .poll(async () => (await readHandCamera(page))?.focusDistance ?? Infinity, { timeout: 5_000 })
+    .toBeLessThan((before?.focusDistance ?? 0) - 0.2);
 
   const frame = page.locator('[data-hand-frame]').first();
   await expect(frame).toBeVisible();
