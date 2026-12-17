@@ -85,5 +85,6 @@ rollback/restore and re-dispatching once if it is stale.
 - [x] Incident/rollback/postmortem templates used for this record
 - [x] Runbook updated with the live-bundle verification/retry note
 - [x] Rollback target tag `v5.3.0` annotated and version-consistent
-- [ ] Release PR merged and final `main` deploy verified live at `6.0.0`
-      (tracked in the release PR and [`../P6-GATE.md`](../P6-GATE.md))
+- [x] Release PR merged (#44, `defd90b`) and final `main` deploy verified live
+      at `6.0.0` (deploy run `50015666120`, bundle `assets/index-BhagFs3F.js`,
+      same-origin assets non-HTML)

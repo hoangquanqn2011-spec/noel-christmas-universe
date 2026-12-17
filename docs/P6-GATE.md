@@ -90,8 +90,12 @@ Reproducibility: two independent packages produced identical bytes.
 The checksum is a digest for integrity checking, not a signature, and byte
 reproducibility is claimed only for packaging the same `dist/` tree with the
 same Node/zlib toolchain, not for cross-platform Vite builds. The Release
-workflow runs the same packager on the tag in the Ubuntu runner and publishes
-its own archive and checksum.
+workflow (`50015943950`, tag `v6.0.0`) ran the same packager on the Ubuntu
+runner and produced the same archive digest
+(`cedfa63a643bdc06b6eea787d3511954f4702ff029d34dafe49e378b6fa02c71`); its log also
+warns that the tag is annotated but unsigned, as documented. The published
+asset `noel-v6.0.0-dist.zip` (`24553034` bytes) was downloaded back and matched
+its `.sha256` file.
 
 ## 4. Benchmark evidence — p6-atelier.json
 
@@ -150,8 +154,9 @@ recorded in
 [`incidents/2026-12-17-rollback-drill.md`](incidents/2026-12-17-rollback-drill.md).
 The drill used the incident, rollback and postmortem templates once. No
 `localStorage` migration was needed because `noel.settings.v1` is unchanged
-across P4–P6. After the PR merges, the final `main` deploy is verified live at
-`6.0.0` as the release acceptance check (recorded in the release PR).
+across P4–P6. After PR #44 merged, the final `main` deploy (`50015666120`)
+served `6.0.0` live with the same-origin assets verified, and the Release
+workflow (`50015943950`) published the ZIP and `.sha256`.
 
 ## 6. Local quality gate
 
