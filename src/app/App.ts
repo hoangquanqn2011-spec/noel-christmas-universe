@@ -8,6 +8,8 @@ import type {
   GestureControl,
   GestureSnapshot,
   GiftId,
+  GovernorSample,
+  GovernorSnapshot,
   HandCameraSnapshot,
   HandFrame,
   Locale,
@@ -40,6 +42,7 @@ import { InputRouter } from '@/features/input/InputRouter';
 import { AssetValidator } from '@/features/vision/AssetValidator';
 import { HandTracker } from '@/features/vision/HandTracker';
 import { t } from '@/i18n';
+import { initialGovernorSnapshot } from '@/render/QualityGovernor';
 import { Runtime } from '@/render/Runtime';
 import { EventBus } from '@/shared/EventBus';
 import { UI, type UIState } from '@/ui/UI';
@@ -61,6 +64,7 @@ export class App {
   private readonly mediaQuery: MediaQueryList | null;
   private runtime: Runtime | null = null;
   private quality: QualitySnapshot;
+  private governor: GovernorSnapshot;
   private perf: PerfSample | null = null;
   private selected: AtelierTargetId | null = null;
   private hovered: GiftId | null = null;
@@ -69,6 +73,7 @@ export class App {
   private lastLocale: Locale;
   private lastMotion: MotionPreference;
   private lastQualityTier: QualityTier;
+  private lastQualitySetting: QualityMode;
 
   constructor(root: HTMLElement) {
     this.capabilities = detectCapabilities();
@@ -80,9 +85,11 @@ export class App {
       this.store.update({ quality: initialQuality.tier });
     }
     this.quality = resolveQuality(this.store.get().quality, this.capabilities);
+    this.governor = initialGovernorSnapshot(this.quality);
     this.lastLocale = this.store.get().locale;
     this.lastMotion = this.store.get().motion;
     this.lastQualityTier = this.quality.tier;
+    this.lastQualitySetting = this.store.get().quality;
 
     this.mediaQuery =
       typeof window.matchMedia === 'function'
@@ -141,6 +148,8 @@ export class App {
             capabilities: this.capabilities,
             reducedMotion: this.store.resolvedMotion() === 'reduce',
             onPerf: this.handlePerf,
+            onGovernor: this.handleGovernor,
+            onAutoTier: this.handleAutoTier,
             onContextLost: this.handleContextLost,
             onContextRestored: this.handleContextRestored,
             onHover: this.handleHover,
@@ -359,6 +368,19 @@ export class App {
     this.handleHandFrames(frames, timestampMs);
   }
 
+  getGovernor(): GovernorSnapshot {
+    return this.governor;
+  }
+
+  /**
+   * Debug/QA entry point: feeds synthetic frame samples through the same
+   * quality governor path used by the frame loop. Settings stay untouched.
+   */
+  injectPerf(samples: readonly GovernorSample[]): GovernorSnapshot {
+    if (!this.runtime) return this.governor;
+    return this.runtime.injectPerf(samples);
+  }
+
   getSnapshot(): DebugSnapshot {
     const settings = this.store.get();
     const atelier = this.runtime?.getSnapshot();
@@ -369,6 +391,7 @@ export class App {
       locale: settings.locale,
       motion: settings.motion,
       quality: this.quality,
+      governor: this.governor,
       perf: this.perf,
       introVisible: this.ui.isIntroVisible,
       capabilities: this.capabilities,
@@ -518,15 +541,28 @@ export class App {
   private applySettings(settings: Settings): void {
     const previousLocale = this.lastLocale;
     const previousMotion = this.lastMotion;
+    const previousMode = this.quality.mode;
     const previousTier = this.lastQualityTier;
-    const nextQuality = resolveQuality(settings.quality, this.capabilities);
+    const qualityChanged = settings.quality !== this.lastQualitySetting;
+    let nextQuality = this.quality;
 
-    if (settings.quality !== 'auto' && nextQuality.tier !== settings.quality) {
-      this.store.update({ quality: nextQuality.tier });
+    if (qualityChanged) {
+      nextQuality = resolveQuality(settings.quality, this.capabilities);
+
+      if (settings.quality !== 'auto' && nextQuality.tier !== settings.quality) {
+        this.store.update({ quality: nextQuality.tier });
+      }
+
+      this.quality = nextQuality;
+      this.lastQualitySetting = this.store.get().quality;
+
+      if (this.runtime) {
+        this.runtime.setQuality(nextQuality);
+      } else {
+        this.governor = initialGovernorSnapshot(nextQuality);
+      }
     }
 
-    this.quality = nextQuality;
-    this.runtime?.setQuality(nextQuality);
     const reducedMotion = this.store.resolvedMotion() === 'reduce';
     this.runtime?.setReducedMotion(reducedMotion);
 
@@ -553,7 +589,7 @@ export class App {
     if (settings.motion !== previousMotion) {
       this.bus.emit('motion:changed', settings.motion);
     }
-    if (nextQuality.tier !== previousTier) {
+    if (nextQuality.tier !== previousTier || nextQuality.mode !== previousMode) {
       this.bus.emit('quality:changed', nextQuality);
     }
 
@@ -584,9 +620,27 @@ export class App {
     this.ui.setPerf(
       sample,
       this.quality,
-      this.runtime?.getPixelRatio() ?? getQualityTier(this.quality.tier).dprCap,
+      this.runtime?.getPixelRatio() ??
+        getQualityTier(this.quality.tier).dprCap * this.governor.scale,
+      this.governor,
     );
     this.bus.emit('perf:sample', sample);
+  };
+
+  private readonly handleGovernor = (snapshot: GovernorSnapshot): void => {
+    this.governor = snapshot;
+    this.bus.emit('governor:changed', snapshot);
+  };
+
+  private readonly handleAutoTier = (quality: QualitySnapshot): void => {
+    const previousTier = this.quality.tier;
+    this.quality = quality;
+    if (quality.tier === previousTier) return;
+
+    this.lastQualityTier = quality.tier;
+    this.handTracker?.setFps(VISION_FPS[quality.tier]);
+    this.ui.update(this.uiState());
+    this.bus.emit('quality:changed', quality);
   };
 
   private readonly handleHover = (gift: GiftId | null): void => {

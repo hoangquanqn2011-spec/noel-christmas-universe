@@ -52,24 +52,35 @@ const REQUIRED_FILES = [
   'README.md',
   'SECURITY.md',
   'docs/ARCHITECTURE.md',
+  'docs/ASSETS.md',
   'docs/DECISIONS.md',
+  'docs/DEVICE-MATRIX.md',
+  'docs/GESTURE-CALIBRATION.md',
   'docs/GIFT-PASSAGES.md',
   'docs/HAND-CAMERA.md',
+  'docs/HANDOVER.md',
   'docs/P0-GATE.md',
   'docs/P1-GATE.md',
   'docs/P2-GATE.md',
   'docs/P3-GATE.md',
   'docs/P4-GATE.md',
   'docs/P5-GATE.md',
+  'docs/P6-GATE.md',
   'docs/PRIVACY.md',
+  'docs/RELEASE-RUNBOOK.md',
   'docs/ROADMAP.md',
-  'docs/ASSETS.md',
+  'docs/benchmarks/README.md',
   'docs/benchmarks/p1-particles.json',
   'docs/benchmarks/p2-environments.json',
   'docs/benchmarks/p3-gestures.json',
   'docs/benchmarks/p4-atelier.json',
   'docs/benchmarks/p4-hand-camera.json',
   'docs/benchmarks/p5-atelier-5.3.json',
+  'docs/benchmarks/p6-atelier.json',
+  'docs/incidents/2026-12-17-rollback-drill.md',
+  'docs/templates/INCIDENT.md',
+  'docs/templates/POSTMORTEM.md',
+  'docs/templates/ROLLBACK.md',
   'eslint.config.js',
   'index.html',
   'package-lock.json',
@@ -82,7 +93,10 @@ const REQUIRED_FILES = [
   'scripts/benchmark-atelier.mjs',
   'scripts/benchmark-hand-camera.mjs',
   'scripts/measure-camera.mjs',
+  'scripts/package-release.mjs',
+  'scripts/check-release.mjs',
   'scripts/scenery-manifest.mjs',
+  'scripts/setup-assets.mjs',
   'scripts/setup-scenery.mjs',
   'scripts/check-scenery.mjs',
   'src/app/App.ts',
@@ -91,6 +105,7 @@ const REQUIRED_FILES = [
   'src/config/quality.ts',
   'src/config/vision.ts',
   'src/contracts/particles.ts',
+  'src/contracts/governor.ts',
   'src/features/atelier/handCamera.ts',
   'src/features/atelier/grab.ts',
   'src/features/atelier/hearth.ts',
@@ -115,6 +130,7 @@ const REQUIRED_FILES = [
   'src/i18n/vi.ts',
   'src/main.ts',
   'src/render/Backdrop.ts',
+  'src/render/QualityGovernor.ts',
   'src/render/Runtime.ts',
   'src/ui/UI.ts',
   'src/ui/styles.css',
@@ -131,6 +147,8 @@ const REQUIRED_FILES = [
   'tests/unit/passages.test.ts',
   'tests/unit/scenery.test.ts',
   'tests/unit/quality.test.ts',
+  'tests/unit/quality-governor.test.ts',
+  'tests/unit/release-package.test.ts',
   'tests/unit/gesture-state-machine.test.ts',
   'tests/unit/hand-tracker.test.ts',
   'tsconfig.json',
@@ -139,6 +157,7 @@ const REQUIRED_FILES = [
   'vitest.config.ts',
   '.github/workflows/ci.yml',
   '.github/workflows/deploy-pages.yml',
+  '.github/workflows/release.yml',
 ];
 
 const REQUIRED_SCRIPTS = [
@@ -154,6 +173,7 @@ const REQUIRED_SCRIPTS = [
   'docs:screenshots',
   'format:check',
   'lint',
+  'package:release',
   'preview',
   'setup:assets',
   'setup:scenery',
@@ -576,6 +596,173 @@ await check('atelier benchmark evidence', async () => {
   );
 });
 
+await check('adaptive governor contract', async () => {
+  const governor = await read('src/render/QualityGovernor.ts');
+  assert(
+    !/from\s+['"]three['"]|document\.|window\./.test(governor),
+    'QualityGovernor must stay a pure module with no Three.js or DOM access.',
+  );
+  for (const token of [
+    'RENDER_SCALE_STEPS',
+    'AUTO_TIER_CAP',
+    'ceilingTier',
+    'warmupSamples',
+    'cooldownSamples',
+    'allowTierChange',
+  ]) {
+    assert(governor.includes(token), `QualityGovernor is missing ${token}.`);
+  }
+  assert(
+    /RENDER_SCALE_STEPS\s*=\s*\[1,\s*0\.85,\s*0\.72,\s*0\.6,\s*0\.5\]/.test(governor),
+    'The render-scale grid must stay 1 → 0.85 → 0.72 → 0.6 → 0.5.',
+  );
+  assert(
+    /candidate\s*!==\s*'cinematic'/.test(governor),
+    'The governor must never recommend CINEMATIC automatically.',
+  );
+
+  const runtime = await read('src/render/Runtime.ts');
+  for (const token of ['new QualityGovernor', 'injectPerf', 'allowTierChange', 'onAutoTier']) {
+    assert(runtime.includes(token), `Runtime is missing governor integration: ${token}.`);
+  }
+
+  const scene = await read('src/features/atelier/AtelierScene.ts');
+  assert(
+    scene.includes('setRenderScale') && scene.includes('basePixelRatio * this.renderScale'),
+    'AtelierScene must apply the governor render scale to the tier DPR cap.',
+  );
+
+  const ui = await read('src/ui/UI.ts');
+  assert(
+    ui.includes('data-perf="governor"') && ui.includes("'perf.governor'"),
+    'The performance HUD must show the governor row.',
+  );
+
+  const debug = await read('src/app/debug.ts');
+  assert(
+    debug.includes('injectPerf') && debug.includes('governor()'),
+    'The debug API must expose governor() and injectPerf().',
+  );
+
+  const events = await read('src/contracts/events.ts');
+  assert(
+    events.includes("'governor:changed'") &&
+      events.includes('readonly governor: GovernorSnapshot;'),
+    'The app event map and debug snapshot must expose governor state.',
+  );
+
+  for (const locale of ['vi', 'en']) {
+    const source = await read(`src/i18n/${locale}.ts`);
+    assert(
+      source.includes("'perf.governor'") && source.includes("'perf.modeAuto'"),
+      `src/i18n/${locale}.ts is missing governor HUD strings.`,
+    );
+  }
+});
+
+await check('release packaging and P6 handover evidence', async () => {
+  const packager = await read('scripts/package-release.mjs');
+  for (const token of [
+    'FIXED_DOS_DATE',
+    'UTF8_FLAG',
+    'FIXED_DOS_TIME = 0',
+    'deflateRawSync',
+    'verifyReleaseZip',
+    '.sha256',
+  ]) {
+    assert(packager.includes(token), `package-release.mjs is missing ${token}.`);
+  }
+  assert(
+    !packager.includes('new Date') && !packager.includes('Date.now'),
+    'package-release.mjs must not embed wall-clock time in the archive.',
+  );
+
+  const preflight = await read('scripts/check-release.mjs');
+  for (const token of ['packageDirectory', 'verifyReleaseZip', 'Reproducibility']) {
+    assert(preflight.includes(token), `check-release.mjs is missing ${token}.`);
+  }
+
+  const p6 = await read('docs/P6-GATE.md');
+  for (const token of ['v6.0.0', 'Not measured', 'rollback', 'QualityGovernor']) {
+    assert(p6.includes(token), `docs/P6-GATE.md is missing ${token}.`);
+  }
+
+  const drill = await read('docs/incidents/2026-12-17-rollback-drill.md');
+  for (const token of ['v6.0.0', 'v5.3.0', 'deploy-pages.yml', 'Run ID', 'Conclusion']) {
+    assert(drill.includes(token), `The rollback drill record is missing ${token}.`);
+  }
+  const runbook = await read('docs/RELEASE-RUNBOOK.md');
+  for (const token of [
+    'workflow_dispatch',
+    'gh workflow run deploy-pages.yml',
+    'not cryptographically signed',
+    'package:release',
+    'docs/templates/POSTMORTEM.md',
+  ]) {
+    assert(runbook.includes(token), `docs/RELEASE-RUNBOOK.md is missing ${token}.`);
+  }
+
+  const matrix = await read('docs/DEVICE-MATRIX.md');
+  assert(
+    matrix.includes('Not measured') && matrix.includes('thermal'),
+    'docs/DEVICE-MATRIX.md must keep the unmeasured rows and thermal protocol.',
+  );
+
+  const calibration = await read('docs/GESTURE-CALIBRATION.md');
+  assert(
+    calibration.includes('not measured') && calibration.includes('measure:camera'),
+    'docs/GESTURE-CALIBRATION.md must state what is not measured and the command.',
+  );
+
+  const handover = await read('docs/HANDOVER.md');
+  for (const token of ['npm ci', 'npm run verify', 'npm run package:release', 'Clean-clone']) {
+    assert(handover.includes(token), `docs/HANDOVER.md is missing ${token}.`);
+  }
+
+  const archive = await read('docs/benchmarks/README.md');
+  assert(
+    archive.includes('p6-atelier.json') && archive.includes('Display cap'),
+    'docs/benchmarks/README.md must index p6-atelier.json and the display-cap caveat.',
+  );
+
+  const privacy = await read('docs/PRIVACY.md');
+  assert(
+    privacy.includes('Version: 6.0.0') && privacy.includes('Adaptive governor (v6.0.0)'),
+    'docs/PRIVACY.md must document the v6.0.0 governor data surface.',
+  );
+
+  const architecture = await read('docs/ARCHITECTURE.md');
+  assert(
+    architecture.includes('P6 / v6.0.0') && architecture.includes('Adaptive governor (v6.0.0)'),
+    'docs/ARCHITECTURE.md must record the P6 architecture.',
+  );
+
+  const report = JSON.parse(await read('docs/benchmarks/p6-atelier.json'));
+  assert(report.schema === 1, 'Unexpected P6 benchmark schema version.');
+  assert(
+    report.environment?.capabilities?.webgl2 === true && report.environment?.cpu,
+    'The P6 benchmark must record WebGL2 and the reference CPU.',
+  );
+  assert(
+    Array.isArray(report.results) && report.results.length >= 1,
+    'The P6 benchmark must measure at least one tier.',
+  );
+  assert(
+    Array.isArray(report.worlds) && report.worlds.length === 7,
+    'The P6 benchmark must keep all seven authored worlds.',
+  );
+  for (const result of report.results) {
+    assert(
+      Number.isFinite(result.p95Ms) && result.p95Ms > 0 && result.frames >= 60,
+      `Invalid P6 benchmark result for ${result.requested}.`,
+    );
+  }
+  assert(
+    Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
+    `The P6 benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
 await check('passage contract', async () => {
   const passages = await read('src/features/atelier/passages.ts');
   assert(
@@ -849,7 +1036,12 @@ await check('realis contract', async () => {
 
 await check('workflow contract', async () => {
   const ci = await read('.github/workflows/ci.yml');
-  for (const command of ['npm ci', 'npm run verify', 'npm run test:browser']) {
+  for (const command of [
+    'npm ci',
+    'npm run verify',
+    'npm run package:release',
+    'npm run test:browser',
+  ]) {
     assert(ci.includes(command), `CI workflow is missing "${command}".`);
   }
 
@@ -874,10 +1066,19 @@ await check('workflow contract', async () => {
     'npm run setup:scenery -- --strict',
     'node scripts/check-gesture-assets.mjs dist',
     'node scripts/check-scenery.mjs dist',
-    'noel-${GITHUB_REF_NAME}-dist.zip',
+    'Check tag provenance',
+    'git cat-file -t',
+    'npm run package:release',
+    '--tag "${TAG}"',
+    '--out "release/noel-${TAG}-dist.zip"',
+    'noel-${GITHUB_REF_NAME}-dist.zip.sha256',
   ]) {
     assert(release.includes(command), `Release workflow is missing "${command}".`);
   }
+  assert(
+    !/\bzip\s+-r\b/.test(release),
+    'Release workflow must use scripts/package-release.mjs instead of zip -r.',
+  );
 });
 
 const summary = [

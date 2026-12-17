@@ -4,6 +4,92 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0] — 2026-12-17
+
+P6 closes the seven-phase programme with an adaptive governor, reproducible
+release artifacts, a drilled rollback and the handover documentation. All
+physical-device and real-webcam gaps stay labelled as unmeasured.
+
+### Added
+
+- **Adaptive quality governor.** `src/render/QualityGovernor.ts` is a pure
+  frame-time governor with a `4`-sample warm-up, fixed render-scale steps
+  (`1 → 0.85 → 0.72 → 0.6 → 0.5`), slow/headroom hysteresis (`p95 > 22 ms` /
+  `p95 ≤ 18 ms`), an `8`-sample cooldown, and auto-only tier steps bounded by the
+  starting tier and `AUTO_TIER_CAP` (`ULTRA`). Manual tiers and stored settings
+  are never rewritten; tier changes are vetoed while a passage is in flight.
+  `AtelierScene.setRenderScale()` applies the multiplier to the tier DPR cap and
+  resizes the renderer, composer, grade and point shaders without changing the
+  CSS canvas size.
+- **Governor observability.** `snapshot().governor`, `window.__NOEL__.governor()`
+  and `window.__NOEL__.injectPerf(samples)` (synthetic QA path, persisted
+  nowhere), a `governor:changed` event, and an `Auto/Manual · scale×` row in the
+  performance HUD in both locales.
+- **Deterministic release packaging.** `scripts/package-release.mjs` writes a
+  ZIP32 archive with sorted UTF-8 entries, fixed `1980-01-01` timestamps, `0644`
+  modes and a sibling `.sha256`. `scripts/check-release.mjs`
+  (`npm run package:release`) verifies tag/version/changelog agreement, packages
+  twice for byte equality, and verifies the checksum and deterministic rebuild.
+  CI checks packaging on every PR; the Release workflow checks the tag is
+  annotated, warns when it is not signed, packages the tag and publishes both
+  `noel-vX.Y.Z-dist.zip` and `noel-vX.Y.Z-dist.zip.sha256`.
+- **Release, rollback and incident documentation.** `docs/RELEASE-RUNBOOK.md`
+  (release, rollback, incident flow and signing runbook), templates in
+  `docs/templates/`, and the live Pages rollback drill record in
+  `docs/incidents/2026-12-17-rollback-drill.md`.
+- **Handover and evidence docs.** `docs/HANDOVER.md`, `docs/DEVICE-MATRIX.md`
+  (device matrix plus thermal/battery protocol), `docs/GESTURE-CALIBRATION.md`
+  (provisional thresholds plus real-webcam protocol), `docs/benchmarks/README.md`
+  (archive index and limitations), `docs/P6-GATE.md`, and
+  `docs/benchmarks/p6-atelier.json`.
+- **Tests.** `tests/unit/quality-governor.test.ts`,
+  `tests/unit/release-package.test.ts` and a Playwright governor journey in
+  `tests/browser/app.spec.ts`.
+
+### Changed
+
+- `Runtime` owns the governor, feeds it frame stats, applies scale decisions and
+  rebuilds the scene on an auto tier step; `App` tracks the governor snapshot,
+  emits `governor:changed` and reports the effective pixel ratio to the HUD.
+- `DebugSnapshot` carries `governor`; the performance HUD shows the governor
+  mode and scale; `settings.cinematicWarning` now points at `docs/P6-GATE.md`.
+- Version and documentation moved to `6.0.0` / P6, including `README.md`,
+  `AGENTS.md`, `ARCHITECTURE.md`, `PRIVACY.md`, `ASSETS.md`, `CONTRIBUTING.md`,
+  `ROADMAP.md`, `DECISIONS.md` (ADR-036, ADR-037) and `HAND-CAMERA.md`.
+- `package-lock.json` is back in sync with the package version.
+- `scripts/check-project.mjs` now requires the P6 docs, scripts, governor
+  contract, workflow packaging steps and P6 evidence invariants.
+
+### Performance
+
+- The governor's state machine is covered by unit tests; its wiring is covered by
+  a synthetic browser journey. `npm run benchmark:atelier -- --out=p6-atelier.json`
+  re-ran the P5 seven-world scene on the reference machine after integration
+  (see `docs/P6-GATE.md` for the table); it does not measure the governor on a
+  physical slow device.
+
+### Unchanged
+
+- Pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and optional pinch-grab open
+  the gifts as before. Camera consent, local-only processing and the privacy
+  surface are unchanged; frame timing statistics stay in memory.
+- `CINEMATIC 2M` remains manual opt-in with its visible warning; `AUTO` still
+  caps at `ULTRA`. No new runtime dependency and no new binary asset.
+
+### Not measured
+
+- Physical Android/iOS/tablet devices, low-end GPUs, thermal behaviour and
+  battery drain. Protocols are in `docs/DEVICE-MATRIX.md`; no results exist.
+- Real-webcam pinch, openness, push and grab calibration, accuracy or latency.
+  Protocol is in `docs/GESTURE-CALIBRATION.md`; `measure:camera` has not been
+  run for this release.
+- Cross-platform byte-identical builds: the deterministic guarantee covers
+  packaging a given `dist/` tree on one Node/zlib toolchain, not the Vite build
+  itself.
+- Cryptographically signed tags: tags are annotated but no signing key is
+  configured; the Release workflow warns and the runbook explains how to enable
+  signing later.
+
 ## [5.3.0] — 2026-12-16
 
 P5's seven-world arc is complete: every gift now opens onto its own set.

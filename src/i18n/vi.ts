@@ -76,7 +76,7 @@ export const vi = {
   'settings.qualityAutoOption': 'Tự động · {tier}',
   'settings.qualityBudget': 'Ngân sách hiện tại: tối đa {count} chi tiết',
   'settings.cinematicWarning':
-    'CINEMATIC là mức chi tiết nặng nhất và chỉ bật thủ công. Số đo hiện có trên một máy — xem docs/P4-GATE.md.',
+    'CINEMATIC là mức chi tiết nặng nhất và chỉ bật thủ công. Số đo hiện có trên một máy — xem docs/P6-GATE.md.',
   'settings.perf': 'Hiển thị hiệu năng',
   'settings.perfHint': 'FPS, p95 frame time, draw call và khoảng lấy nét.',
   'settings.privacyTitle': 'Quyền riêng tư',
@@ -131,6 +131,9 @@ export const vi = {
   'camera.error.unknown': 'Không thể bật camera. Hãy thử lại.',
 
   'perf.title': 'Hiệu năng',
+  'perf.governor': 'Điều tiết',
+  'perf.modeAuto': 'Tự động',
+  'perf.modeManual': 'Thủ công',
   'perf.fps': 'FPS',
   'perf.frame': 'Khung hình',
   'perf.p95': 'p95',
@@ -182,7 +185,7 @@ export const vi = {
   'atelier.passage.travelling': 'Đang bước vào {world}. Nhấn Escape để bỏ qua hành trình.',
   'atelier.qualityOption': '{tier} · {count} chi tiết',
   'atelier.qualityHint':
-    'Cấp chi tiết điều khiển số kim, quả cầu, tuyết và hiệu ứng hậu kỳ. Tự động không bao giờ vượt ULTRA.',
+    'Cấp chi tiết điều khiển số kim, quả cầu, tuyết và hiệu ứng hậu kỳ. Tự động điều chỉnh độ phân giải và không bao giờ vượt ULTRA.',
   'atelier.perf.focus': 'Lấy nét',
   'atelier.hands.one': 'Tay 1',
   'atelier.hands.two': 'Tay 2',

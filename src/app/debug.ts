@@ -6,6 +6,8 @@ import type {
   GestureSnapshot,
   HandCameraSnapshot,
   HandFrame,
+  GovernorSample,
+  GovernorSnapshot,
   Locale,
   MotionPreference,
   PassageSnapshot,
@@ -18,11 +20,13 @@ export interface NoelDebugApi {
   camera(): CameraSnapshot;
   focusDistance(): number;
   handCamera(): HandCameraSnapshot;
+  governor(): GovernorSnapshot;
   passage(): PassageSnapshot;
   gesture(): GestureSnapshot;
   gestureControl(): GestureControl;
   routedGesture(): GestureControl;
   injectHands(frames: HandFrame[], timestampMs?: number): void;
+  injectPerf(samples: readonly GovernorSample[]): GovernorSnapshot;
   dismissIntro(): void;
   openSettings(): void;
   closeSettings(): void;
@@ -47,11 +51,13 @@ export const installDebugApi = (app: App): void => {
     camera: () => app.getCameraSnapshot(),
     focusDistance: () => app.getFocusDistance(),
     handCamera: () => app.getHandCamera(),
+    governor: () => app.getGovernor(),
     passage: () => app.getPassage(),
     gesture: () => app.getGestureSnapshot(),
     gestureControl: () => app.getGestureControl(),
     routedGesture: () => app.getRoutedGesture(),
     injectHands: (frames, timestampMs) => app.injectHands(frames, timestampMs),
+    injectPerf: (samples) => app.injectPerf(samples),
     dismissIntro: () => app.dismissIntro(),
     openSettings: () => app.openSettings(),
     closeSettings: () => app.closeSettings(),

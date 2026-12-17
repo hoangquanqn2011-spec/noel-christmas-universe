@@ -356,10 +356,53 @@ test('opens settings, changes quality and motion, and shows the performance HUD'
   await dialog.locator('[data-perf-toggle]').check();
   await expect(page.locator('[data-perf-panel]')).toBeVisible();
   await expect(page.locator('[data-perf="fps"]')).not.toHaveText('—', { timeout: 10_000 });
+  await expect(page.locator('[data-perf="governor"]')).not.toHaveText('—');
   await expect(page.locator('[data-perf="focus"]')).not.toHaveText('—');
 
   await dialog.locator('[data-settings-close]').click();
   await expect(dialog).toBeHidden();
+});
+
+test('governor adapts resolution on slow samples and keeps manual tiers', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+
+  // Auto mode on the software-WebGL runner starts on LOW; synthetic slow
+  // samples still drive the render-scale path through the real runtime.
+  await page.evaluate(() => window.__NOEL__?.setQuality('auto'));
+  await expect.poll(async () => (await readSnapshot(page)).quality.mode).toBe('auto');
+
+  const slowSample = { fps: 22, p95FrameMs: 45 };
+  const reduced = await page.evaluate((sample) => {
+    const api = window.__NOEL__;
+    if (!api) throw new Error('NOEL debug API is unavailable.');
+    return api.injectPerf(Array.from({ length: 7 }, () => sample));
+  }, slowSample);
+  expect(reduced.mode).toBe('auto');
+  expect(reduced.tier).toBe('low');
+  expect(reduced.scale).toBeLessThan(1);
+  expect(reduced.scaleDowns).toBeGreaterThanOrEqual(1);
+
+  // Manual selection resets the governor to full resolution and is never
+  // rewritten by slow frames: only the render scale may adapt.
+  await page.evaluate(() => window.__NOEL__?.setQuality('low'));
+  await expect.poll(async () => (await readSnapshot(page)).quality.mode).toBe('low');
+  const manual = await page.evaluate((sample) => {
+    const api = window.__NOEL__;
+    if (!api) throw new Error('NOEL debug API is unavailable.');
+    return api.injectPerf(Array.from({ length: 7 }, () => sample));
+  }, slowSample);
+  expect(manual.mode).toBe('low');
+  expect(manual.tier).toBe('low');
+  expect(manual.tierDowngrades).toBe(0);
+  expect(manual.scale).toBeLessThan(1);
+
+  const snapshot = await readSnapshot(page);
+  expect(snapshot.governor.tier).toBe('low');
+  expect(snapshot.quality.mode).toBe('low');
+  expect(await page.evaluate(() => window.__NOEL__?.governor().mode)).toBe('low');
 });
 
 test('warns when CINEMATIC 2M is selected on capable hardware', async ({ page }) => {

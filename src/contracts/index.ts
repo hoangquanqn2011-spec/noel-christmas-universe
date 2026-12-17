@@ -35,6 +35,14 @@ export {
 } from './atelier';
 export type { Capabilities, QualitySnapshot, QualityTierSpec } from './capabilities';
 export type { AppEventMap, DebugSnapshot, EnvironmentSnapshot, Unsubscribe } from './events';
+export type {
+  GovernorAction,
+  GovernorDecision,
+  GovernorReason,
+  GovernorSample,
+  GovernorSnapshot,
+} from './governor';
+export { GOVERNOR_ACTIONS } from './governor';
 export {
   ENVIRONMENT_IDS,
   LOCALES,

@@ -263,6 +263,7 @@ export class AtelierScene {
   private width = 1;
   private height = 1;
   private pixelRatio = 1;
+  private renderScale = 1;
   private disposed = false;
 
   constructor(options: AtelierSceneOptions) {
@@ -430,10 +431,11 @@ export class AtelierScene {
     this.width = Math.max(1, canvas.clientWidth || window.innerWidth);
     this.height = Math.max(1, canvas.clientHeight || window.innerHeight);
     const aspect = this.width / this.height;
-    this.pixelRatio = Math.min(
+    const basePixelRatio = Math.min(
       window.devicePixelRatio || 1,
       getQualityTier(this.options.tier).dprCap,
     );
+    this.pixelRatio = Math.max(0.25, basePixelRatio * this.renderScale);
 
     this.camera.aspect = aspect;
     this.camera.fov = CAMERA_FOV;
@@ -603,6 +605,21 @@ export class AtelierScene {
 
   getPixelRatio(): number {
     return this.renderer.getPixelRatio();
+  }
+
+  /** Adaptive resolution multiplier in [0.5, 1]; 1 is the tier's DPR cap. */
+  setRenderScale(scale: number): void {
+    if (this.disposed) return;
+
+    const next = clamp(Number.isFinite(scale) ? scale : 1, 0.5, 1);
+    if (next === this.renderScale) return;
+
+    this.renderScale = next;
+    this.resize();
+  }
+
+  getRenderScale(): number {
+    return this.renderScale;
   }
 
   resetIntro(): void {

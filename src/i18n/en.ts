@@ -77,7 +77,7 @@ export const en: Record<TranslationKey, string> = {
   'settings.qualityAutoOption': 'Auto · {tier}',
   'settings.qualityBudget': 'Current budget: up to {count} details',
   'settings.cinematicWarning':
-    'CINEMATIC is the heaviest detail budget and stays manual. Measurements exist for one machine only — see docs/P4-GATE.md.',
+    'CINEMATIC is the heaviest detail budget and stays manual. Measurements exist for one machine only — see docs/P6-GATE.md.',
   'settings.perf': 'Show performance',
   'settings.perfHint': 'FPS, p95 frame time, draw calls and focus distance.',
   'settings.privacyTitle': 'Privacy',
@@ -131,6 +131,9 @@ export const en: Record<TranslationKey, string> = {
   'camera.error.unknown': 'The camera could not start. Please try again.',
 
   'perf.title': 'Performance',
+  'perf.governor': 'Governor',
+  'perf.modeAuto': 'Auto',
+  'perf.modeManual': 'Manual',
   'perf.fps': 'FPS',
   'perf.frame': 'Frame',
   'perf.p95': 'p95',
@@ -183,7 +186,7 @@ export const en: Record<TranslationKey, string> = {
   'atelier.passage.travelling': 'Travelling into {world}. Press Escape to skip the journey.',
   'atelier.qualityOption': '{tier} · {count} details',
   'atelier.qualityHint':
-    'Detail tier controls needles, baubles, snow and post effects. Auto never exceeds ULTRA.',
+    'Detail tier controls needles, baubles, snow and post effects. Auto adapts resolution and never exceeds ULTRA.',
   'atelier.perf.focus': 'Focus',
   'atelier.hands.one': 'Hand 1',
   'atelier.hands.two': 'Hand 2',

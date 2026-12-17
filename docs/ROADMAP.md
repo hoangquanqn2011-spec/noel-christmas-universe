@@ -151,21 +151,48 @@ axe violations; every world has its own evidence. The seven-world table and the
 explicit not-measured list are in [`P5-GATE.md`](P5-GATE.md). Mobile, low-end,
 thermal and real-webcam measurements are carried into P6.
 
-## P6 — Release hardening and handover
+## P6 — Release hardening and handover (shipped, v6.0.0)
 
 **Theme:** the project can survive its authors.
 
-- Reproducible release artifacts and signed tags.
-- Incident, rollback and postmortem templates exercised once.
-- Mobile and low-end device matrix, thermal and battery checks.
-- Adaptive resolution and quality governor.
-- Real-webcam calibration for pinch, openness and push thresholds.
-- Final architecture, privacy, asset and contribution documentation.
-- Archive of benchmark evidence and known limitations.
-- Handover checklist for a new maintainer or AI agent.
+- **Adaptive resolution and quality governor.** _(shipped)_ Pure
+  `QualityGovernor` reads the `0.5 s` p95 frame sample, warms up, lowers render
+  scale in fixed steps under sustained slow frames, raises it with headroom, and
+  steps tiers only in `auto` mode, bounded by its starting tier and
+  `AUTO_TIER_CAP`. Manual tiers and saved settings are never rewritten. HUD,
+  debug snapshot and synthetic browser test included. See ADR-036.
+- **Reproducible release artifacts.** _(shipped)_ `npm run package:release`
+  builds a deterministic ZIP twice and writes a sibling `.sha256`; CI checks it
+  on every PR and Release publishes both assets. Tags are annotated but remain
+  **unsigned** — no signing key is configured; the signing runbook is in
+  [`RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md). See ADR-037.
+- **Incident, rollback and postmortem templates exercised once.** _(shipped)_
+  Templates live in `docs/templates/`; the live Pages rollback drill record is
+  [`incidents/2026-12-17-rollback-drill.md`](incidents/2026-12-17-rollback-drill.md)
+  with workflow run IDs and live-version verification.
+- **Mobile and low-end device matrix, thermal and battery checks.** _(protocol
+  and honest status)_ [`DEVICE-MATRIX.md`](DEVICE-MATRIX.md) records the measured
+  reference desktop, emulated mobile layout and software-GL CI rows, and marks
+  physical mobile, low-end GPU, thermal and battery rows **not measured** with a
+  repeatable protocol.
+- **Real-webcam calibration for pinch, openness and push thresholds.**
+  _(protocol only — unmeasured)_ [`GESTURE-CALIBRATION.md`](GESTURE-CALIBRATION.md)
+  lists the provisional thresholds, synthetic coverage, the `measure:camera`
+  procedure and the honesty rules. No real-camera accuracy, latency or threshold
+  claim is made.
+- **Final architecture, privacy, asset and contribution documentation.**
+  _(shipped)_ Updated `ARCHITECTURE.md`, `PRIVACY.md`, `ASSETS.md`,
+  `CONTRIBUTING.md`, `README.md` and `AGENTS.md`.
+- **Archive of benchmark evidence and known limitations.** _(shipped)_
+  [`benchmarks/README.md`](benchmarks/README.md) indexes every run and records
+  the display cap, single-machine and synthetic-hand limitations.
+- **Handover checklist for a new maintainer or AI agent.** _(shipped)_
+  [`HANDOVER.md`](HANDOVER.md) with clean-clone, deploy, rollback and evidence
+  verification steps.
 
 **Gate:** a clean clone can build, test, deploy and roll back using only the
-documentation.
+documentation. Evidence, explicit not-measured list and the live drill record are
+in [`P6-GATE.md`](P6-GATE.md).
 
 ## Standing constraints
 

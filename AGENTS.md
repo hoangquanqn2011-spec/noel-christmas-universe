@@ -36,7 +36,9 @@ document is updated with evidence and the version tag exists.
 | P5    | Realis: filmic rendering, hand-grab, seven worlds  |
 | P6    | Release hardening, documentation and handover      |
 
-Do not start the next phase while the current gate is red.
+Do not start the next phase while the current gate is red. P6 closes the
+seven-phase programme at `6.0.0`; after that the repository is in maintenance
+mode and a new phase needs explicit owner approval.
 
 ## 3. Branch, commit and PR rules
 
@@ -129,9 +131,16 @@ A change is not ready when any of these fail, even if the feature "works".
 
 - `package.json`, `src/config/app.ts`, `CHANGELOG.md` and the git tag must agree.
 - Release flow: merge PR → wait for CI and Pages → annotated tag `vX.Y.Z` →
-  GitHub Release with notes and build artifact.
-- Rollback: re-run **Deploy GitHub Pages** on the previous tag, or revert the
-  merge commit. Never delete the failed release tag; document the incident.
+  GitHub Release with notes, reproducible `noel-vX.Y.Z-dist.zip` and its
+  `.sha256`. Follow [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md); the
+  release workflow also checks tag provenance. Signing keys are not configured
+  as of `v6.0.0`, so tags are annotated unsigned and the workflow warns — never
+  describe them as signed without a verified signature.
+- Rollback: re-run **Deploy GitHub Pages** on the previous tag (`workflow_dispatch`
+  input `ref`), or revert the merge commit. Never delete the failed release tag;
+  document the incident with `docs/templates/` and record the rollback. The
+  procedure was drilled on 2026-12-17 — see
+  [`docs/incidents/2026-12-17-rollback-drill.md`](docs/incidents/2026-12-17-rollback-drill.md).
 - A release is not done until the live URL serves the tagged build.
 
 ## 11. How to evolve this project with an AI agent
@@ -149,8 +158,9 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `5.3.0` (P5 line, 2026-12-16). The P4 gate itself shipped `4.0.0`;
-  P5 ships its last content release with `5.3.0`.
+- Version: `6.0.0` (P6 line, 2026-12-17). All seven phases are closed; the
+  repository is in maintenance mode. Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
+  [`docs/HANDOVER.md`](docs/HANDOVER.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
   Since `5.0.0` it is lit by a pinned CC0 HDRI through a PMREM environment,
@@ -158,7 +168,11 @@ A change is not ready when any of these fail, even if the feature "works".
   `ShadowMaterial` catcher above the shader ground; the snow and the trunk read
   CC0 albedo/normal/roughness maps and gift wrap carries a procedural paper-grain
   normal. All of it is optional: a build without `npm run setup:scenery` keeps
-  the procedural look and reports `realis.hdri: false`.
+  the procedural look and reports `realis.hdri: false`. Since `6.0.0`,
+  `QualityGovernor` adapts render scale in every quality mode from the `0.5 s`
+  p95 frame sample and may step tiers only in `auto` mode, bounded by its
+  starting tier and `AUTO_TIER_CAP`; manual tiers and persisted settings are
+  never rewritten. See `docs/ARCHITECTURE.md` §7.1.
 - Input: pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and projected accessible
   target buttons; the optional P3 camera pipeline feeds gesture strength but is
   never required. Since `4.1.0`, tracked hands also frame the camera and rack
@@ -170,7 +184,8 @@ A change is not ready when any of these fail, even if the feature "works".
   runtime and the pinned hand model, so the live camera loads them from the same
   origin instead of showing the missing-assets toast. Since `5.1.0`, a pinch near
   a lid grabs it and an upward pull opens the gift, with the passage inheriting
-  the lid aperture. See `docs/HAND-CAMERA.md`.
+  the lid aperture. See `docs/HAND-CAMERA.md`. Real-webcam threshold calibration
+  remains unmeasured; the protocol is `docs/GESTURE-CALIBRATION.md`.
 - Passages: since `4.2.0`, opening a gift plays a 2.2 s skippable journey into
   that gift's palette, motes and camera move; the message card waits for
   arrival. Since `5.2.0`, the ember gift raises the Ember Hearth; since `5.3.0`,
@@ -179,9 +194,17 @@ A change is not ready when any of these fail, even if the feature "works".
   — built at scene start, placed behind the gift row on either side of the
   journey panel, and blended by the passage. Only one set is visible at a time.
   See `docs/GIFT-PASSAGES.md` and `docs/ARCHITECTURE.md`.
+- Release: `npm run package:release` deterministically zips `dist/` and writes a
+  sibling `.sha256`; Release publishes both assets. Rollback/incident flows were
+  drilled live; templates live in `docs/templates/`, the runbook in
+  `docs/RELEASE-RUNBOOK.md`. Tags are annotated but not cryptographically signed
+  (no key configured).
 - Audio: none.
 - Environments: Golden, Frozen, Classic and Cyber presets are retained in the
   repository and settings for a revert, but the Atelier does not render them.
-- Next gate: P6 — release hardening, device matrix, adaptive governor and
-  handover. P5 evidence, including the explicit not-measured list, is in
-  `docs/P5-GATE.md`.
+- Unmeasured: physical mobile/tablet/low-end GPU performance, thermal and
+  battery behaviour, high-DPR desktop cost, real-webcam accuracy/latency and
+  real gesture thresholds. See `docs/DEVICE-MATRIX.md` and
+  `docs/GESTURE-CALIBRATION.md` before touching any related claim.
+- Next gate: none — P6 is the final gate. Follow the handover checklist for
+  maintenance and do not silently begin a new phase.

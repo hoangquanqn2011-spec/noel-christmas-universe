@@ -686,15 +686,81 @@ The hidden groups cost memory but no draw calls; the benchmark measures each set
 separately. The placement is a pure function, so the flanking and narrow-frame
 squeeze are unit-tested without a renderer.
 
+## ADR-036 — The adaptive governor is pure, scale-first and auto-only for tiers
+
+**Date:** 2026-12-17 · **Status:** accepted · **Phase:** P6 (v6.0.0)
+
+**Decision:** `QualityGovernor` is a pure class with no Three.js or DOM
+dependency. `Runtime` feeds it the `{ fps, p95FrameMs }` pair from the `0.5 s`
+`FrameMonitor` flush and applies decisions: `scale-down`/`scale-up` call
+`AtelierScene.setRenderScale()`, which multiplies the tier's `dprCap` on fixed
+steps `1 → 0.85 → 0.72 → 0.6 → 0.5` and resizes the renderer, composer, grade
+pass and point shaders; `tier-down`/`tier-up` happen only in `auto` mode, rebuild
+the scene at the new tier and never exceed the starting tier or `AUTO_TIER_CAP`
+(`ULTRA`). The thresholds are `4` warm-up samples, `p95 > 22 ms` for `3` samples
+to lower scale, `≥ 4` at the scale floor to lower a tier, `p95 ≤ 18 ms` for `8`
+samples to raise scale, `12` to raise a tier, and an `8`-sample cooldown after
+every action. Tier changes are vetoed during an in-flight passage. A quality or
+mode change resets the governor; manual tiers are never rewritten and the stored
+setting is never touched.
+
+**Why:** the P5 evidence showed a display-capped reference machine and a wide
+gap of unmeasured devices. A governor gives slow devices a graceful path without
+pretending those devices were benchmarked. Scaling resolution before changing
+tier preserves the authored composition and avoids rebuilding geometry and
+shaders on the first slow moment; stepping tiers only in `auto` keeps a manual
+`HIGH` or `CINEMATIC` choice from silently becoming another tier. Keeping the
+module pure makes the timing rules unit-testable in milliseconds and lets the
+browser test inject synthetic samples through the real runtime path.
+
+**Consequences:** on a device that cannot keep up even at `LOW` and `0.5×` the
+governor stops adjusting instead of hiding the problem; that state is observable
+in `snapshot().governor` and the HUD. Resolution scaling lowers GPU and fill-rate
+work but not geometry or draw calls; tier steps (auto only) address those. The
+governor has synthetic evidence only — no physical mobile or low-end measurement
+exists yet, so it is a safety mechanism, not a performance claim. `CINEMATIC`
+stays manual opt-in with its warning.
+
+## ADR-037 — Deterministic release ZIPs, checksum assets and a documented signing gap
+
+**Date:** 2026-12-17 · **Status:** accepted · **Phase:** P6 (v6.0.0)
+
+**Decision:** `scripts/package-release.mjs` writes a ZIP32 archive with sorted
+UTF-8 entries, fixed timestamps (`1980-01-01`), fixed permissions (`0644`) and
+fixed deflate level, plus a sibling `.sha256` in `sha256sum -c` format.
+`scripts/check-release.mjs` (`npm run package:release`) checks tag/version/app/
+changelog agreement, packages `dist/` twice to prove byte equality, and verifies
+the checksum and a deterministic rebuild. CI runs it on every PR; the Release
+workflow runs it on the tag, checks the tag is annotated, warns when it is not
+cryptographically signed, and uploads both the ZIP and `.sha256` to the GitHub
+Release. Rollback is a `workflow_dispatch` of `deploy-pages.yml` with the `ref`
+input pointing at the last known-good tag.
+
+**Why:** the previous release workflow used `zip -r` over `dist`, which embeds
+file timestamps and filesystem order, and published no checksum. A deterministic
+archive makes the artifact verifiable and repeatable for a given `dist/` tree and
+Node/zlib toolchain without adding a dependency. Publishing the checksum lets a
+user detect a truncated or altered download. Documenting rollback as a dispatch
+input turns the existing Pages workflow into a real rollback mechanism.
+
+**Consequences:** the guarantee is reproducible packaging, not cross-platform
+byte-identical Vite builds; zlib versions may differ between Node builds, so the
+checksum in each workflow log is authoritative for that artifact. No signing key
+is configured for this repository, so tags remain annotated but unsigned and
+the workflow logs a warning; the signing steps are documented in
+`docs/RELEASE-RUNBOOK.md` and must be verified before any "signed release" claim.
+Rollback rebuilds the target tag and does not need data migration because
+`localStorage` key/version is unchanged.
+
 ## Open decisions
 
-| Topic                   | Needed by   | Notes                                                         |
-| ----------------------- | ----------- | ------------------------------------------------------------- |
-| License                 | before v1.0 | Public repo still has no reuse grant; P4 shipped without one  |
-| TypeScript 7            | P6          | Major toolchain change; run a compatibility spike             |
-| @types/node 26          | post-P4     | Keep aligned with the Node 22 LTS baseline for now            |
-| Adaptive governor       | P6          | Needs the atelier measurements and a thermal test             |
-| Mobile performance      | P6          | The current mobile journey is a layout check, not a benchmark |
-| Real webcam calibration | P6          | Pinch, openness and push thresholds still need real hands     |
-| Audio                   | P5 or later | No Web Audio graph exists yet; needs an autoplay-safe design  |
-| Custom domain           | post-P4     | Default Pages URL is intentional for now                      |
+| Topic                   | Needed by   | Notes                                                                                          |
+| ----------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| License                 | before v1.0 | Public repo still has no reuse grant; `v6.0.0` shipped without one                             |
+| Tag signing key         | post-v6.0.0 | Annotated tags are unsigned; configure a signing key and verify one tag before claiming signed |
+| TypeScript 7            | post-v6.0.0 | Major toolchain change; run a compatibility spike                                              |
+| @types/node 26          | post-P6     | Keep aligned with the Node 22 LTS baseline for now                                             |
+| Mobile performance      | post-v6.0.0 | Protocol in `DEVICE-MATRIX.md`; physical devices, thermal and battery still unmeasured         |
+| Real webcam calibration | post-v6.0.0 | Protocol in `GESTURE-CALIBRATION.md`; pinch/openness/push/grab thresholds still provisional    |
+| Audio                   | post-v6.0.0 | No Web Audio graph exists yet; needs an autoplay-safe design                                   |
+| Custom domain           | post-v6.0.0 | Default Pages URL is intentional for now                                                       |

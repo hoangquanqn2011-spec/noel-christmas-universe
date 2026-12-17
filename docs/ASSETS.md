@@ -68,6 +68,17 @@ The model is pinned to `7,819,105` bytes and SHA-256
 Fonts are bundled with the project and served from this origin. No Google Fonts,
 no runtime font CDN.
 
+## Release artifacts
+
+Release builds also publish `noel-vX.Y.Z-dist.zip` and its sibling
+`noel-vX.Y.Z-dist.zip.sha256` as GitHub Release assets. The archive is built
+from `dist/` by `scripts/package-release.mjs` with fixed timestamps and
+permissions. It contains the built site plus the provisioned MediaPipe and CC0
+scenery files, and no user data, credentials or source-only secrets. The
+checksum is a SHA-256 digest of the archive for integrity verification; it is
+not a cryptographic signature. See [`RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md) for
+current tag-signing status.
+
 ## Adding an asset
 
 1. Confirm the licence allows redistribution and commercial use. CC0, MIT and

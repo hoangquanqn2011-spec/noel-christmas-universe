@@ -10,6 +10,7 @@ import type {
   MotionPreference,
   PassageSnapshot,
   PerfSample,
+  GovernorSnapshot,
   QualityMode,
   QualitySnapshot,
   Settings,
@@ -174,6 +175,10 @@ const template = `
       <dl>
         <div><dt>FPS</dt><dd data-perf="fps">—</dd></div>
         <div><dt>p95</dt><dd data-perf="p95">—</dd></div>
+        <div>
+          <dt data-perf-governor-label>Governor</dt>
+          <dd data-perf="governor">—</dd>
+        </div>
         <div><dt>Draw</dt><dd data-perf="draws">—</dd></div>
         <div><dt data-perf-focus-label>Focus</dt><dd data-perf="focus">—</dd></div>
         <div><dt>Tri</dt><dd data-perf="triangles">—</dd></div>
@@ -479,6 +484,7 @@ export class UI {
     this.setAttribute('[data-camera-source]', 'aria-label', t(locale, 'atelier.camera.preview'));
     this.setAttribute('[data-target-layer]', 'aria-label', t(locale, 'atelier.targets.label'));
     this.setAttribute('[data-perf-panel]', 'aria-label', t(locale, 'perf.title'));
+    this.setText('[data-perf-governor-label]', t(locale, 'perf.governor'));
     this.setText('[data-perf-focus-label]', t(locale, 'atelier.perf.focus'));
     this.setAttribute('[data-passage]', 'aria-label', t(locale, 'atelier.passage.label'));
     this.passageSkip.textContent = t(locale, 'atelier.passage.skip');
@@ -714,7 +720,12 @@ export class UI {
     ctx.restore();
   }
 
-  setPerf(sample: PerfSample, quality: QualitySnapshot, pixelRatio: number): void {
+  setPerf(
+    sample: PerfSample,
+    quality: QualitySnapshot,
+    pixelRatio: number,
+    governor: GovernorSnapshot,
+  ): void {
     const locale = this.state.locale;
     this.setText(
       '[data-perf="fps"]',
@@ -723,6 +734,10 @@ export class UI {
     this.setText(
       '[data-perf="p95"]',
       `${formatNumber(locale, sample.p95FrameMs, { maximumFractionDigits: 1 })} ms`,
+    );
+    this.setText(
+      '[data-perf="governor"]',
+      `${t(locale, governor.mode === 'auto' ? 'perf.modeAuto' : 'perf.modeManual')} · ${formatNumber(locale, governor.scale, { maximumFractionDigits: 2 })}×`,
     );
     this.setText('[data-perf="draws"]', formatNumber(locale, sample.drawCalls));
     this.setText(
