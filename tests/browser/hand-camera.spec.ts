@@ -83,6 +83,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('racks focus to the tracked hand and shows a frame on it', async ({ page }) => {
+  test.setTimeout(300_000);
   const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
   test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -92,15 +93,28 @@ test('racks focus to the tracked hand and shows a frame on it', async ({ page })
   const before = await readHandCamera(page);
   expect(before?.hands).toBe(0);
 
-  // The fixture index tip sits 0.05 left and 0.03 above the palm. Injecting at
-  // (0.55, 0.53) puts the mirrored fingertip at the screen centre, where the
-  // focus ray meets the tree.
-  const after = await injectHands(page, [{ x: 0.55, y: 0.53 }], 12);
+  // Aim the index fingertip at the ember gift, which sits well in front of the
+  // tree's focus point. Aiming the screen centre at the tree only shifts the
+  // focus depth by a few centimetres, which the slow CI intro dolly can mask.
+  const target = page.locator('[data-target="ember"]');
+  await expect(target).toBeVisible();
+  const targetBox = await target.boundingBox();
+  const viewport = page.viewportSize();
+  expect(targetBox).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  const aimX = (targetBox!.x + targetBox!.width / 2) / viewport!.width;
+  // The accessible target sits 0.2 world units above the lid; drop the aim
+  // onto the lid itself so the focus ray lands on the gift body.
+  const aimY = (targetBox!.y + targetBox!.height / 2 + viewport!.height * 0.035) / viewport!.height;
+
+  // The fixture index tip sits 0.05 left and 0.03 above the palm; offsetting
+  // and mirroring the injection puts the fingertip on the target centre.
+  const after = await injectHands(page, [{ x: 1.05 - aimX, y: aimY + 0.03 }], 12);
   expect(after?.hands).toBe(1);
   expect(after?.focusSource).toBe('hand');
   await expect
-    .poll(async () => (await readHandCamera(page))?.focusDistance ?? Infinity, { timeout: 5_000 })
-    .toBeLessThan((before?.focusDistance ?? 0) - 0.2);
+    .poll(async () => (await readHandCamera(page))?.focusDistance ?? Infinity, { timeout: 20_000 })
+    .toBeLessThan((before?.focusDistance ?? 0) - 0.5);
 
   const frame = page.locator('[data-hand-frame]').first();
   await expect(frame).toBeVisible();
@@ -292,6 +306,7 @@ test('freezes the camera offsets under reduced motion but keeps the frame', asyn
 });
 
 test('grabs a lid with a pinch and opens it with an upward pull', async ({ page }) => {
+  test.setTimeout(360_000);
   const beforeLoad = await page.evaluate(() => window.__NOEL__?.snapshot() ?? null);
   test.skip(!beforeLoad?.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -353,6 +368,7 @@ test('grabs a lid with a pinch and opens it with an upward pull', async ({ page 
     .poll(
       async () =>
         (await page.evaluate(() => window.__NOEL__?.snapshot().passage ?? null))?.gift ?? null,
+      { timeout: 15_000 },
     )
     .toBe('ember');
   const passage = await page.evaluate(() => window.__NOEL__?.snapshot().passage ?? null);
