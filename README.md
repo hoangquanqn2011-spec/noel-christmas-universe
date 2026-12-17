@@ -5,8 +5,8 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v5.3.0" src="https://img.shields.io/badge/live-v5.3.0-d7b56d?style=flat-square" /></a>
-  <a href="docs/P4-GATE.md"><img alt="P4 shipped" src="https://img.shields.io/badge/P4-shipped-9fd4f2?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v6.0.0" src="https://img.shields.io/badge/live-v6.0.0-d7b56d?style=flat-square" /></a>
+  <a href="docs/P6-GATE.md"><img alt="P6 shipped" src="https://img.shields.io/badge/P6-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
 </p>
@@ -32,14 +32,16 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v5.3.0` (P5) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v6.0.0` (P6) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
-> bảy món quà và một ngôi sao. Mỗi món quà mở ra một thế giới thủ tục riêng —
-> lò sưởi than hồng, rừng thông, phòng khách ngà, đài thiên văn, giờ vàng, vườn
-> mận và cửa kính băng. Bật camera (tùy chọn) để bàn tay dẫn camera, vẽ chòm sao
-> bàn tay, lấy nét bằng đầu ngón trỏ và chụm tay kéo nắp quà lên.
-> Mọi con số hiệu năng nằm trong [`docs/P5-GATE.md`](docs/P5-GATE.md) và không
-> phải lời hứa cho thiết bị của bạn.
+> bảy món quà và một ngôi sao. Mỗi món quà mở ra một thế giới thủ tục riêng — lò
+> sưởi than hồng, rừng thông, phòng khách ngà, đài thiên văn, giờ vàng, vườn mận
+> và cửa kính băng. Bật camera (tùy chọn) để bàn tay dẫn camera, vẽ chòm sao bàn
+> tay, lấy nét bằng đầu ngón trỏ và chụm tay kéo nắp quà lên. Bộ điều tiết thích
+> ứng (v6.0.0) tự hạ độ phân giải khi khung hình chậm, chỉ hạ tier trong chế độ
+> tự động và không bao giờ vượt `ULTRA`. Mọi con số hiệu năng nằm trong
+> [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md) và
+> [`docs/benchmarks/`](docs/benchmarks/) — không phải lời hứa cho thiết bị của bạn.
 
 ---
 
@@ -59,18 +61,19 @@ request bên thứ ba lúc chạy.
 
 ## Điều làm nên NOËL
 
-| Tính năng                     | Điều bạn cảm nhận                                                                                                                                                           |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.                                                 |
-| **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                                                         |
-| **Bảy thế giới**              | Mỗi món quà dựng một bối cảnh thủ tục riêng: lò sưởi đá, rừng thông, cổng ngà, kính viễn vọng, chân nến vàng, cây mận và cửa băng — không asset nhị phân.                   |
-| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                                                            |
-| **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Chụm tay gần nắp quà và kéo lên để mở. Tay rơi khỏi khung hình được giữ mềm 180 ms. |
-| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                                                          |
-| **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                                                                                     |
-| **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.                                                             |
-| **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                                                                |
-| **Đo lường công khai**        | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                                                              |
+| Tính năng                     | Điều bạn cảm nhận                                                                                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.                                                                  |
+| **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                                                                          |
+| **Bảy thế giới**              | Mỗi món quà dựng một bối cảnh thủ tục riêng: lò sưởi đá, rừng thông, cổng ngà, kính viễn vọng, chân nến vàng, cây mận và cửa băng — không asset nhị phân.                                    |
+| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                                                                             |
+| **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Chụm tay gần nắp quà và kéo lên để mở. Tay rơi khỏi khung hình được giữ mềm 180 ms.                  |
+| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                                                                           |
+| **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                                                                                                      |
+| **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.                                                                              |
+| **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                                                                                 |
+| **Đo lường công khai**        | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                                                                               |
+| **Điều tiết thích ứng**       | `v6.0.0`: khung hình chậm liên tục thì hạ độ phân giải theo bậc cố định; chỉ chế độ `AUTO` mới được hạ/nâng tier (trần `ULTRA`, không bao giờ `CINEMATIC`). Tier thủ công không bị thay đổi. |
 
 ## Khoảng rừng
 
@@ -129,6 +132,10 @@ flowchart LR
 
 - **WebGL2 + Three.js** — một scene, một camera, một composer; DOF, bloom và
   grade chạy trên cùng một đường render.
+- **QualityGovernor** — đọc p95 frame time mỗi 0,5 giây, hạ render scale theo
+  bậc `1 → 0.85 → 0.72 → 0.6 → 0.5`, có warm-up, dead band và cooldown; chỉ
+  `AUTO` được đổi tier và không vượt `ULTRA`. Snapshot nằm trong
+  `window.__NOEL__.snapshot().governor` và HUD hiệu năng.
 - **Hand camera** — bàn tay dẫn orbit, độ cao, dolly và khẩu độ; tia raycast
   chọn điểm lấy nét. Offset là hàm thuần, không thêm request mạng.
 - **Hình học thủ tục** — cây, quà, tuyết, bầu trời và texture đều sinh lúc chạy;
@@ -154,7 +161,12 @@ Kiến trúc đầy đủ, kể cả lý do đằng sau từng quyết định:
 
 Đây là **ngân sách hình học**, không phải cam kết FPS. `AUTO` không bao giờ chọn
 `CINEMATIC`; tier chỉ được mở khi thiết bị báo WebGL2 và giới hạn texture cần
-thiết. Mọi phép đo ghi lại GPU, phiên bản trình duyệt, viewport và tier:
+thiết. Từ `v6.0.0`, bộ điều tiết thích ứng có thể hạ độ phân giải render (không
+đổi kích thước CSS) khi p95 vượt `22 ms` liên tục, và chỉ trong `AUTO` mới hạ
+tier khi đã chạm sàn `0.5×`. Chế độ thủ công luôn giữ nguyên tier đã chọn. Đây
+là cơ chế an toàn dựa trên bằng chứng tổng hợp; chưa có phép đo trên điện thoại
+hay GPU yếu — xem [`docs/DEVICE-MATRIX.md`](docs/DEVICE-MATRIX.md). Mọi phép đo
+ghi lại GPU, phiên bản trình duyệt, viewport và tier:
 
 - `npm run benchmark:atelier` — frame time theo tier, draw call, tam giác và focus pull.
 - `npm run benchmark:particles` — frame time của engine hạt cũ, theo tier và trạng thái.
@@ -164,7 +176,7 @@ thiết. Mọi phép đo ghi lại GPU, phiên bản trình duyệt, viewport v�
 
 Bằng chứng: [`docs/benchmarks/`](docs/benchmarks/) · gate:
 [`P1`](docs/P1-GATE.md) · [`P2`](docs/P2-GATE.md) · [`P3`](docs/P3-GATE.md) ·
-[`P4`](docs/P4-GATE.md) · [`P5`](docs/P5-GATE.md).
+[`P4`](docs/P4-GATE.md) · [`P5`](docs/P5-GATE.md) · [`P6`](docs/P6-GATE.md).
 
 ## Riêng tư theo thiết kế
 
@@ -221,6 +233,7 @@ bình thường khi chưa có asset.
 | `npm run benchmark:hand-camera`  | Đo chi phí khung hình của hand camera bằng landmark tổng hợp  |
 | `npm run measure:camera`         | Đo webcam thật (cần người và camera)                          |
 | `npm run setup:scenery`          | Tải HDRI + texture CC0 đã pin vào `public/scenery/`           |
+| `npm run package:release`        | Đóng gói `dist/` tất định, kiểm tra 2 lần và ghi `.sha256`    |
 | `npm run check`                  | Kiểm tra file, version, i18n, privacy và bằng chứng benchmark |
 | `npm run docs:screenshots`       | Chụp lại ảnh tài liệu                                         |
 
@@ -237,7 +250,7 @@ Playwright Chromium.
 | P3    | Camera đồng thuận và hai bàn tay                    | ✅ đã ship |
 | P4    | Atelier: một cảnh Giáng sinh 3D                     | ✅ đã ship |
 | P5    | Realis: ánh sáng phim, bàn tay mở quà, bảy thế giới | ✅ đã ship |
-| P6    | Release hardening và handover                       | kế hoạch   |
+| P6    | Release hardening và handover                       | ✅ đã ship |
 
 P4 đã ship dưới dạng `v4.0.0`; `v4.1.0` thêm hand camera; `v4.2.0` thêm bảy
 hành trình món quà; `v4.2.1` thêm chòm sao bàn tay và lấy nét bằng đầu ngón trỏ;
@@ -252,25 +265,35 @@ khói, than hồng, ngọn lửa và ánh sáng nhấp nháy — hiện ra cùng
 ẩn đi khi rời khỏi món quà. `v5.3.0` hoàn tất vòng bảy thế giới: rừng thông,
 cổng ngà, đài thiên văn, chân nến vàng, cây mận và cửa kính băng, mỗi bối cảnh
 được dựng một lần lúc mở cảnh và chỉ hiện khi món quà của nó được chọn.
+`v6.0.0` đóng P6: bộ điều tiết độ phân giải/chất lượng thích ứng, đóng gói
+release tất định kèm SHA-256, quy trình rollback/sự cố đã diễn tập, tài liệu
+bàn giao, ma trận thiết bị và giao thức hiệu chuẩn webcam. Các phép đo thiết bị
+di động, nhiệt/battery và webcam thật vẫn được ghi rõ là chưa đo.
 Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
-[`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)
-và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
+[`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md),
+[`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md) và
+[`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Tài liệu
 
-| Tài liệu                                             | Nội dung                                      |
-| ---------------------------------------------------- | --------------------------------------------- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)       | Luồng render, simulation, input và lifecycle  |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md)             | ADR: những lựa chọn và cái giá của chúng      |
-| [`docs/P0`](docs/P0-GATE.md)…[`P5`](docs/P5-GATE.md) | Gate criteria và bằng chứng từng phase        |
-| [`docs/ASSETS.md`](docs/ASSETS.md)                   | Mọi asset, nguồn, licence và cách pin         |
-| [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md)         | Mapping tay → camera, focus và khung theo tay |
-| [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)     | Bảy thế giới, timing, skip và accessibility   |
-| [`docs/PRIVACY.md`](docs/PRIVACY.md)                 | Data inventory và chính sách camera           |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md)                 | Bảy phase và điều kiện đóng gate              |
-| [`CHANGELOG.md`](CHANGELOG.md)                       | Mọi thay đổi người dùng nhìn thấy             |
-| [`AGENTS.md`](AGENTS.md)                             | Hợp đồng cho contributor người và AI          |
+| Tài liệu                                                     | Nội dung                                      |
+| ------------------------------------------------------------ | --------------------------------------------- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)               | Luồng render, simulation, input và lifecycle  |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                     | ADR: những lựa chọn và cái giá của chúng      |
+| [`docs/P0`](docs/P0-GATE.md)…[`P6`](docs/P6-GATE.md)         | Gate criteria và bằng chứng từng phase        |
+| [`docs/HANDOVER.md`](docs/HANDOVER.md)                       | Checklist bàn giao cho maintainer / AI agent  |
+| [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md)         | Release, rollback, sự cố và trạng thái ký tag |
+| [`docs/DEVICE-MATRIX.md`](docs/DEVICE-MATRIX.md)             | Ma trận thiết bị, giao thức nhiệt/battery     |
+| [`docs/GESTURE-CALIBRATION.md`](docs/GESTURE-CALIBRATION.md) | Ngưỡng gesture và giao thức hiệu chuẩn webcam |
+| [`docs/benchmarks/README.md`](docs/benchmarks/README.md)     | Lưu trữ bằng chứng benchmark và giới hạn      |
+| [`docs/ASSETS.md`](docs/ASSETS.md)                           | Mọi asset, nguồn, licence và cách pin         |
+| [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md)                 | Mapping tay → camera, focus và khung theo tay |
+| [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)             | Bảy thế giới, timing, skip và accessibility   |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md)                         | Data inventory và chính sách camera           |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md)                         | Bảy phase và điều kiện đóng gate              |
+| [`CHANGELOG.md`](CHANGELOG.md)                               | Mọi thay đổi người dùng nhìn thấy             |
+| [`AGENTS.md`](AGENTS.md)                                     | Hợp đồng cho contributor người và AI          |
 
 ## Đóng góp
 
@@ -289,9 +312,25 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P5 is shipped:** `v5.3.0` at
+- **P6 is shipped:** `v6.0.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
-  P6 (release hardening, device matrix and handover) is next.
+  All seven phases are closed; the repository is in maintenance mode.
+- **Adaptive governor (v6.0.0):** every `0.5 s` the pure `QualityGovernor` reads
+  p95 frame time, warms up for `4` samples, lowers render scale in fixed steps
+  under sustained slow frames (`p95 > 22 ms`) and raises it back under headroom.
+  Only `AUTO` may step the effective tier down/up, capped at its starting tier
+  and `ULTRA`; `CINEMATIC` is never automatic and manual tiers are never
+  rewritten. The HUD and `snapshot().governor` expose the state. No physical
+  mobile or low-end device measurement exists yet; see
+  [`docs/DEVICE-MATRIX.md`](docs/DEVICE-MATRIX.md).
+- **Release hardening (v6.0.0):** `npm run package:release` builds a deterministic
+  ZIP of `dist/` twice, verifies byte equality and writes a sibling `.sha256`;
+  the Release workflow checks tag provenance, packages, and publishes both
+  assets. Rollback is a `workflow_dispatch` of Deploy GitHub Pages with
+  `ref=<tag>`; the flow and incident/postmortem templates were exercised in a
+  live rollback drill. Tags are annotated but not cryptographically signed (no
+  signing key is configured); the runbook is in
+  [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md).
 - **Pinch-grab:** with the optional camera on, pinching near a lid and pulling
   upward opens that gift. The lid follows the hand up to 62% of its travel, a
   short pull settles back, and a real pull hands the current aperture to the
@@ -332,7 +371,9 @@ bilingual message.
 - **Privacy:** local-only camera processing, no recording, no upload,
   `localStorage` settings, no analytics or third-party runtime requests.
 - **Performance:** capability budgets, not promises. Measured evidence lives in
-  [`docs/P5-GATE.md`](docs/P5-GATE.md) and [`docs/benchmarks/`](docs/benchmarks/).
+  [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md) and
+  [`docs/benchmarks/README.md`](docs/benchmarks/README.md). Mobile, low-end,
+  thermal, battery and real-webcam calibration remain explicitly unmeasured.
 
 ```bash
 npm ci
@@ -346,16 +387,24 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v5.2.0`) kèm GitHub Release.
-- Mỗi release tái lập được từ tag bằng `npm ci && npm run build`.
-- Rollback: chạy lại **Deploy GitHub Pages** trên tag trước, hoặc revert merge
-  commit. Không xóa tag đã release; ghi lại sự cố.
+- Release là annotated tag (`v0.1.0` … `v6.0.0`) kèm GitHub Release, cùng
+  `noel-vX.Y.Z-dist.zip` tất định và file `.sha256`.
+- Mỗi release tái lập được từ tag bằng `npm ci && npm run build`; gói release
+  được kiểm tra tất định bằng `npm run package:release`.
+- Rollback: chạy lại **Deploy GitHub Pages** trên tag trước
+  (`gh workflow run deploy-pages.yml --ref main -f ref=v5.3.0`), hoặc revert
+  merge commit. Quy trình đầy đủ, mẫu sự cố/postmortem và trạng thái ký tag nằm
+  trong [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md). Không xóa tag đã
+  release; ghi lại sự cố.
+- Tag hiện là annotated nhưng **chưa được ký mật mã** vì repository chưa có khóa
+  ký; workflow Release cảnh báo điều này thay vì che giấu. Không có tuyên bố
+  "signed release" cho tới khi có tag xác minh được.
 
 ## License
 
 Chưa chọn license. Repository công khai để review và cộng tác, nhưng không cấp
-quyền tái sử dụng ngoài điều khoản của GitHub. Quyết định license là việc trước
-`v1.0`; P4 đã ship mà chưa có license.
+quyền tái sử dụng ngoài điều khoản của GitHub. Quyết định license vẫn mở tại
+`v6.0.0`.
 
 ## Credits
 

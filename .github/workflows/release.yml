@@ -23,6 +23,21 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Check tag provenance
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          tag_type="$(git cat-file -t "refs/tags/${TAG}" 2>/dev/null || echo unknown)"
+          if [ "$tag_type" != "tag" ]; then
+            echo "Release tag ${TAG} must be annotated (found: ${tag_type})." >&2
+            exit 1
+          fi
+          if git cat-file -p "refs/tags/${TAG}" | grep -q '^gpgsig '; then
+            echo "Tag ${TAG} is annotated and carries a GPG signature."
+          else
+            echo "::warning::Tag ${TAG} is annotated but not signed; no signing key is configured for this repository. See docs/RELEASE-RUNBOOK.md."
+          fi
+
       - name: Verify tag matches package version
         env:
           TAG: ${{ github.ref_name }}
@@ -55,11 +70,13 @@ jobs:
       - name: Check scenery in the build
         run: node scripts/check-scenery.mjs dist
 
-      - name: Package build
+      - name: Package reproducible build
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          mkdir -p release
-          cd dist
-          zip -r "../release/noel-${GITHUB_REF_NAME}-dist.zip" .
+          npm run package:release -- \
+            --tag "${TAG}" \
+            --out "release/noel-${TAG}-dist.zip"
 
       - name: Create GitHub release
         env:
@@ -67,5 +84,6 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" \
             "release/noel-${GITHUB_REF_NAME}-dist.zip" \
+            "release/noel-${GITHUB_REF_NAME}-dist.zip.sha256" \
             --title "NOËL ${GITHUB_REF_NAME}" \
             --generate-notes

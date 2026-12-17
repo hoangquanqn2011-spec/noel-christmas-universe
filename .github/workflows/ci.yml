@@ -34,6 +34,9 @@ jobs:
       - name: Verify
         run: npm run verify
 
+      - name: Check reproducible release packaging
+        run: npm run package:release
+
       - name: Upload build
         uses: actions/upload-artifact@v7
         with:

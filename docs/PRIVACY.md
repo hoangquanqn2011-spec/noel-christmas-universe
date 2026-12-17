@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-14 · Version: 5.0.0 (P5)
+Effective: 2026-12-17 · Version: 6.0.0 (P6)
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -50,6 +50,16 @@ constructed its formation targets are generated in a local module worker (or on
 the main thread when the worker is unavailable) from a state id and a particle
 count. The worker receives no settings, no device identifiers and no user input,
 and it makes no network requests.
+
+### Adaptive governor (v6.0.0)
+
+The quality governor reads the frame-rate and p95 frame-time statistics that
+`FrameMonitor` computes in memory every `0.5 s`. Those statistics, the resulting
+render-scale multiplier and the governor counters live only in the running tab;
+they are never written to `localStorage`, cookies or a server, and they contain
+no device or user identifier. `window.__NOEL__.injectPerf(samples)` exists only
+for local tests and QA in the current page and persists nothing. The governor
+never changes the stored `quality` setting.
 
 Environment presets are compiled locally from a bundled data table. The Atelier
 does not render them, but the selected id is still retained in settings for a

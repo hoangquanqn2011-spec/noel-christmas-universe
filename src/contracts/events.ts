@@ -11,6 +11,7 @@ import type {
 } from './atelier';
 import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
 import type { PerfSample } from './perf';
+import type { GovernorSnapshot } from './governor';
 import type { ToastMessage } from './settings';
 
 export interface EnvironmentSnapshot {
@@ -35,6 +36,7 @@ export interface AppEventMap {
   'environment:changed': EnvironmentId;
   'perf:sample': PerfSample;
   'quality:changed': QualitySnapshot;
+  'governor:changed': GovernorSnapshot;
   'settings:open': boolean;
   toast: ToastMessage;
 }
@@ -47,6 +49,7 @@ export interface DebugSnapshot {
   readonly locale: Locale;
   readonly motion: MotionPreference;
   readonly quality: QualitySnapshot;
+  readonly governor: GovernorSnapshot;
   readonly perf: PerfSample | null;
   readonly introVisible: boolean;
   readonly capabilities: Capabilities;

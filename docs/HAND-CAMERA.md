@@ -10,7 +10,10 @@ steer a bounded camera parallax, rack the depth-of-field focus and draw a fine
 inputs.
 
 This document records what the hand camera does, how it is tested, and what is
-still unmeasured. It does not replace the released [P5 gate](P5-GATE.md).
+still unmeasured. It does not replace the released [P5 gate](P5-GATE.md). Since
+P6 (`v6.0.0`), the provisional thresholds and the real-webcam calibration
+protocol are collected in [`GESTURE-CALIBRATION.md`](GESTURE-CALIBRATION.md);
+real-webcam calibration is still **not measured**.
 
 ## 1. What changed
 

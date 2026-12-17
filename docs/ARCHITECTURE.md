@@ -1,20 +1,22 @@
 # Architecture — the Atelier
 
-Status: **P4 / v4.2.3**. This document describes what ships today, which modules
+Status: **P6 / v6.0.0**. This document describes what ships today, which modules
 are legacy, and which decisions are intentionally deferred. It is updated at
 every phase gate.
 
 ## 1. Goals
 
 1. One authored 3D Christmas clearing that feels art-directed, quiet and premium.
-2. Everything visible is generated at runtime: no external textures, models or
-   network requests.
+2. Everything visible is generated at runtime, or — since P5 — served from
+   pinned same-origin CC0 scenery provisioned at build time; no runtime
+   third-party requests, CDN models or remote textures.
 3. A cinematic camera with depth-of-field focus pull, bloom and a film grade.
 4. A strict, typed contract for quality, settings, capabilities, input and
    performance evidence.
 5. A runtime that can host the optional MediaPipe pipeline without being
-   rewritten.
-6. A delivery pipeline that can be reviewed, tagged and rolled back.
+   rewritten, and that adapts resolution from real frame times.
+6. A delivery pipeline that can be reviewed, tagged, packaged reproducibly,
+   verified and rolled back.
 
 Non-goals for P4: audio, analytics, a backend, and any camera or microphone
 access before an explicit user action.
@@ -39,8 +41,12 @@ access before an explicit user action.
    localStorage      DOM + i18n      WebGL2 + frame loop
           │                │                  │
           └──── state ─────┴───── state ──────┘
-                           │
-                     AtelierScene
+                           │                  │
+                           │           QualityGovernor
+                           │      p95 frame time → render scale
+                           │      auto-only tier steps ≤ AUTO_TIER_CAP
+                           │                  │
+                     AtelierScene ◄── setRenderScale / rebuild
         scene · camera · composer · raycasting · anchors
           │          │          │          │
        tree.ts    gifts.ts   atmosphere   snow.ts
@@ -83,8 +89,11 @@ repository but are not constructed by the shipped runtime.
    render targets and composer, then renders behind the intro.
 7. On enter, focus moves to the stage heading, the projected target buttons
    become interactive and the performance HUD follows the stored preference.
-8. A quality change disposes the scene and builds a new one at the new detail
-   budget. A context loss pauses the loop and rebuilds on restore.
+8. A quality change resets the governor, disposes the scene and builds a new
+   one at the new detail budget. While the scene runs, the governor may lower
+   the render scale in every mode and step the effective tier in `auto` mode
+   without rewriting the stored setting. A context loss pauses the loop and
+   rebuilds on restore.
 
 ## 4. Module map
 
@@ -96,6 +105,7 @@ repository but are not constructed by the shipped runtime.
 | `src/app/App.ts`                       | State ownership, actions, runtime lifecycle, context-loss handling                     |
 | `src/app/debug.ts`                     | `window.__NOEL__` snapshot/actions for tests                                           |
 | `src/contracts/atelier.ts`             | Gift ids, target ids, anchors, scene snapshot                                          |
+| `src/contracts/governor.ts`            | Governor decision, reason and snapshot contract                                        |
 | `src/contracts/`                       | Shared capabilities, settings, perf, gesture, camera and event types                   |
 | `src/config/app.ts`                    | App name, version, storage key, debug query flag                                       |
 | `src/config/quality.ts`                | Tier specs, labels, AUTO cap, recommendation, support checks                           |
@@ -121,7 +131,8 @@ repository but are not constructed by the shipped runtime.
 | `src/features/input/InputRouter.ts`    | Pointer/keyboard/touch arbitration and gesture lock/fade                               |
 | `src/features/vision/`                 | Lazy MediaPipe landmarker and same-origin asset validation                             |
 | `src/i18n/`                            | `vi` and `en` dictionaries, interpolation, number formatting                           |
-| `src/render/Runtime.ts`                | Renderer, composer host, resize, DPR cap, frame loop, perf, context                    |
+| `src/render/QualityGovernor.ts`        | Pure frame-time governor: warm-up, hysteresis, scale steps, auto tier ceiling          |
+| `src/render/Runtime.ts`                | Renderer, composer host, resize, DPR cap, frame loop, perf, governor, context          |
 | `src/shared/`                          | EventBus, FrameMonitor, math, seeded RNG, disposable registry                          |
 | `src/ui/UI.ts`                         | DOM shell, projected targets, dialogs, settings, focus and toasts                      |
 | `src/ui/styles.css`                    | Design system, stage scrim, responsive layout, reduced-motion rules                    |
@@ -174,7 +185,12 @@ requestAnimationFrame
   │    ├─ UnrealBloomPass    emissive highlights
   │    ├─ grade ShaderPass   vignette, grain, split tone, aberration
   │    └─ OutputPass         AgX tone mapping + color space
-  └─ every 0.5 s → PerfSample → UI HUD
+  └─ every 0.5 s → FrameMonitor stats
+       ├─ QualityGovernor.observe({ fps, p95FrameMs })
+       │    ├─ scale-down / scale-up → scene.setRenderScale(scale)
+       │    └─ tier-down / tier-up (auto only) → rebuild + onAutoTier
+       ├─ PerfSample → UI HUD
+       └─ governor snapshot → App + event bus
 ```
 
 ### 5.1 Scene composition
@@ -387,6 +403,45 @@ interface AtelierDetail {
   textures, render targets and passes are released explicitly;
   `EffectComposer.dispose()` alone does not dispose added passes.
 
+### 7.1 Adaptive governor (v6.0.0)
+
+`QualityGovernor` is a pure module with no Three.js or DOM dependency. It
+receives the `{ fps, p95FrameMs }` pair from the `0.5 s` `FrameMonitor` flush
+and returns a decision (`none`, `scale-down`, `scale-up`, `tier-down`,
+`tier-up`, or `reset`).
+
+- **Warm-up.** The first `4` samples (`~2 s`) never act, so shader compilation
+  and asset arrival do not trigger a downgrade.
+- **Resolution steps.** Sustained slow frames (`p95 > 22 ms` for `3` samples)
+  lower the render scale through the fixed grid `1 → 0.85 → 0.72 → 0.6 → 0.5`.
+  `AtelierScene.setRenderScale(scale)` multiplies the tier's `dprCap` by the
+  scale, clamps the effective pixel ratio to at least `0.25`, resizes the
+  renderer, composer, grade pass and point shaders, and keeps the CSS canvas
+  size unchanged. Headroom (`p95 ≤ 18 ms` for `8` samples) raises it back.
+- **Dead band and cooldown.** `18–22 ms` is a steady band that resets streaks,
+  so a vsync-capped `60 Hz` scene (`p95 ≈ 16.9 ms`) is stable. Every action
+  starts an `8`-sample cooldown.
+- **Auto tier steps.** In `auto` mode only, sustained slow frames at the scale
+  floor may step the effective tier down (`high → balanced → low`) and headroom
+  may step it back up toward the starting tier, skipping tiers the device does
+  not support. The ceiling is the starting tier capped at `AUTO_TIER_CAP`
+  (`ULTRA`); `CINEMATIC` is never reached automatically. `Runtime` rebuilds the
+  scene on a tier step and reports it through `onAutoTier`.
+- **Manual tiers are sacred.** In a manual mode the governor adapts resolution
+  but never changes the tier; `SettingsStore` is never written by the governor.
+- **Passage veto.** Tier steps are vetoed while a passage phase is neither
+  `idle` nor `arrived`; resolution may still adapt so a heavy opening frame
+  does not rebuild the world mid-blend.
+- **Reset.** A user quality or mode change resets the governor to scale `1`, a
+  fresh warm-up and zero counters.
+- **Observability.** The snapshot is in `window.__NOEL__.snapshot().governor`
+  and the HUD shows `Auto/Manual · scale×`. `window.__NOEL__.injectPerf(samples)`
+  feeds synthetic samples through the same path for tests and QA; nothing is
+  persisted.
+- **Honesty.** Unit tests prove the state machine and the browser journey proves
+  the wiring through `Runtime`. No physical mobile or low-end device measurement
+  of the governor exists; see [`DEVICE-MATRIX.md`](DEVICE-MATRIX.md).
+
 ## 8. State and events
 
 ```ts
@@ -403,6 +458,7 @@ interface AppEventMap {
   'environment:changed': EnvironmentId; // legacy channel
   'perf:sample': PerfSample;
   'quality:changed': QualitySnapshot;
+  'governor:changed': GovernorSnapshot;
   'settings:open': boolean;
   toast: ToastMessage;
 }
@@ -414,16 +470,18 @@ interface AppEventMap {
   `on()` return an unsubscribe function.
 - `window.__NOEL__.snapshot()` returns a serializable view used by Playwright
   and the benchmark: `ready`, `webglAvailable`, `locale`, `motion`, `quality`,
-  `perf`, `introVisible`, `capabilities`, `selected`, `hovered`, `passage`,
-  `camera` and `gesture`.
+  `governor`, `perf`, `introVisible`, `capabilities`, `selected`, `hovered`,
+  `passage`, `grab`, `world`, `realis`, `camera` and `gesture`.
 - `window.__NOEL__.selectGift(id)` drives the same path as a click and the
   `1`–`7` / `0` keys. `setQuality`, `setLocale`, `setMotion`, `dismissIntro`,
   `openSettings`, `closeSettings`, `closeMessage`, `skipPassage`,
-  `holdPassage` and `injectHands` exist for tests and diagnostics. `holdPassage`
-  freezes passage time and can arm a journey before it starts. `handCamera()`
-  returns the hand count, aggregate framing, dolly, damped offsets, aperture and
-  focus source without exposing landmark coordinates. `passage()` returns the
-  gift, phase and progress.
+  `holdPassage`, `injectPerf` and `injectHands` exist for tests and diagnostics.
+  `holdPassage` freezes passage time and can arm a journey before it starts.
+  `governor()` returns the current governor snapshot and `injectPerf(samples)`
+  feeds synthetic frame samples through the same observe path as the frame loop
+  without persisting anything. `handCamera()` returns the hand count, aggregate
+  framing, dolly, damped offsets, aperture and focus source without exposing
+  landmark coordinates. `passage()` returns the gift, phase and progress.
 
 ## 9. Settings and i18n
 
@@ -453,6 +511,8 @@ interface AppEventMap {
 | MediaPipe unavailable  | Tracker error toast; camera stays active; fallback inputs work                 |
 | Hand lost              | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade                    |
 | Hand camera absent     | Authored framing, tree focus; offsets ease back as the hands decay             |
+| Slow frames            | Governor lowers render scale; in `auto` only it may step the tier down         |
+| Manual tier + slow fps | Governor lowers render scale only; the stored tier and setting stay untouched  |
 | Unknown locale/quality | Zod rejects the payload; defaults are used                                     |
 
 ## 11. Test strategy
@@ -464,15 +524,21 @@ interface AppEventMap {
   smoothing, hand identity, metric features, gesture hysteresis and decay,
   hand-camera offsets and reduced-motion guards, grab acquisition/commit/cancel,
   input arbitration, tracker
-  delegate/loop behavior, atelier detail budgets and gift layout invariants.
+  delegate/loop behavior, atelier detail budgets and gift layout invariants,
+  the quality governor (warm-up, hysteresis, fixed scale steps, auto ceiling,
+  manual-tier preservation, passage veto, cooldown and reset) and deterministic
+  release packaging (sorted entries, fixed metadata, checksum, tamper and drift
+  rejection).
 - **Browser (Playwright):** intro copy and locale, entry into the clearing,
   WebGL2 status, language persistence across reload, settings changes, gift and
   star selection from pointer and keyboard, projected target reachability,
-  message card focus, mobile layout, quality rebuild, reduced motion, camera
-  consent/deny/stop/hide, synthetic gesture injection, pinch and two-hand
-  shaping, hand-camera focus/dolly/frame bounds/selection priority/clearing,
-  pinch-grab preview and passage handoff, tracker-failure fallback, and axe
-  checks for the intro, stage, message card, settings dialog and camera consent.
+  message card focus, mobile layout, quality rebuild, the governor adapting
+  resolution from injected slow samples while preserving a manual tier,
+  reduced motion, camera consent/deny/stop/hide, synthetic gesture injection,
+  pinch and two-hand shaping, hand-camera focus/dolly/frame bounds/selection
+  priority/clearing, pinch-grab preview and passage handoff, tracker-failure
+  fallback, and axe checks for the intro, stage, message card, settings dialog
+  and camera consent.
 - **Atelier benchmark (`npm run benchmark:atelier`):** production build, Chrome
   at 1440 × 900, per-tier rAF percentiles, draw calls, triangles, points and the
   focus-pull settle time. Writes `docs/benchmarks/p4-atelier.json`.
@@ -480,19 +546,27 @@ interface AppEventMap {
   `benchmark:gestures` remain runnable for the retained modules.
 - **Integrity (`npm run check`):** required files, version consistency, tier
   budgets, i18n parity, privacy surface, lazy MediaPipe import, atelier scene
-  contract, benchmark evidence and workflow contract.
-- **CI:** typecheck → lint → format → unit → integrity → build, then browser
-  tests in a separate job, then Pages deployment on `main`.
+  contract, governor contract, benchmark evidence, workflow contract and P6
+  handover documents.
+- **CI:** typecheck → lint → format → unit → integrity → build → reproducible
+  packaging check, then browser tests in a separate job, then Pages deployment
+  on `main`. Tag pushes run the Release workflow with tag provenance,
+  reproducible packaging, checksum and release upload.
+- **Release packaging (`npm run package:release`):** deterministic ZIP with
+  fixed timestamps/modes and sorted UTF-8 entries, sibling `.sha256`, verified
+  twice for byte equality and against `dist/`.
 
-## 12. Decisions deferred
+## 12. Decisions deferred and unmeasured
 
 - Procedural Web Audio and interaction sound.
-- Adaptive resolution and a frame-time governor.
 - GPU timer queries and an uncapped/120 Hz benchmark.
-- Mobile thermal and battery measurements.
-- Real two-hand webcam accuracy and end-to-end latency.
+- Real mobile, low-end, thermal and battery measurements — protocol in
+  [`DEVICE-MATRIX.md`](DEVICE-MATRIX.md).
+- Real two-hand webcam accuracy, end-to-end latency and threshold calibration —
+  protocol in [`GESTURE-CALIBRATION.md`](GESTURE-CALIBRATION.md).
+- Cryptographic tag signing — annotated unsigned tags ship in v6.0.0; runbook in
+  [`RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md).
 - License.
 
 See [`DECISIONS.md`](DECISIONS.md) for accepted architectural decisions and
-[`P4-GATE.md`](P4-GATE.md) for the atelier evidence. P1–P3 evidence stays in
-their gate documents.
+[`P6-GATE.md`](P6-GATE.md) for the release-hardening evidence and handover.
