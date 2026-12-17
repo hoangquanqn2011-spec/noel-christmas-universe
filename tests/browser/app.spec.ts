@@ -369,35 +369,39 @@ test('governor adapts resolution on slow samples and keeps manual tiers', async 
 
   await enterClearing(page);
 
-  // Auto mode on the software-WebGL runner starts on LOW; synthetic slow
-  // samples still drive the render-scale path through the real runtime.
+  // Auto mode resolves to the device's starting tier (LOW on software WebGL,
+  // HIGH on the reference GPU); sustained slow samples drive the full scale
+  // grid and, where possible, step the tier down through the real runtime.
   await page.evaluate(() => window.__NOEL__?.setQuality('auto'));
   await expect.poll(async () => (await readSnapshot(page)).quality.mode).toBe('auto');
 
   const slowSample = { fps: 22, p95FrameMs: 45 };
-  const reduced = await page.evaluate((sample) => {
+  // 4 warm-up + 4 scale steps + tier steps, each separated by the 8-sample
+  // cooldown; 60 samples reach the 0.5× floor and LOW from any starting tier.
+  const slowSamples = Array.from({ length: 60 }, () => slowSample);
+  const reduced = await page.evaluate((samples) => {
     const api = window.__NOEL__;
     if (!api) throw new Error('NOEL debug API is unavailable.');
-    return api.injectPerf(Array.from({ length: 7 }, () => sample));
-  }, slowSample);
+    return api.injectPerf(samples);
+  }, slowSamples);
   expect(reduced.mode).toBe('auto');
   expect(reduced.tier).toBe('low');
-  expect(reduced.scale).toBeLessThan(1);
-  expect(reduced.scaleDowns).toBeGreaterThanOrEqual(1);
+  expect(reduced.scale).toBe(0.5);
+  expect(reduced.scaleDowns).toBe(4);
 
   // Manual selection resets the governor to full resolution and is never
   // rewritten by slow frames: only the render scale may adapt.
   await page.evaluate(() => window.__NOEL__?.setQuality('low'));
   await expect.poll(async () => (await readSnapshot(page)).quality.mode).toBe('low');
-  const manual = await page.evaluate((sample) => {
+  const manual = await page.evaluate((samples) => {
     const api = window.__NOEL__;
     if (!api) throw new Error('NOEL debug API is unavailable.');
-    return api.injectPerf(Array.from({ length: 7 }, () => sample));
-  }, slowSample);
+    return api.injectPerf(samples);
+  }, slowSamples);
   expect(manual.mode).toBe('low');
   expect(manual.tier).toBe('low');
   expect(manual.tierDowngrades).toBe(0);
-  expect(manual.scale).toBeLessThan(1);
+  expect(manual.scale).toBe(0.5);
 
   const snapshot = await readSnapshot(page);
   expect(snapshot.governor.tier).toBe('low');
