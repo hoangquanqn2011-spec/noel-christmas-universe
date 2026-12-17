@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v5.1.0" src="https://img.shields.io/badge/live-v5.1.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v5.3.0" src="https://img.shields.io/badge/live-v5.3.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P4-GATE.md"><img alt="P4 shipped" src="https://img.shields.io/badge/P4-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
@@ -32,10 +32,11 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v5.2.0` (P5) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v5.3.0` (P5) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
-> bảy món quà và một ngôi sao. Mở một món quà để đi qua hành trình 2,2 giây vào
-> thế giới riêng của nó; bật camera (tùy chọn) để bàn tay dẫn camera, vẽ chòm sao
+> bảy món quà và một ngôi sao. Mỗi món quà mở ra một thế giới thủ tục riêng —
+> lò sưởi than hồng, rừng thông, phòng khách ngà, đài thiên văn, giờ vàng, vườn
+> mận và cửa kính băng. Bật camera (tùy chọn) để bàn tay dẫn camera, vẽ chòm sao
 > bàn tay, lấy nét bằng đầu ngón trỏ và chụm tay kéo nắp quà lên.
 > Mọi con số hiệu năng nằm trong [`docs/P5-GATE.md`](docs/P5-GATE.md) và không
 > phải lời hứa cho thiết bị của bạn.
@@ -62,6 +63,7 @@ request bên thứ ba lúc chạy.
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.                                                 |
 | **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                                                         |
+| **Bảy thế giới**              | Mỗi món quà dựng một bối cảnh thủ tục riêng: lò sưởi đá, rừng thông, cổng ngà, kính viễn vọng, chân nến vàng, cây mận và cửa băng — không asset nhị phân.                   |
 | **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                                                            |
 | **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Chụm tay gần nắp quà và kéo lên để mở. Tay rơi khỏi khung hình được giữ mềm 180 ms. |
 | **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                                                          |
@@ -80,6 +82,10 @@ Mỗi món quà có một bảng màu, một kích thước và một góc đặ
 thu hẹp theo viewport để cả bảy món vẫn nằm trong khung hình trên điện thoại.
 
 ## Bảy món quà và một ngôi sao
+
+Mỗi món quà mở ra một bối cảnh riêng: lò sưởi than hồng, rừng thông tĩnh, phòng
+khách ngà, đài thiên văn đêm sao băng, giờ vàng, vườn mận và cửa kính băng. Bối
+cảnh là hình học thủ tục dựng một lần lúc mở cảnh, không tải thêm tệp nào.
 
 | Món quà        | Chất liệu                | Lời nhắn mở đầu                             |
 | -------------- | ------------------------ | ------------------------------------------- |
@@ -230,7 +236,7 @@ Playwright Chromium.
 | P2    | Bốn thế giới dữ liệu                                | ✅ đã ship |
 | P3    | Camera đồng thuận và hai bàn tay                    | ✅ đã ship |
 | P4    | Atelier: một cảnh Giáng sinh 3D                     | ✅ đã ship |
-| P5    | Realis: ánh sáng phim, bàn tay mở quà, bảy thế giới | đang làm   |
+| P5    | Realis: ánh sáng phim, bàn tay mở quà, bảy thế giới | ✅ đã ship |
 | P6    | Release hardening và handover                       | kế hoạch   |
 
 P4 đã ship dưới dạng `v4.0.0`; `v4.1.0` thêm hand camera; `v4.2.0` thêm bảy
@@ -243,7 +249,9 @@ tải sẵn lúc build và phục vụ same-origin. `v5.1.0` thêm thao tác ch�
 quà: nắp mở theo tay, và hành trình món quà tiếp quản đúng độ mở đó. `v5.2.0` mở
 thế giới đầu tiên: món quà ember dựng lên một lò sưởi đá thủ tục — bệ, kệ, ống
 khói, than hồng, ngọn lửa và ánh sáng nhấp nháy — hiện ra cùng hành trình và tự
-ẩn đi khi rời khỏi món quà.
+ẩn đi khi rời khỏi món quà. `v5.3.0` hoàn tất vòng bảy thế giới: rừng thông,
+cổng ngà, đài thiên văn, chân nến vàng, cây mận và cửa kính băng, mỗi bối cảnh
+được dựng một lần lúc mở cảnh và chỉ hiện khi món quà của nó được chọn.
 Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
 [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)
 và [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
@@ -281,8 +289,9 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P5 is in progress:** `v5.2.0` at
+- **P5 is shipped:** `v5.3.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+  P6 (release hardening, device matrix and handover) is next.
 - **Pinch-grab:** with the optional camera on, pinching near a lid and pulling
   upward opens that gift. The lid follows the hand up to 62% of its travel, a
   short pull settles back, and a real pull hands the current aperture to the
@@ -299,9 +308,10 @@ bilingual message.
   that gift's own world — palette, lights, film grade, motes and a camera move —
   then reveals its message. The journey is 2.2 s, skippable by button or Escape,
   and reduced motion jumps straight to arrival while keeping the palette. Since
-  `v5.2.0`, the ember gift also raises its authored Ember Hearth: a procedural
-  fieldstone fireplace with a coal bed, flames, a flickering light and a mantel
-  garland that fades in with the passage and disappears when you leave.
+  `v5.3.0`, every gift raises an authored procedural set: a fieldstone hearth,
+  a snow-capped pine stand, an ivory arch, a brass telescope, a gold candelabra,
+  a blossoming plum tree or an ice door. Each is built once at scene start and
+  blended by the passage; no binary asset is involved.
 - **Hand camera:** with the optional camera on, one hand frames the orbit and
   height, two hands dolly by spread, and a continuously read pinch opens the
   bokeh aperture. A fine constellation traces the fingers, and the index fingertip

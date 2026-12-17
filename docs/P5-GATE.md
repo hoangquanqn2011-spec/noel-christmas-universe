@@ -2,19 +2,19 @@
 
 Phase P5 turns the P4 clearing from a shaded diorama into a filmic scene: real
 image-based lighting, real cast shadows, real snow and bark detail, and a
-print-film transfer curve. It also starts the "seven worlds" arc, one version at
-a time. This document records what shipped, what was measured, and what is still
-open.
+print-film transfer curve. It also builds the "seven worlds" arc: every gift now
+opens onto its own authored set. This document records what shipped, what was
+measured, and what is still open.
 
 P5 is deliberately incremental. Each version below has its own acceptance
-evidence; the gate closes only after `v5.3.0`.
+evidence; the seven-world arc completes with `v5.3.0`.
 
 | Version  | Scope                                                | State    |
 | -------- | ---------------------------------------------------- | -------- |
 | `v5.0.0` | Rendering foundation: CC0 scenery, IBL, AgX, shadows | Shipping |
 | `v5.1.0` | Hand-grab the lid and pull it open                   | Shipping |
 | `v5.2.0` | Ember Hearth — the first authored world              | Shipping |
-| `v5.3.0` | The remaining six worlds, then the P5 gate           | Planned  |
+| `v5.3.0` | The remaining six worlds, then the P5 gate           | Shipping |
 
 ## v5.0.0 — rendering foundation
 
@@ -145,15 +145,79 @@ Nothing is committed: the deployment and release workflows run
 - No audio, no haptics and no interior camera cut. The journey stays the same
   blend it was in `v4.2.0`; only the set changes.
 
+## v5.3.0 — the seven worlds
+
+### What ships
+
+- **Six more sets, one stage.** `src/features/atelier/worlds.ts` builds the pine
+  stand, the ivory arch, the midnight telescope, the gilded candelabra, the plum
+  tree and the frost door from shared geometry and generated materials. Each
+  returns the same `WorldHandles` shape as the hearth: a group, a prop count, one
+  point light, an `update(elapsed, mix)`, a reduced-motion flag and `dispose()`.
+- **Built once, hidden until chosen.** `buildWorlds(detail)` runs at scene start;
+  `AtelierScene` adds all seven groups but only the selected gift's group is
+  visible. A select starts the set at mix `0`, the wall-clock passage drives it
+  to `1`, and the outgoing set fades over `520 ms` before it is hidden. This is
+  the same timing that the `v5.2.0` slow-runner fix established: a slow tab
+  cannot leave a set half-dressed or standing.
+- **Flank the journey card.** `worldPosition(id, giftX, giftZ, aspect)` places
+  the six new sets just behind the gift row and to one side of the journey panel:
+  hearth, ivory, midnight and plum on the left; pines, candelabra and frost door
+  on the right. The lateral step shrinks on narrow frames. `hearthPosition` keeps
+  the original ember placement.
+- **Per-tier instancing.** `detail.worldProps` (`8`–`16`) scales the midnight
+  stones, plum blossoms and frost icicles. The other props are fixed authored
+  counts; the hidden groups cost memory but no draw calls.
+- **Observable.** `snapshot().world` still reports `{ id, mix, props, light }`,
+  now for any of the seven ids, and returns to the all-zero record when the
+  passage ends. `tests/browser/app.spec.ts` cycles all seven gifts, asserts
+  `mix > 0.9`, `props > 0` and `light > 0` for each, then asserts the record is
+  empty after closing.
+- **Unit coverage.** `tests/unit/worlds.test.ts` covers the flanking placement,
+  the narrow-frame squeeze, the pine heights, the deterministic plum blossoms,
+  the clamped instanced budgets, the icicle lintel and the midnight stone ring.
+
+### What this version does not do
+
+- No new input, audio or camera cut. The worlds are scenery behind the existing
+  `2.2 s` journey and message card.
+- No binary asset and no new network request. The whole arc remains procedural.
+- No mobile or low-end frame-time claim. Layout screenshots at `390 × 844` were
+  checked, but no mobile timing was recorded; see "Not measured".
+
+### Seven-world evidence
+
+Measured by `npm run benchmark:atelier -- --no-build --out=p5-atelier-5.3.json`
+on the final `CINEMATIC` tier at `1440 × 900`, device scale factor `1`, with the
+same `120`-frame sample after a `24`-frame warm-up per world. Evidence:
+`docs/benchmarks/p5-atelier-5.3.json`.
+
+| World      | Props | Draw calls | Triangles | Light | Mix |  FPS | p95     |
+| ---------- | ----: | ---------: | --------: | ----: | --: | ---: | ------- |
+| `ember`    |    89 |        256 | 2,007,514 |  2.51 |   1 | 60.2 | 16.9 ms |
+| `pine`     |    18 |        312 | 1,948,202 |  1.10 |   1 | 60.3 | 16.9 ms |
+| `ivory`    |    12 |        266 | 1,947,530 |  0.78 |   1 | 60.3 | 16.9 ms |
+| `midnight` |    24 |        264 | 1,948,426 |  1.20 |   1 | 60.2 | 16.9 ms |
+| `gilded`   |    19 |        288 | 1,948,022 |  1.20 |   1 | 60.3 | 16.9 ms |
+| `plum`     |    55 |        252 | 1,950,250 |  1.12 |   1 | 60.2 | 16.9 ms |
+| `frost`    |    20 |        250 | 1,947,550 |  0.92 |   1 | 60.3 | 16.9 ms |
+
+The run logged zero console errors. It is display-capped on the reference
+machine, so it records "no dropped frames at `1440 × 900` on this GPU", not "the
+sets are free". The pine stand is the most expensive set by draw calls (`312`,
+the extra cones and their shadow pass); `plum` carries the most props (`55`, the
+instanced blossoms); the ember triangles include the hearth's merged snow cap.
+The GPU cost of any one set on another device is not measured.
+
 ## Evidence
 
 ### Unit and browser suites
 
 | Suite                  | Result                                                          |
 | ---------------------- | --------------------------------------------------------------- |
-| `npm run test`         | `230` unit tests pass across `24` files                         |
-| `npm run test:browser` | `37` Playwright journeys, axe at WCAG 2A/AA                     |
-| `npm run check`        | integrity contract, including the new realis and scenery checks |
+| `npm run test`         | `238` unit tests pass across `25` files                         |
+| `npm run test:browser` | `38` Playwright journeys, axe at WCAG 2A/AA                     |
+| `npm run check`        | integrity contract, including the realis and seven-world checks |
 
 The `tests/unit/scenery.test.ts` suite covers the URL builder, the HTML-fallback
 classifier and the `HEAD` probe, including a rejected request — the paths that
@@ -165,6 +229,12 @@ envelope and the lid handoff. The ninth journey in
 `tests/browser/hand-camera.spec.ts` injects a synthetic pinch, grabs the ember
 lid, checks that a short pull settles without a passage, then pulls past the
 release threshold and asserts that the passage opens on the same gift.
+
+`tests/unit/worlds.test.ts` adds eight cases over the six new sets. The
+seven-world browser journey opens every gift in turn, holds the passage for a
+stable frame, asserts the matching `world.id` reaches `mix > 0.9` with a positive
+prop count and light, then closes it and asserts the record returns to empty. It
+also catches a stuck or crossed world between gifts.
 
 ### Frame pacing per tier
 
@@ -220,6 +290,16 @@ scene is display-capped, so these numbers show that no frame was dropped at
 `realis` stayed fully active and the run logged no console errors. Evidence:
 `docs/benchmarks/p5-atelier-5.2.json`.
 
+### v5.3.0 frame pacing
+
+The complete seven-world run is recorded in its own table above. The base tiers
+were unchanged from `v5.2.0` (`60.1` fps, p95 `16.9–17 ms`, `222` draw calls,
+`1,946,298` triangles on `CINEMATIC`). The `worlds` block measured each set on
+its own after a `1.1 s` selection settle; every world reached `mix = 1`, zero
+console errors were logged, and the run wrote
+`docs/benchmarks/p5-atelier-5.3.json`. The sets are display-capped on this GPU,
+so the table records no dropped frames, not a zero-cost claim.
+
 ### Before and after, honestly
 
 Comparing with `docs/benchmarks/p4-atelier.json` on the same machine and the same
@@ -246,21 +326,20 @@ dishonest. No GPU-cost claim is made for the IBL or shadow passes.
 
 ### Focus pull
 
-Selecting gift `1` moved the depth-of-field focus distance from **14.743** to
-**11.274** world units and settled within `0.02` units in **2881 ms**. Both
-numbers differ from the P4 gate (`14.757 → 12.759`, `1101 ms`) because the P4
-figure predates the `v4.2.0` gift passages, which move the camera before the
-message card appears. It is a property of the focus spring plus the passage, not
-a claim about perceived responsiveness.
+Selecting gift `1` moved the depth-of-field focus distance from **14.744** to
+**11.278** world units and settled within `0.02` units in **3234 ms** on the
+`v5.3.0` run. Earlier runs of the same harness settled in `2666 ms` (`v5.1.0`)
+and `2881 ms` (`v5.2.0`). The spread is the focus spring plus the passage, not a
+claim about perceived responsiveness.
 
 ## Local quality gate
 
 ```bash
 npm ci
 npm run setup:scenery -- --strict   # optional for unit work, required for the look
-npm run verify                      # typecheck, lint, format, 230 unit tests, integrity, build
-npm run test:browser                # 37 Playwright journeys + axe checks
-npm run benchmark:atelier -- --out=p5-atelier.json
+npm run verify                      # typecheck, lint, format, 238 unit tests, integrity, build
+npm run test:browser                # 38 Playwright journeys + axe checks
+npm run benchmark:atelier -- --out=p5-atelier-5.3.json
 
 # deployment and release builds add:
 npm run setup:assets -- --download-model --strict
@@ -293,12 +372,13 @@ no CDN, no camera, no audio capture, no telemetry and no storage beyond
 
 ## Not measured
 
-- Mobile and low-end GPU behaviour. The `low` tier skips the scenery entirely by
-  design, but that path has no frame-time evidence.
+- Mobile and low-end GPU frame pacing. Layout screenshots at `390 × 844` were
+  checked for the seven worlds, but no mobile timing was recorded; the `low` tier
+  skips the scenery entirely by design and that path has no frame-time evidence.
 - The GPU cost of IBL and the shadow pass, for the reason above.
 - Real-webcam grab accuracy and latency; the grab evidence is synthetic only.
-- The six authored worlds still to come; only the Ember Hearth exists.
-- The hearth's frame cost above `1440 × 900`, on mobile or on a low-end GPU.
+- Every authored world's frame cost above `1440 × 900`, on mobile or on a
+  low-end GPU. Only the reference machine has a timing table.
 - Thermal behaviour over a long session.
 - Any visual comparison against another engine or site; the "filmic" judgement
   here is a subjective art call, not a metric.
@@ -314,6 +394,15 @@ no CDN, no camera, no audio capture, no telemetry and no storage beyond
 - **Memory.** The PMREM target and three texture sets add roughly `24 MB` of GPU
   texture memory at `1k` resolution. Not measured; not claimed.
 
+## Gate decision — v5.3.0
+
+The P5 content is complete: filmic rendering, hand-grab, and all seven authored
+worlds ship. The seven-world table above is the acceptance evidence on the
+reference machine, the browser suite covers every world, and the not-measured
+list is explicit. P5 closes at `v5.3.0` for the reference device. The mobile,
+low-end, thermal and real-webcam measurements are carried into P6 rather than
+silently claimed here.
+
 ## Rollback
 
 Revert the release merge commit. The scenery is additive and gitignored, so a
@@ -321,5 +410,8 @@ revert restores the `v4.2.3` procedural look with no storage or data migration.
 Reverting `v5.1.0` alone drops the grab and leaves pointer, keyboard, touch and
 the hand camera intact; the grab stores nothing and adds no migration.
 Reverting `v5.2.0` removes the Ember Hearth and restores the plain ember
-passage; the world is built at runtime and stores nothing.
-Re-running **Deploy GitHub Pages** on `v4.2.3` is the fastest live rollback.
+passage; the world is built at runtime and stores nothing. Reverting `v5.3.0`
+removes the six remaining sets and restores the plain passages for those gifts;
+nothing is stored or migrated.
+Re-running **Deploy GitHub Pages** on `v5.2.0` is the fastest live rollback for
+the six new sets, or on `v4.2.3` for the whole P5 look.

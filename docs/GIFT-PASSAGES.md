@@ -69,18 +69,33 @@ Copy lives in both dictionaries under `atelier.<id>.world` and
 `atelier.<id>.line`; the overlay labels are `atelier.passage.*`. No user-facing
 string is hard-coded in the UI.
 
-### 3.1 Authored worlds (v5.2.0)
+### 3.1 Authored worlds (v5.2.0–v5.3.0)
 
-A passage can now also bring its own set. `hearth.ts` builds the Ember Hearth —
-fieldstone piers, mantel and chimney, snow cap, hearth slab, a dark firebox, a
-coal bed, crossed additive flame planes, a warm flickering point light and a
-mantel garland — once at scene start. `AtelierScene` places it from
-`hearthPosition(giftX, giftZ, aspect)` and blends it with the passage progress:
-fade, light intensity and flame scale all follow `hearthReveal`, so the
-fireplace arrives with the `2.2 s` journey and is hidden again when the passage
-ends or another gift is chosen. It adds no network request and no binary; the
-`ember` row above still describes the palette, motes and camera move. Other
-gifts keep the plain passage until their world ships (`v5.3.0`).
+Every passage now brings its own set. `hearth.ts` builds the Ember Hearth;
+`worlds.ts` builds the other six from shared geometry and generated materials:
+
+| Gift       | Authored set                                                                |
+| ---------- | --------------------------------------------------------------------------- |
+| `ember`    | Fieldstone fireplace, coal bed, flame planes, mantel garland and warm light |
+| `pine`     | Three snow-capped firs, snow mounds and a lit lantern                       |
+| `ivory`    | Stone arch with a wreath, a side table and a candle                         |
+| `midnight` | Brass telescope on a tripod, stone dais and a ring of low stones            |
+| `gilded`   | Five-candle gold candelabra with a soft flame flicker                       |
+| `plum`     | Blossom-covered plum tree and a stone bench                                 |
+| `frost`    | Ice door, a frozen glass pane and hanging icicles                           |
+
+Each set is built once at scene start and stays invisible until its gift is
+selected. `worldPosition(id, giftX, giftZ, aspect)` puts the six new sets just
+behind the gift row and to one side of the journey panel, so the title card never
+covers the whole set; `hearthPosition` keeps the original fireplace placement.
+`AtelierScene.updateWorld` maps the wall-clock passage progress to the active
+set, fades the outgoing set over `520 ms`, and never leaves a half-dressed set
+standing. Only one set is visible at a time, apart from that short cross-fade.
+
+No set adds a binary, a texture download or a network request.
+`detail.worldProps` scales the instanced stones, blossoms and icicles per tier.
+`snapshot().world` reports `{ id, mix, props, light }`, and the benchmark records
+each world separately.
 
 ## 4. Input and accessibility
 

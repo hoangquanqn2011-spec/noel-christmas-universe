@@ -4,6 +4,76 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.3.0] — 2026-12-16
+
+P5's seven-world arc is complete: every gift now opens onto its own set.
+
+### Added
+
+- **Six authored worlds.** `src/features/atelier/worlds.ts` builds the pine
+  stand (three snow-capped firs, snow mounds and a lit lantern), the ivory arch
+  (stone piers, lintel, wreath, side table and candle), the midnight observatory
+  (brass refractor on a tripod, stone dais and a ring of low stones), the gilded
+  candelabra (five candles with a soft flicker), the plum garden (a blossoming
+  tree and a stone bench) and the frost door (an ice frame, a frozen pane and
+  hanging icicles). Every set is generated from shared Three.js primitives and
+  materials — no binary asset, no texture download, no network request.
+- **One stage for the seven sets.** `buildWorlds(detail)` runs once at scene
+  start; `AtelierScene` adds all seven groups and makes only the selected
+  gift's set visible. The set follows the wall-clock passage to full blend, then
+  the outgoing set fades over `520 ms` and is hidden.
+- **Worlds flank the journey card.** `worldPosition(id, giftX, giftZ, aspect)`
+  places the sets behind the gift row on either side of the journey panel:
+  hearth, ivory, midnight and plum on the left; pines, candelabra and frost on
+  the right. The lateral step shrinks with the aspect ratio.
+- **Per-tier instancing.** `detail.worldProps` (`8`–`16`) scales the midnight
+  stones, plum blossoms and frost icicles.
+- `tests/unit/worlds.test.ts` covers the stage placement, the narrow-frame
+  squeeze, the pine heights, blossom determinism and budgets, the icicles and
+  the stone ring. A browser journey opens all seven gifts, asserts each world
+  reaches `mix > 0.9` with positive props and light, then asserts the snapshot
+  returns to empty.
+
+### Changed
+
+- `AtelierScene` now owns `Readonly<Record<GiftId, WorldHandles>>` instead of a
+  single hearth handle. `updateWorld` tracks the active and outgoing world ids,
+  so a selection during the `520 ms` exit cannot leave two sets visible.
+- The integrity contract requires `worlds.ts`, `tests/unit/worlds.test.ts` and
+  `docs/benchmarks/p5-atelier-5.3.json`; it asserts all seven worlds are
+  measured with a full blend, positive props/light/geometry and zero console
+  errors.
+- The atelier benchmark gained a `worlds` block: every gift is selected, allowed
+  to settle and sampled for `120` frames after a `24`-frame warm-up.
+
+### Performance
+
+- `npm run benchmark:atelier -- --no-build --out=p5-atelier-5.3.json` measured
+  all seven worlds on the reference machine at `1440 × 900`, `CINEMATIC`,
+  device scale factor `1`. Every world landed at `60.2–60.3` fps with p95
+  `16.9 ms`; draw calls ranged from `250` (frost) to `312` (pines), triangles
+  from `1,947,530` (ivory) to `2,007,514` (ember). All reached `mix = 1` and
+  logged zero console errors. The scene is display-capped: this records no
+  dropped frames on that GPU, not a claim that the sets are free. Evidence:
+  `docs/benchmarks/p5-atelier-5.3.json`.
+
+### Unchanged
+
+- Pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and the optional hand grab open
+  the gifts exactly as before. The camera stays optional and consent-gated.
+- The `2.2 s` passage, message cards, bilingual copy, reduced-motion path and
+  axe coverage are unchanged. No new focusable element and no new live region.
+- No new asset, no new dependency and no change to the privacy surface.
+
+### Not measured
+
+- Mobile and low-end GPU frame pacing for the new worlds. Mobile layout was
+  checked at `390 × 844`, but no timing was recorded.
+- The frame cost of any world above `1440 × 900`, and thermal behaviour over a
+  long session. Real-webcam grab accuracy and latency remain synthetic-only.
+- This release closes the P5 content scope on the reference device; the open
+  measurements are carried into P6 and listed in `docs/P5-GATE.md`.
+
 ## [5.2.0] — 2026-12-16
 
 P5's first authored world: the ember gift no longer opens onto a tinted

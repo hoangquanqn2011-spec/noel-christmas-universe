@@ -283,6 +283,44 @@ try {
   await page.evaluate(() => window.__NOEL__.closeMessage());
   await sleep(400);
 
+  // Every authored world, measured on the same final tier. Only one world is
+  // visible at a time, so each run pays for its own props and its own light.
+  const worlds = [];
+  for (const id of ['ember', 'pine', 'ivory', 'midnight', 'gilded', 'plum', 'frost']) {
+    await page.evaluate((gift) => {
+      const api = window.__NOEL__;
+      api.closeMessage();
+      api.selectGift(gift);
+      api.skipPassage();
+    }, id);
+    await sleep(1100);
+
+    const snapshot = await page.evaluate(() => window.__NOEL__.snapshot());
+    await sampleFrames(24);
+    const deltas = await sampleFrames(Math.min(frames, 120));
+    const sorted = [...deltas].sort((a, b) => a - b);
+    const average = deltas.reduce((sum, value) => sum + value, 0) / deltas.length;
+    const record = {
+      id,
+      frames: deltas.length,
+      fps: round(1000 / average, 1),
+      p95Ms: round(percentile(sorted, 0.95)),
+      drawCalls: snapshot.perf?.drawCalls ?? 0,
+      triangles: snapshot.perf?.triangles ?? 0,
+      mix: round(snapshot.world?.mix ?? 0, 3),
+      props: snapshot.world?.props ?? 0,
+      light: round(snapshot.world?.light ?? 0, 2),
+    };
+    worlds.push(record);
+    console.info(
+      `world ${id.padEnd(8)} ${String(record.fps).padStart(5)} fps · p95 ${String(record.p95Ms).padStart(5)} ms · ` +
+        `draws ${record.drawCalls} · mix ${record.mix} · props ${record.props}`,
+    );
+
+    await page.evaluate(() => window.__NOEL__.closeMessage());
+    await sleep(700);
+  }
+
   const report = {
     schema: 1,
     generatedAt: new Date().toISOString(),
@@ -303,6 +341,7 @@ try {
     results,
     focusPull,
     world,
+    worlds,
     consoleErrors,
   };
 

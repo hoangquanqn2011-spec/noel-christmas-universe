@@ -33,6 +33,8 @@ export interface AtelierDetail {
   /** Authored world props for the Ember Hearth passage. */
   readonly hearthStones: number;
   readonly hearthCoals: number;
+  /** Instanced detail budget for the six authored worlds outside the hearth. */
+  readonly worldProps: number;
 }
 
 const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
@@ -60,6 +62,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     barkDetail: false,
     hearthStones: 18,
     hearthCoals: 10,
+    worldProps: 8,
   },
   balanced: {
     tier: 'balanced',
@@ -85,6 +88,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     barkDetail: true,
     hearthStones: 26,
     hearthCoals: 14,
+    worldProps: 10,
   },
   high: {
     tier: 'high',
@@ -110,6 +114,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     barkDetail: true,
     hearthStones: 32,
     hearthCoals: 18,
+    worldProps: 12,
   },
   ultra: {
     tier: 'ultra',
@@ -135,6 +140,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     barkDetail: true,
     hearthStones: 40,
     hearthCoals: 22,
+    worldProps: 14,
   },
   cinematic: {
     tier: 'cinematic',
@@ -160,6 +166,7 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     barkDetail: true,
     hearthStones: 48,
     hearthCoals: 26,
+    worldProps: 16,
   },
 };
 

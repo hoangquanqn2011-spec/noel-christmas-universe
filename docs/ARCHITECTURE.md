@@ -243,33 +243,47 @@ the passage opens from it, so the lid does not snap between the two owners.
 `AtelierSnapshot.grab` exposes `phase`, `gift` and `pull`. Pointer, keyboard and
 touch never enter this path.
 
-### 5.1.3 Authored worlds — Ember Hearth (v5.2.0)
+### 5.1.3 Authored worlds (v5.2.0–v5.3.0)
 
-`hearth.ts` builds the first authored set: instanced fieldstones for the piers,
-mantel and chimney, a hearth slab, a merged snow cap, a dark firebox, instanced
-coals, three crossed additive flame planes, a glow plane, a flickering point
-light and fifteen instanced mantel bulbs. The geometry is shared and built once
-at scene start; the world is not rebuilt when a gift is selected.
+`worlds.ts` owns the six sets outside the hearth; `hearth.ts` keeps the Ember
+Hearth. Each set is a `WorldHandles` value with a group, a prop count, a point
+light and an `update(elapsed, mix)` that fades the group in, scales it and drives
+its own motion. The sets are:
 
-- **Blend, do not cut.** `hearthReveal(mix)` maps the blend to fade, light
-  intensity and flame scale. `AtelierScene.updateWorld` runs it every frame from
-  the passage progress, so the fireplace arrives and leaves with the existing
-  journey instead of a scene swap. The entrance follows the wall-clock passage
-  directly; a `520 ms` wall-clock fade hides the set after the passage closes.
-- **Responsive placement.** `hearthPosition(giftX, giftZ, aspect)` returns the
-  fireplace origin; `resize()` calls it again so a narrow viewport keeps the
-  fire in frame.
-- **Budgets.** `detail.hearthStones` and `detail.hearthCoals` scale with the
-  tier; the additive flame and glow planes are transparent with
-  `depthWrite: false`, so they add light without occluding the set.
+| Gift       | Build                                                                       |
+| ---------- | --------------------------------------------------------------------------- |
+| `pine`     | Three cone firs with snow caps, snow mounds and a lantern with a warm light |
+| `ivory`    | A stone arch, wreath, side table, candle and a soft interior light          |
+| `midnight` | A brass refractor on a tripod, a stone dais and an instanced ring of stones |
+| `gilded`   | A gold candelabra with five candles, a shared flame material and a flicker  |
+| `plum`     | A plum trunk and branches with instanced golden-angle blossoms and a bench  |
+| `frost`    | An ice door with a translucent pane and instanced icicles                   |
+
+- **Blend, do not cut.** `AtelierScene.updateWorld` reads the wall-clock passage
+  progress through `passageWorldAt`. The active set's `update` receives that mix;
+  its light is `mix × baseIntensity`; the group is hidden below `0.004`. The
+  outgoing set cross-fades over `520 ms` and is then hidden, so a slow tab cannot
+  leave two worlds standing or a set half-dressed.
+- **Flank the journey card.** `worldPosition(id, giftX, giftZ, aspect)` returns a
+  per-world lateral stage: the hearth, ivory, midnight and plum sit on the left;
+  the pines, candelabra and ice door sit on the right. The lateral step shrinks
+  with the aspect ratio, but the set stays behind the gift row.
+- **Budgets.** `detail.worldProps` (`8`–`16`) scales instanced stones, blossoms
+  and icicles. Every set shares one `BoxGeometry`/`SphereGeometry`/`ConeGeometry`
+  per instanced group; only the visible set's meshes are drawn.
+- **Lights.** Each set owns one `PointLight` with decay `2`; when the group is
+  hidden, Three never collects the light. The glare stays local to the set.
 - **Observability.** `AtelierSnapshot.world` is `null` in the base clearing and
-  `{ id: 'ember', mix, props, light }` while the hearth is live; the browser
-  journey and the benchmark's `world` block both read it.
-- **Disposal.** The builder returns a `dispose()` that frees every geometry,
-  material and the flame texture; the scene calls it on teardown.
+  `{ id, mix, props, light }` while a world is live. The seven-world browser
+  journey and the benchmark's `worlds` block both read it.
+- **Disposal.** Each `WorldHandles.dispose()` removes the group and frees every
+  geometry and material; the scene calls all seven on teardown.
 
-Only the ember world exists; the other six gifts still run the plain `v4.2.0`
-passage until `v5.3.0`.
+The Ember Hearth keeps its own builder in `hearth.ts`: instanced fieldstones,
+a dark firebox, an instanced coal bed, three crossed additive flame planes, a
+glow plane, a flickering point light and a mantel garland. `hearthReveal(mix)`
+drives its flame scale and `hearthPosition` keeps it in frame on narrow
+viewports; the shared fade and light envelope above still applies.
 
 ### 5.2 Depth of field and the focus pull
 

@@ -626,7 +626,7 @@ focusable element, storage, network request or camera permission.
 
 ## ADR-034 — Authored worlds are procedural sets blended by the passage
 
-**Date:** 2026-12-16 · **Status:** accepted · **Phase:** P5 (v5.2.0)
+**Date:** 2026-12-16 · **Status:** accepted · **Phase:** P5 (v5.2.0–v5.3.0)
 
 **Decision:** each gift's art world is a procedural set built once at scene
 start, not a scene swap and not a binary asset. The Ember Hearth lives in
@@ -653,20 +653,48 @@ milliseconds without a browser.
 `aria-pressed`, Escape and reduced motion are unchanged. The scene builds the
 hearth even when the ember gift is never opened, so a hidden set costs memory but
 no draw calls. `world.props` is a stable count, not a draw-call guarantee.
-Six gifts still have no authored world until `v5.3.0`; the ember world is the
-pattern they will follow. Frame evidence at `1440 × 900` records `+34` draw
-calls and `+61,216` triangles on `CINEMATIC` with no dropped frames; the cost on
-mobile and larger viewports is not measured.
+`v5.3.0` extends the pattern to the other six gifts in `worlds.ts`; the ember set
+keeps its flame-specific reveal. Frame evidence at `1440 × 900` records `+34`
+draw calls and `+61,216` triangles on `CINEMATIC` for the hearth, and a
+`250–312` draw-call range across all seven sets with no dropped frames; the cost
+on mobile and larger viewports is not measured.
+
+## ADR-035 — Authored sets flank the journey panel and share one fade
+
+**Date:** 2026-12-16 · **Status:** accepted · **Phase:** P5 (v5.3.0)
+
+**Decision:** the six new sets are placed by `worldPosition(id, giftX, giftZ,
+aspect)` on the left or right flank of the clearing, not directly under the
+centred journey title: the hearth, ivory, midnight and plum on the left; the
+pines, candelabra and frost door on the right. The lateral step shrinks with the
+aspect ratio, but the set stays behind the gift row. `AtelierScene.updateWorld`
+keeps exactly one set active, drives it with the wall-clock passage mix, and
+cross-fades the outgoing set over `520 ms` before hiding it.
+
+**Why:** the `v4.2.0` overlay is a centred, translucent card. A set placed
+directly behind it loses its silhouette, which is what happened when the first
+ivory arch and midnight telescope were authored at the gift's centre. Flanking
+the card keeps each set readable during the `2.2 s` journey without moving the
+card or changing the copy. A single active set keeps the light count and draw
+calls bounded; the wall-clock fade avoids the slow-tab bug where a frame-damped
+mix left the hearth at `0.6–0.7`.
+
+**Consequences:** each set is authored for a side, so moving a gift means
+re-checking its stage. The sets may overlap in screen space with gifts and the
+tree; depth separation and the `0.95 m` back step keep them behind the gift row.
+The hidden groups cost memory but no draw calls; the benchmark measures each set
+separately. The placement is a pure function, so the flanking and narrow-frame
+squeeze are unit-tested without a renderer.
 
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                         |
 | ----------------------- | ----------- | ------------------------------------------------------------- |
 | License                 | before v1.0 | Public repo still has no reuse grant; P4 shipped without one  |
-| TypeScript 7            | P5          | Major toolchain change; run a compatibility spike             |
+| TypeScript 7            | P6          | Major toolchain change; run a compatibility spike             |
 | @types/node 26          | post-P4     | Keep aligned with the Node 22 LTS baseline for now            |
-| Adaptive governor       | P5          | Needs the atelier measurements and a thermal test             |
-| Mobile performance      | P5          | The current mobile journey is a layout check, not a benchmark |
-| Real webcam calibration | P5          | Pinch, openness and push thresholds still need real hands     |
+| Adaptive governor       | P6          | Needs the atelier measurements and a thermal test             |
+| Mobile performance      | P6          | The current mobile journey is a layout check, not a benchmark |
+| Real webcam calibration | P6          | Pinch, openness and push thresholds still need real hands     |
 | Audio                   | P5 or later | No Web Audio graph exists yet; needs an autoplay-safe design  |
 | Custom domain           | post-P4     | Default Pages URL is intentional for now                      |

@@ -220,12 +220,46 @@ test('dresses the clearing as the Ember Hearth, then settles it back', async ({ 
     .poll(async () => (await readSnapshot(page)).world.mix, { timeout: 10_000 })
     .toBeLessThan(0.05);
   expect((await readSnapshot(page)).world).toMatchObject({ id: null, props: 0, light: 0 });
+});
 
-  await page.keyboard.press('2');
-  await skipPassage(page);
-  await expect(
-    messageCard(page).getByRole('heading', { name: 'Một mùa sinh ra từ đất.' }),
-  ).toBeVisible();
+test('dresses each gift with its own authored world', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await holdPassage(page);
+
+  const journey: readonly (readonly [string, string])[] = [
+    ['1', 'ember'],
+    ['2', 'pine'],
+    ['3', 'ivory'],
+    ['4', 'midnight'],
+    ['5', 'gilded'],
+    ['6', 'plum'],
+    ['7', 'frost'],
+  ];
+
+  for (const [key, id] of journey) {
+    await page.keyboard.press(key);
+    await skipPassage(page);
+
+    await expect
+      .poll(async () => (await readSnapshot(page)).world.id, { timeout: 10_000 })
+      .toBe(id);
+    await expect
+      .poll(async () => (await readSnapshot(page)).world.mix, { timeout: 10_000 })
+      .toBeGreaterThan(0.9);
+
+    const world = (await readSnapshot(page)).world;
+    expect(world.props).toBeGreaterThan(0);
+    expect(world.light).toBeGreaterThan(0);
+
+    await page.keyboard.press('Escape');
+    await expect
+      .poll(async () => (await readSnapshot(page)).passage.gift, { timeout: 10_000 })
+      .toBeNull();
+  }
+
   expect((await readSnapshot(page)).world).toMatchObject({ id: null, mix: 0, props: 0, light: 0 });
 });
 
