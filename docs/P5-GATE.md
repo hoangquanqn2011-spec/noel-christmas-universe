@@ -202,12 +202,12 @@ same `120`-frame sample after a `24`-frame warm-up per world. Evidence:
 | `plum`     |    55 |        252 | 1,950,250 |  1.12 |   1 | 60.2 | 16.9 ms |
 | `frost`    |    20 |        250 | 1,947,550 |  0.92 |   1 | 60.3 | 16.9 ms |
 
-The run logged zero console errors. It is display-capped at `60.1` fps, so it
-records "no dropped frames at `1440 × 900` on this GPU", not "the sets are
-free". The pine stand is the most expensive set by draw calls (`312`, the extra
-cones and their shadow pass); `plum` carries the most props (`55`, the instanced
-blossoms); the ember triangles include the hearth's merged snow cap. The GPU cost
-of any one set on another device is not measured.
+The run logged zero console errors. It is display-capped on the reference
+machine, so it records "no dropped frames at `1440 × 900` on this GPU", not "the
+sets are free". The pine stand is the most expensive set by draw calls (`312`,
+the extra cones and their shadow pass); `plum` carries the most props (`55`, the
+instanced blossoms); the ember triangles include the hearth's merged snow cap.
+The GPU cost of any one set on another device is not measured.
 
 ## Evidence
 

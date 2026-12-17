@@ -289,8 +289,9 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P5 is in progress:** `v5.2.0` at
+- **P5 is shipped:** `v5.3.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+  P6 (release hardening, device matrix and handover) is next.
 - **Pinch-grab:** with the optional camera on, pinching near a lid and pulling
   upward opens that gift. The lid follows the hand up to 62% of its travel, a
   short pull settles back, and a real pull hands the current aperture to the
@@ -307,9 +308,10 @@ bilingual message.
   that gift's own world — palette, lights, film grade, motes and a camera move —
   then reveals its message. The journey is 2.2 s, skippable by button or Escape,
   and reduced motion jumps straight to arrival while keeping the palette. Since
-  `v5.2.0`, the ember gift also raises its authored Ember Hearth: a procedural
-  fieldstone fireplace with a coal bed, flames, a flickering light and a mantel
-  garland that fades in with the passage and disappears when you leave.
+  `v5.3.0`, every gift raises an authored procedural set: a fieldstone hearth,
+  a snow-capped pine stand, an ivory arch, a brass telescope, a gold candelabra,
+  a blossoming plum tree or an ice door. Each is built once at scene start and
+  blended by the passage; no binary asset is involved.
 - **Hand camera:** with the optional camera on, one hand frames the orbit and
   height, two hands dolly by spread, and a continuously read pinch opens the
   bokeh aperture. A fine constellation traces the fingers, and the index fingertip
