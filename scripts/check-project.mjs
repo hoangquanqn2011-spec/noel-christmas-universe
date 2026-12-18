@@ -218,6 +218,12 @@ await check('version consistency', async () => {
     `APP_VERSION ${versionMatch[1]} does not match package.json ${packageJson.version}.`,
   );
 
+  const lock = JSON.parse(await read('package-lock.json'));
+  assert(
+    lock.version === packageJson.version && lock.packages?.['']?.version === packageJson.version,
+    `package-lock.json versions (${lock.version}, ${lock.packages?.['']?.version}) do not match package.json ${packageJson.version}.`,
+  );
+
   const changelog = await read('CHANGELOG.md');
   assert(
     changelog.includes(`## [${packageJson.version}]`),
