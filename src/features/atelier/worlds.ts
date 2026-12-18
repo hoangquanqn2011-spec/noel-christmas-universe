@@ -21,6 +21,12 @@ export interface WorldHandles {
   readonly lightIntensity: number;
   update(elapsed: number, mix: number): void;
   setReducedMotion(reduced: boolean): void;
+  /** Optional CC0 stone PBR maps (used by hearth world; no-op elsewhere). */
+  setStoneMaps(
+    maps: { diffuse: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture } | null,
+  ): void;
+  /** Optional CC0 glTF stone model (used by hearth world; no-op elsewhere). */
+  setRockModel(model: THREE.Object3D | null): void;
   dispose(): void;
 }
 
@@ -247,12 +253,15 @@ interface FinishOptions {
   /** Optional multiplicative flicker for a live flame. */
   lightFactor?: (elapsed: number, reduced: boolean) => number;
   step?: (elapsed: number, mix: number, reduced: boolean) => void;
+  /** Materials that should receive real stone PBR maps when available. */
+  stoneMaterials?: readonly THREE.MeshStandardMaterial[];
 }
 
 const finishWorld = (kit: Kit, light: THREE.PointLight, options: FinishOptions): WorldHandles => {
   let lightIntensity = 0;
   let reduced = false;
   const baseScale = options.scale ?? 1;
+  const stoneMaterials = options.stoneMaterials ?? [];
 
   return {
     group: kit.group,
@@ -281,6 +290,26 @@ const finishWorld = (kit: Kit, light: THREE.PointLight, options: FinishOptions):
     },
     setReducedMotion(value: boolean) {
       reduced = value;
+    },
+    setStoneMaps(maps) {
+      for (const material of stoneMaterials) {
+        material.map = maps?.diffuse ?? null;
+        material.normalMap = maps?.normal ?? null;
+        material.roughnessMap = maps?.roughness ?? null;
+        material.normalScale.set(maps ? 0.8 : 1, maps ? 0.8 : 1);
+        material.roughness = maps
+          ? 1
+          : ((material.userData.baseRoughness as number) ?? material.roughness);
+        material.color.setHex(
+          maps
+            ? 0xe8e2da
+            : ((material.userData.baseColor as number | undefined) ?? material.color.getHex()),
+        );
+        material.needsUpdate = true;
+      }
+    },
+    setRockModel() {
+      // Only the Ember Hearth carries the photogrammetry rocks.
     },
     dispose() {
       kit.group.removeFromParent();

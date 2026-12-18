@@ -87,6 +87,9 @@ test('reports which realis pipeline the build is using', async ({ page }) => {
   expect(typeof realis.hdri).toBe('boolean');
   expect(typeof realis.snowMaps).toBe('boolean');
   expect(typeof realis.barkMaps).toBe('boolean');
+  expect(typeof realis.stoneMaps).toBe('boolean');
+  expect(typeof realis.fabricMaps).toBe('boolean');
+  expect(typeof realis.rockModel).toBe('boolean');
   expect(typeof realis.shadows).toBe('boolean');
   expect(realis.toneMapping).toBe('agx');
 
@@ -94,6 +97,9 @@ test('reports which realis pipeline the build is using', async ({ page }) => {
   if (!realis.hdri) {
     expect(realis.snowMaps).toBe(false);
     expect(realis.barkMaps).toBe(false);
+    expect(realis.stoneMaps).toBe(false);
+    expect(realis.fabricMaps).toBe(false);
+    expect(realis.rockModel).toBe(false);
   }
 });
 

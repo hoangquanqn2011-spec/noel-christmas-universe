@@ -1075,8 +1075,8 @@ await check('realis contract', async () => {
 
   const manifest = await import('../scripts/scenery-manifest.mjs');
   assert(
-    manifest.SCENERY_ASSETS.length === 7,
-    `Expected 7 scenery files, found ${manifest.SCENERY_ASSETS.length}.`,
+    manifest.SCENERY_ASSETS.length === 18,
+    `Expected 18 scenery files, found ${manifest.SCENERY_ASSETS.length}.`,
   );
   assert(
     manifest.SCENERY_TOTAL_BYTES <= manifest.SCENERY_BUDGET_BYTES,

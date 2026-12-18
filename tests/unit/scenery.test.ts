@@ -55,8 +55,15 @@ describe('probeScenery', () => {
 
     const availability = await probeScenery(fetchMock, './');
 
-    expect(availability).toEqual({ hdri: true, snow: true, bark: true });
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(availability).toEqual({
+      hdri: true,
+      snow: true,
+      bark: true,
+      stone: true,
+      fabric: true,
+      rockModel: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(18);
     for (const [url, init] of fetchMock.mock.calls) {
       expect(urlOf(url)).toContain('./scenery/');
       expect(init?.method).toBe('HEAD');
@@ -72,7 +79,14 @@ describe('probeScenery', () => {
 
     const availability = await probeScenery(fetchMock, './');
 
-    expect(availability).toEqual({ hdri: true, snow: false, bark: true });
+    expect(availability).toEqual({
+      hdri: true,
+      snow: false,
+      bark: true,
+      stone: true,
+      fabric: true,
+      rockModel: true,
+    });
   });
 
   it('keeps the whole set off when the HDRI is an HTML fallback', async () => {
@@ -87,7 +101,14 @@ describe('probeScenery', () => {
 
     const availability = await probeScenery(fetchMock, './');
 
-    expect(availability).toEqual({ hdri: false, snow: false, bark: false });
+    expect(availability).toEqual({
+      hdri: false,
+      snow: false,
+      bark: false,
+      stone: false,
+      fabric: false,
+      rockModel: false,
+    });
   });
 
   it('never throws when the network request rejects', async () => {
@@ -97,6 +118,9 @@ describe('probeScenery', () => {
       hdri: false,
       snow: false,
       bark: false,
+      stone: false,
+      fabric: false,
+      rockModel: false,
     });
   });
 });

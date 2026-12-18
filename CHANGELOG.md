@@ -4,6 +4,36 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.2.0] — 2026-12-18
+
+A post-P6 maintenance visual release. The Clearing keeps its procedural
+fallback, but a deployed build with `npm run setup:scenery -- --strict` now
+dresses the Atelier with a photographically lit, materially grounded set. No
+camera, microphone, network request at runtime or new dependency is added.
+
+### Added
+
+- **Real CC0 3D model.** `model/rock_09_1k.gltf`, its mesh buffer and three 1k
+  PBR maps are build-time provisioned from Poly Haven's `Rock 09` and placed as
+  photogrammetry rubble around the Ember Hearth. All five files are pinned by
+  byte length and SHA-256; a missing or corrupt file drops the group and keeps
+  the procedural fieldstone.
+- **Stone and fabric surface detail.** `Rock Wall 16` PBR maps dress the hearth
+  and `Fabric Pattern 07` maps dress gift ribbons when present. Both groups are
+  optional and self-reported through `window.__NOEL__.snapshot().realis`.
+- **Asset accounting.** `scripts/scenery-manifest.mjs` now pins 18 CC0 files at
+  15.18 MB, inside the 16 MB budget. `docs/ASSETS.md` records the source and
+  licence of every shipped byte, and Deploy/Release verify the model in `dist`.
+
+### Changed
+
+- Tree needles, gift paper and the film grade were retuned for a quieter, more
+  photographic read without changing the seven states, interactions or quality
+  tiers. `AUTO` remains capped at `ULTRA`; `CINEMATIC 2M` remains manual opt-in.
+- Unit and browser tests assert the new `realis.rockModel` field and the
+  18-file probe set. No physical-device FPS, thermal, battery or real-webcam
+  accuracy claim is made.
+
 ## [6.1.0] — 2026-12-18
 
 A post-P6 maintenance feature release, approved by the owner: the clearing now

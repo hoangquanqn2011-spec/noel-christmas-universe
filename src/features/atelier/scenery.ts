@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 /**
@@ -18,14 +19,31 @@ export const SCENERY_PATHS = {
   barkDiffuse: 'bark/bark_willow_diff_1k.jpg',
   barkNormal: 'bark/bark_willow_nor_gl_1k.jpg',
   barkRoughness: 'bark/bark_willow_rough_1k.jpg',
+  stoneDiffuse: 'stone/rock_wall_16_diff_1k.jpg',
+  stoneNormal: 'stone/rock_wall_16_nor_gl_1k.jpg',
+  stoneRoughness: 'stone/rock_wall_16_rough_1k.jpg',
+  fabricDiffuse: 'fabric/fabric_pattern_07_col_1_1k.jpg',
+  fabricNormal: 'fabric/fabric_pattern_07_nor_gl_1k.jpg',
+  fabricRoughness: 'fabric/fabric_pattern_07_rough_1k.jpg',
+  rockModel: 'model/rock_09_1k.gltf',
+  rockModelBin: 'model/rock_09.bin',
+  rockModelDiffuse: 'model/textures/rock_09_diff_1k.jpg',
+  rockModelNormal: 'model/textures/rock_09_nor_gl_1k.jpg',
+  rockModelArm: 'model/textures/rock_09_arm_1k.jpg',
 } as const;
 
-export type SceneryTextureKey = Exclude<keyof typeof SCENERY_PATHS, 'hdri'>;
+export type SceneryTextureKey = Exclude<
+  keyof typeof SCENERY_PATHS,
+  'hdri' | 'rockModel' | 'rockModelBin' | 'rockModelDiffuse' | 'rockModelNormal' | 'rockModelArm'
+>;
 
 export interface SceneryAvailability {
   readonly hdri: boolean;
   readonly snow: boolean;
   readonly bark: boolean;
+  readonly stone: boolean;
+  readonly fabric: boolean;
+  readonly rockModel: boolean;
 }
 
 export interface SceneryTextureSet {
@@ -38,6 +56,10 @@ export interface SceneryHandles {
   readonly environment: THREE.Texture;
   readonly snow: SceneryTextureSet | null;
   readonly bark: SceneryTextureSet | null;
+  readonly stone: SceneryTextureSet | null;
+  readonly fabric: SceneryTextureSet | null;
+  /** Loaded photogrammetry rock; cloned into the scene and disposed with it. */
+  readonly rockModel: THREE.Group | null;
   dispose(): void;
 }
 
@@ -79,21 +101,53 @@ export const probeScenery = async (
   fetchImpl: typeof fetch = fetch,
   baseUrl: string = import.meta.env.BASE_URL,
 ): Promise<SceneryAvailability> => {
-  const [hdri, snowDiffuse, snowNormal, snowRoughness, barkDiffuse, barkNormal, barkRoughness] =
-    await Promise.all([
-      probe(sceneryUrl('hdri', baseUrl), fetchImpl),
-      probe(sceneryUrl('snowDiffuse', baseUrl), fetchImpl),
-      probe(sceneryUrl('snowNormal', baseUrl), fetchImpl),
-      probe(sceneryUrl('snowRoughness', baseUrl), fetchImpl),
-      probe(sceneryUrl('barkDiffuse', baseUrl), fetchImpl),
-      probe(sceneryUrl('barkNormal', baseUrl), fetchImpl),
-      probe(sceneryUrl('barkRoughness', baseUrl), fetchImpl),
-    ]);
+  const [
+    hdri,
+    snowDiffuse,
+    snowNormal,
+    snowRoughness,
+    barkDiffuse,
+    barkNormal,
+    barkRoughness,
+    stoneDiffuse,
+    stoneNormal,
+    stoneRoughness,
+    fabricDiffuse,
+    fabricNormal,
+    fabricRoughness,
+    rockModel,
+    rockModelBin,
+    rockModelDiffuse,
+    rockModelNormal,
+    rockModelArm,
+  ] = await Promise.all([
+    probe(sceneryUrl('hdri', baseUrl), fetchImpl),
+    probe(sceneryUrl('snowDiffuse', baseUrl), fetchImpl),
+    probe(sceneryUrl('snowNormal', baseUrl), fetchImpl),
+    probe(sceneryUrl('snowRoughness', baseUrl), fetchImpl),
+    probe(sceneryUrl('barkDiffuse', baseUrl), fetchImpl),
+    probe(sceneryUrl('barkNormal', baseUrl), fetchImpl),
+    probe(sceneryUrl('barkRoughness', baseUrl), fetchImpl),
+    probe(sceneryUrl('stoneDiffuse', baseUrl), fetchImpl),
+    probe(sceneryUrl('stoneNormal', baseUrl), fetchImpl),
+    probe(sceneryUrl('stoneRoughness', baseUrl), fetchImpl),
+    probe(sceneryUrl('fabricDiffuse', baseUrl), fetchImpl),
+    probe(sceneryUrl('fabricNormal', baseUrl), fetchImpl),
+    probe(sceneryUrl('fabricRoughness', baseUrl), fetchImpl),
+    probe(sceneryUrl('rockModel', baseUrl), fetchImpl),
+    probe(sceneryUrl('rockModelBin', baseUrl), fetchImpl),
+    probe(sceneryUrl('rockModelDiffuse', baseUrl), fetchImpl),
+    probe(sceneryUrl('rockModelNormal', baseUrl), fetchImpl),
+    probe(sceneryUrl('rockModelArm', baseUrl), fetchImpl),
+  ]);
 
   return {
     hdri,
     snow: snowDiffuse && snowNormal && snowRoughness,
     bark: barkDiffuse && barkNormal && barkRoughness,
+    stone: stoneDiffuse && stoneNormal && stoneRoughness,
+    fabric: fabricDiffuse && fabricNormal && fabricRoughness,
+    rockModel: rockModel && rockModelBin && rockModelDiffuse && rockModelNormal && rockModelArm,
   };
 };
 
@@ -135,6 +189,49 @@ const safeTextureSet = async (
 ): Promise<SceneryTextureSet | null> => {
   try {
     return await loadTextureSet(paths, anisotropy);
+  } catch {
+    return null;
+  }
+};
+
+/** Dispose the GPU resources owned by a loaded glTF scene. */
+const disposeObject = (root: THREE.Object3D): void => {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const geometry = object.geometry as THREE.BufferGeometry;
+    geometry.dispose();
+    const materials = (
+      Array.isArray(object.material) ? object.material : [object.material]
+    ) as THREE.Material[];
+    for (const material of materials) {
+      for (const value of Object.values(material as unknown as Record<string, unknown>)) {
+        if (value instanceof THREE.Texture) value.dispose();
+      }
+      material.dispose();
+    }
+  });
+};
+
+/** Load the small CC0 rock model, or null when any file cannot be decoded. */
+const loadRockModel = async (url: string, anisotropy: number): Promise<THREE.Group | null> => {
+  try {
+    const gltf = await new GLTFLoader().loadAsync(absoluteUrl(url));
+    gltf.scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!(material instanceof THREE.MeshStandardMaterial)) continue;
+        for (const texture of [material.map, material.normalMap, material.roughnessMap]) {
+          if (texture) {
+            texture.anisotropy = anisotropy;
+            texture.needsUpdate = true;
+          }
+        }
+      }
+    });
+    return gltf.scene;
   } catch {
     return null;
   }
@@ -194,12 +291,44 @@ export const loadScenery = async (
       : null;
     if (bark) loaded.push(bark.diffuse, bark.normal, bark.roughness);
 
+    const stone = availability.stone
+      ? await safeTextureSet(
+          [
+            sceneryUrl('stoneDiffuse', baseUrl),
+            sceneryUrl('stoneNormal', baseUrl),
+            sceneryUrl('stoneRoughness', baseUrl),
+          ],
+          anisotropy,
+        )
+      : null;
+    if (stone) loaded.push(stone.diffuse, stone.normal, stone.roughness);
+
+    const fabric = availability.fabric
+      ? await safeTextureSet(
+          [
+            sceneryUrl('fabricDiffuse', baseUrl),
+            sceneryUrl('fabricNormal', baseUrl),
+            sceneryUrl('fabricRoughness', baseUrl),
+          ],
+          anisotropy,
+        )
+      : null;
+    if (fabric) loaded.push(fabric.diffuse, fabric.normal, fabric.roughness);
+
+    const rockModel = availability.rockModel
+      ? await loadRockModel(sceneryUrl('rockModel', baseUrl), anisotropy)
+      : null;
+
     return {
       environment: pmremTarget.texture,
       snow,
       bark,
+      stone,
+      fabric,
+      rockModel,
       dispose: () => {
         for (const texture of loaded) texture.dispose();
+        if (rockModel) disposeObject(rockModel);
         pmremTarget?.dispose();
       },
     };

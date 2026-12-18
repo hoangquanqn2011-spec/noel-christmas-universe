@@ -522,6 +522,7 @@ const buildStar = (): {
   group: THREE.Group;
   light: THREE.PointLight;
   glow: THREE.Sprite;
+  halo: THREE.Sprite;
   material: THREE.MeshStandardMaterial;
   texture: THREE.CanvasTexture;
 } => {
@@ -538,20 +539,21 @@ const buildStar = (): {
   shape.closePath();
 
   const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.075,
+    depth: 0.082,
     bevelEnabled: true,
-    bevelSize: 0.015,
-    bevelThickness: 0.018,
-    bevelSegments: 2,
+    bevelSize: 0.02,
+    bevelThickness: 0.024,
+    bevelSegments: 3,
   });
   geometry.center();
 
   const material = new THREE.MeshStandardMaterial({
-    color: 0xffd792,
-    emissive: 0xffb347,
-    emissiveIntensity: 1.5,
-    metalness: 0.8,
-    roughness: 0.22,
+    color: 0xffe4a8,
+    emissive: 0xffbf63,
+    emissiveIntensity: 1.7,
+    metalness: 0.92,
+    roughness: 0.16,
+    envMapIntensity: 1.4,
   });
   const star = new THREE.Mesh(geometry, material);
 
@@ -559,23 +561,39 @@ const buildStar = (): {
   const glow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTexture,
-      color: 0xffd29a,
+      color: 0xffdca8,
       transparent: true,
+      opacity: 0.95,
       depthWrite: false,
       depthTest: true,
       blending: THREE.AdditiveBlending,
     }),
   );
-  glow.scale.setScalar(1.05);
+  glow.scale.setScalar(1.2);
   glow.layers.set(1);
 
-  const light = new THREE.PointLight(0xffd39a, 2.2, 10, 2);
+  // A wider, cooler outer halo gives the star a cinematic bloom source.
+  const halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xffc978,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  halo.scale.setScalar(2.6);
+  halo.layers.set(1);
+
+  const light = new THREE.PointLight(0xffd39a, 2.4, 12, 2);
 
   const group = new THREE.Group();
   group.position.y = TREE_HEIGHT + 0.26;
-  group.add(star, glow, light);
+  group.add(star, glow, halo, light);
 
-  return { group, light, glow, material, texture: glowTexture };
+  return { group, light, glow, halo, material, texture: glowTexture };
 };
 
 const buildSkirt = (): THREE.Group => {
@@ -745,14 +763,17 @@ export class ChristmasTree implements ChristmasTreeHandles {
     const eased = Math.min(1, Math.max(0, energy));
     this.energy += (eased - this.energy) * (1 - Math.exp(-delta * 3.2));
     this.fairyTime.value = elapsed;
-    this.fairyIntensity.value = 0.8 + this.energy * 0.45 + Math.sin(elapsed * 1.7) * 0.025;
-    this.starHandle.material.emissiveIntensity = 1.3 + this.energy * 1.6;
-    this.starHandle.light.intensity = 1.8 + this.energy * 3.0;
-    this.starHandle.glow.scale.setScalar(0.9 + this.energy * 0.5 + Math.sin(elapsed * 1.4) * 0.04);
+    this.fairyIntensity.value = 0.85 + this.energy * 0.55 + Math.sin(elapsed * 1.7) * 0.03;
+    this.starHandle.material.emissiveIntensity = 1.5 + this.energy * 1.9;
+    this.starHandle.light.intensity = 2.0 + this.energy * 3.4;
+    const pulse = 1 + Math.sin(elapsed * 1.4) * 0.035;
+    this.starHandle.glow.scale.setScalar((1.0 + this.energy * 0.55) * pulse);
+    this.starHandle.halo.scale.setScalar((2.4 + this.energy * 1.1) * pulse);
+    this.starHandle.halo.material.opacity = 0.22 + this.energy * 0.12;
     this.star.rotation.y = elapsed * 0.16;
     this.star.rotation.z = Math.sin(elapsed * 0.45) * 0.035;
     this.baubleMesh.rotation.y = Math.sin(elapsed * 0.12) * 0.006;
-    this.keyLight.intensity = 2.2 + this.energy * 2.0;
+    this.keyLight.intensity = 2.4 + this.energy * 2.2;
   }
 
   dispose(): void {

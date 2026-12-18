@@ -47,6 +47,11 @@ export interface HearthHandles {
   readonly mix: number;
   update(elapsed: number, mix: number): void;
   setReducedMotion(reduced: boolean): void;
+  setStoneMaps(
+    maps: { diffuse: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture } | null,
+  ): void;
+  /** Place three instances of the optional CC0 photogrammetry rock. */
+  setRockModel(model: THREE.Object3D | null): void;
   dispose(): void;
 }
 
@@ -205,8 +210,8 @@ export const buildHearth = (detail: AtelierDetail): HearthHandles => {
 
   const stoneGeometry = new RoundedBoxGeometry(1, 1, 1, 2, 0.09);
   const stoneMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.94,
+    color: 0xd8d6d2,
+    roughness: 0.96,
     metalness: 0,
   });
   geometries.push(stoneGeometry);
@@ -416,6 +421,46 @@ export const buildHearth = (detail: AtelierDetail): HearthHandles => {
   let reducedMotion = false;
   let lightIntensity = 0;
   let mixValue = 0;
+  let rocks: THREE.Object3D | null = null;
+
+  const applyStoneMaps = (
+    maps: { diffuse: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture } | null,
+  ): void => {
+    stoneMaterial.map = maps?.diffuse ?? null;
+    stoneMaterial.normalMap = maps?.normal ?? null;
+    stoneMaterial.roughnessMap = maps?.roughness ?? null;
+    stoneMaterial.normalScale.set(maps ? 0.85 : 1, maps ? 0.85 : 1);
+    stoneMaterial.roughness = maps ? 1 : 0.96;
+    stoneMaterial.color.setHex(maps ? 0xe8e2d8 : 0xd8d6d2);
+    stoneMaterial.needsUpdate = true;
+  };
+
+  const applyRockModel = (model: THREE.Object3D | null): void => {
+    if (rocks) group.remove(rocks);
+    rocks = null;
+    if (!model) return;
+
+    // Three placed copies read as natural rubble around a fieldstone hearth.
+    // Geometry and materials stay owned by the scenery handle.
+    const cluster = new THREE.Group();
+    cluster.name = 'ember-rock-model';
+    const placements = [
+      { x: -1.16, y: 0, z: 0.52, scale: 0.42, rotation: 0.6 },
+      { x: 1.14, y: 0, z: 0.58, scale: 0.38, rotation: 2.1 },
+      { x: 0.82, y: 0, z: -0.98, scale: 0.34, rotation: 4.4 },
+    ] as const;
+
+    for (const placement of placements) {
+      const rock = model.clone(true);
+      rock.position.set(placement.x, placement.y, placement.z);
+      rock.scale.setScalar(placement.scale);
+      rock.rotation.y = placement.rotation;
+      cluster.add(rock);
+    }
+
+    rocks = cluster;
+    group.add(cluster);
+  };
 
   return {
     group,
@@ -431,6 +476,8 @@ export const buildHearth = (detail: AtelierDetail): HearthHandles => {
     get mix() {
       return mixValue;
     },
+    setStoneMaps: applyStoneMaps,
+    setRockModel: applyRockModel,
     update(elapsed: number, mix: number) {
       mixValue = clamp(mix, 0, 1);
       group.visible = mixValue > 0.004;
@@ -465,6 +512,7 @@ export const buildHearth = (detail: AtelierDetail): HearthHandles => {
     },
     dispose() {
       group.removeFromParent();
+      rocks = null;
       stones.dispose();
       coals.dispose();
       bulbs.dispose();

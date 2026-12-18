@@ -1,6 +1,6 @@
 # Handover checklist
 
-For the next maintainer, reviewer or AI agent taking over NOËL at `v6.1.0`
+For the next maintainer, reviewer or AI agent taking over NOËL at `v6.2.0`
 (P6 closed at `v6.0.0`; post-P6 maintenance release).
 P6 closes the seven-phase programme; the repository is in maintenance mode.
 A new phase needs explicit owner approval.
@@ -36,10 +36,10 @@ npx playwright install chromium   # if Chrome is not installed locally
 npm run test:browser      # Playwright journeys + axe; slow under software GL
 ```
 
-Expected at `v6.1.0` (and since `v6.0.0`): `npm run verify` passes with zero
+Expected at `v6.2.0` (and since `v6.0.0`): `npm run verify` passes with zero
 warnings, `npm run
 package:release` packages `dist/` twice, confirms identical bytes, writes
-`release/noel-v6.1.0-dist.zip` plus `.sha256` and prints the checksum; browser
+`release/noel-v6.2.0-dist.zip` plus `.sha256` and prints the checksum; browser
 tests cover the clearing, seven worlds, settings, governor, camera consent and
 axe checks. A clean clone
 without `public/scenery/` or `public/mediapipe/` still passes `verify`: scenery

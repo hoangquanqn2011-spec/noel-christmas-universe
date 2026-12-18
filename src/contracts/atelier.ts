@@ -64,6 +64,9 @@ export interface RealisSnapshot {
   readonly hdri: boolean;
   readonly snowMaps: boolean;
   readonly barkMaps: boolean;
+  readonly stoneMaps: boolean;
+  readonly fabricMaps: boolean;
+  readonly rockModel: boolean;
   readonly shadows: boolean;
   readonly toneMapping: 'agx';
 }
@@ -72,6 +75,9 @@ export const PROCEDURAL_REALIS_SNAPSHOT: RealisSnapshot = {
   hdri: false,
   snowMaps: false,
   barkMaps: false,
+  stoneMaps: false,
+  fabricMaps: false,
+  rockModel: false,
   shadows: false,
   toneMapping: 'agx',
 };
