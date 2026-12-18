@@ -1,8 +1,8 @@
 # Architecture — the Atelier
 
-Status: **P6 / v6.0.0**. This document describes what ships today, which modules
-are legacy, and which decisions are intentionally deferred. It is updated at
-every phase gate.
+Status: **6.1.0** (P6 closed; post-P6 maintenance release). This document
+describes what ships today, which modules are legacy, and which decisions are
+intentionally deferred. It is updated at every phase gate.
 
 ## 1. Goals
 
@@ -105,6 +105,7 @@ repository but are not constructed by the shipped runtime.
 | `src/app/App.ts`                       | State ownership, actions, runtime lifecycle, context-loss handling                     |
 | `src/app/debug.ts`                     | `window.__NOEL__` snapshot/actions for tests                                           |
 | `src/contracts/atelier.ts`             | Gift ids, target ids, anchors, scene snapshot                                          |
+| `src/contracts/audio.ts`               | Output-only audio engine snapshot                                                      |
 | `src/contracts/governor.ts`            | Governor decision, reason and snapshot contract                                        |
 | `src/contracts/`                       | Shared capabilities, settings, perf, gesture, camera and event types                   |
 | `src/config/app.ts`                    | App name, version, storage key, debug query flag                                       |
@@ -126,6 +127,8 @@ repository but are not constructed by the shipped runtime.
 | `src/features/atelier/detail.ts`       | Per-tier geometry budgets and tree dimensions                                          |
 | `src/features/atelier/messages.ts`     | Typed gift/star message ids shared with the dictionaries                               |
 | `src/features/atelier/textures.ts`     | Procedural canvas textures for snow, bark and grain                                    |
+| `src/features/audio/harmony.ts`        | Pure chord tables per gift/star/intro, MIDI tuning and bell partials                   |
+| `src/features/audio/AudioEngine.ts`    | Lazy Web Audio pad, per-world chord glide, chimes, whoosh, fade/suspend, disposal      |
 | `src/features/camera/CameraManager.ts` | Consent-gated stream lifecycle, error mapping and release                              |
 | `src/features/gestures/`               | Feature extraction, one-euro filtering, hand identity, state machine                   |
 | `src/features/input/InputRouter.ts`    | Pointer/keyboard/touch arbitration and gesture lock/fade                               |
@@ -442,6 +445,33 @@ and returns a decision (`none`, `scale-down`, `scale-up`, `tier-down`,
   the wiring through `Runtime`. No physical mobile or low-end device measurement
   of the governor exists; see [`DEVICE-MATRIX.md`](DEVICE-MATRIX.md).
 
+### 7.2 Procedural audio (v6.1.0)
+
+`src/features/audio/AudioEngine.ts` is the only module that touches the Web
+Audio API. `src/features/audio/harmony.ts` is pure and holds the harmony tables.
+
+- **Output only.** Nothing is captured: no microphone, no `MediaStreamAudioSourceNode`,
+  no recorder. The integrity check keeps `getUserMedia()` inside the camera
+  manager and forbids media-capture APIs everywhere.
+- **Gesture-gated context.** The `AudioContext` is created lazily by
+  `setEnabled(true)`/`unlock()` from a user gesture (the enter click or the sound
+  switch) and only when sound is enabled. With sound off, no context exists.
+- **Pad.** Four chord tones, each a sine plus a slightly detuned triangle, feed a
+  breathing low-pass filter (slow LFO) and generated brown-ish noise "air". The
+  master gain fades in over `1.6 s` and out over `0.7 s`; disabling suspends the
+  context after the fade.
+- **Harmony.** Every gift, the star and the intro has a chord in `GIFT_CHORDS`.
+  Selecting a gift glides the pad there; closing the message returns to the
+  neutral intro chord. Equal temperament is derived from A4 = 440 Hz.
+- **Transients.** Short bell tones (three inharmonic partials) mark enter,
+  selection, arrival and close; a filtered noise sweep marks the passage. Every
+  transient stops and disconnects its nodes on end.
+- **Settings.** `sound` and `volume` already existed in the settings contract;
+  the settings sheet now exposes them. They persist in `noel.settings.v1` and
+  are documented in [`PRIVACY.md`](PRIVACY.md) §7.
+- **Observability.** `window.__NOEL__.snapshot().audio` (and `audio()`) reports
+  `enabled`, `context`, `volume` and `scene` only.
+
 ## 8. State and events
 
 ```ts
@@ -471,7 +501,7 @@ interface AppEventMap {
 - `window.__NOEL__.snapshot()` returns a serializable view used by Playwright
   and the benchmark: `ready`, `webglAvailable`, `locale`, `motion`, `quality`,
   `governor`, `perf`, `introVisible`, `capabilities`, `selected`, `hovered`,
-  `passage`, `grab`, `world`, `realis`, `camera` and `gesture`.
+  `passage`, `grab`, `world`, `realis`, `camera`, `gesture` and `audio`.
 - `window.__NOEL__.selectGift(id)` drives the same path as a click and the
   `1`–`7` / `0` keys. `setQuality`, `setLocale`, `setMotion`, `dismissIntro`,
   `openSettings`, `closeSettings`, `closeMessage`, `skipPassage`,
@@ -558,7 +588,6 @@ interface AppEventMap {
 
 ## 12. Decisions deferred and unmeasured
 
-- Procedural Web Audio and interaction sound.
 - GPU timer queries and an uncapped/120 Hz benchmark.
 - Real mobile, low-end, thermal and battery measurements — protocol in
   [`DEVICE-MATRIX.md`](DEVICE-MATRIX.md).

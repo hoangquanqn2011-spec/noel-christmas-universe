@@ -80,6 +80,9 @@ export const en: Record<TranslationKey, string> = {
     'CINEMATIC is the heaviest detail budget and stays manual. Measurements exist for one machine only — see docs/P6-GATE.md.',
   'settings.perf': 'Show performance',
   'settings.perfHint': 'FPS, p95 frame time, draw calls and focus distance.',
+  'settings.sound': 'Sound',
+  'settings.soundHint': 'Procedural ambience and interaction bells, synthesized on this device.',
+  'settings.volume': 'Volume',
   'settings.privacyTitle': 'Privacy',
   'settings.privacyBody':
     'The camera is optional and starts only when you click. Frames are processed on this device, never recorded or uploaded. Your settings and chosen world stay on this machine.',

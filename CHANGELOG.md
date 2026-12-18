@@ -4,6 +4,53 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.1.0] — 2026-12-18
+
+A post-P6 maintenance feature release, approved by the owner: the clearing now
+has a procedural voice. No sample, model or network request is added.
+
+### Added
+
+- **Procedural audio engine.** `src/features/audio/AudioEngine.ts` synthesizes a
+  quiet ambient pad (four detuned voices through a breathing low-pass filter
+  plus generated air noise) and short bell/whoosh transients for entering,
+  selecting a gift, starting a passage, arriving and closing. Nothing is
+  captured: the engine only writes to the speakers.
+- **Harmonic identity per world.** `src/features/audio/harmony.ts` gives every
+  gift, the star and the intro its own chord; the pad glides to the selected
+  gift's chord and back to the neutral clearing when the message closes. Equal
+  temperament is computed from A4 = 440 Hz.
+- **Sound settings.** The settings sheet now exposes the previously inert
+  `sound` and `volume` fields: an on/off switch and a volume slider (shown only
+  when sound is on). Both are persisted in `noel.settings.v1` and both locales
+  are translated.
+- **Debug surface.** `window.__NOEL__.audio()` and `snapshot().audio` report
+  `enabled`, `context` (`unavailable`/`suspended`/`running`/`closed`), `volume`
+  and the current harmonic `scene`.
+- **Tests.** `tests/unit/audio-harmony.test.ts` covers the chord tables,
+  frequency range, mood intervals and deterministic tuning, and a Playwright
+  journey enables sound, moves the volume, reloads to prove persistence and
+  checks that disabling suspends the context.
+
+### Changed
+
+- `AudioContext` is created lazily only inside a user gesture and only when
+  sound is enabled; disabling sound fades out and suspends the context to stop
+  burning CPU and battery. The engine is disposed with the app.
+- `App` owns the engine, reacts to `gift:selected` and `passage:changed` for the
+  chord and chimes, and reports the audio snapshot through the debug API.
+- `docs/PRIVACY.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (ADR-038),
+  `README.md`, `AGENTS.md`, `docs/ROADMAP.md` and `docs/P6-GATE.md` record the
+  new output-only surface.
+
+### Unchanged
+
+- No microphone or audio capture: `getUserMedia()` with audio is never called.
+- No audio asset, sample, font-like binary or runtime third-party request; the
+  sound is oscillators and a generated noise buffer.
+- Sound defaults to off; nothing plays without the user enabling it, and the
+  existing mute-free surface is unchanged for users who leave it off.
+
 ## [6.0.0] — 2026-12-17
 
 P6 closes the seven-phase programme with an adaptive governor, reproducible

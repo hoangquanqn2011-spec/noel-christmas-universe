@@ -2,6 +2,7 @@ import type {
   AppEventMap,
   AtelierAnchor,
   AtelierTargetId,
+  AudioSnapshot,
   CameraSnapshot,
   Capabilities,
   DebugSnapshot,
@@ -20,6 +21,7 @@ import type {
   QualitySnapshot,
   QualityTier,
   Settings,
+  Unsubscribe,
 } from '@/contracts';
 import {
   ATELIER_TARGET_IDS,
@@ -35,6 +37,7 @@ import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality
 import { VISION_FPS } from '@/config/vision';
 import { detectCapabilities } from '@/core/capabilities';
 import { createBrowserStorage, SettingsStore } from '@/core/settings-store';
+import { AudioEngine } from '@/features/audio/AudioEngine';
 import { CameraManager } from '@/features/camera/CameraManager';
 import { FeatureExtractor } from '@/features/gestures/FeatureExtractor';
 import { GestureStateMachine } from '@/features/gestures/GestureStateMachine';
@@ -52,6 +55,8 @@ export class App {
   private readonly capabilities: Capabilities;
   private readonly store: SettingsStore;
   private readonly ui: UI;
+  private readonly audio: AudioEngine;
+  private readonly subscriptions: Unsubscribe[] = [];
   private readonly assetValidator = new AssetValidator();
   private readonly inputRouter: InputRouter;
   private readonly featureExtractor = new FeatureExtractor();
@@ -74,6 +79,8 @@ export class App {
   private lastMotion: MotionPreference;
   private lastQualityTier: QualityTier;
   private lastQualitySetting: QualityMode;
+  private lastSound: boolean;
+  private lastVolume: number;
 
   constructor(root: HTMLElement) {
     this.capabilities = detectCapabilities();
@@ -90,6 +97,9 @@ export class App {
     this.lastMotion = this.store.get().motion;
     this.lastQualityTier = this.quality.tier;
     this.lastQualitySetting = this.store.get().quality;
+    this.lastSound = this.store.get().sound;
+    this.lastVolume = this.store.get().volume;
+    this.audio = new AudioEngine({ enabled: this.lastSound, volume: this.lastVolume });
 
     this.mediaQuery =
       typeof window.matchMedia === 'function'
@@ -107,6 +117,8 @@ export class App {
       onMotionChange: (motion) => this.setMotion(motion),
       onQualityChange: (quality) => this.setQuality(quality),
       onPerfToggle: (showPerf) => this.setShowPerf(showPerf),
+      onSoundToggle: (sound) => this.setSound(sound),
+      onVolumeChange: (volume) => this.setVolume(volume),
       onSettingsOpen: () => {
         this.bus.emit('settings:open', true);
       },
@@ -131,6 +143,23 @@ export class App {
       },
     });
     this.ui.update(this.uiState());
+
+    this.subscriptions.push(
+      this.bus.on('gift:selected', (target) => {
+        if (target === null) {
+          this.audio.chime('close');
+          this.audio.setScene(null);
+          return;
+        }
+        const scene = target === 'star' ? 'star' : target;
+        this.audio.setScene(scene);
+        this.audio.chime(target === 'star' ? 'star' : 'select');
+      }),
+      this.bus.on('passage:changed', (passage) => {
+        if (passage.phase === 'travelling') this.audio.chime('passage');
+        if (passage.phase === 'arrived') this.audio.chime('arrive');
+      }),
+    );
 
     window.addEventListener('pagehide', this.handlePageHide);
   }
@@ -180,6 +209,9 @@ export class App {
   dismissIntro(): void {
     if (!this.ui.isIntroVisible) return;
 
+    // The enter click is the gesture that may start the audio context.
+    this.audio.unlock();
+    this.audio.chime('enter');
     this.ui.hideIntro();
     this.bus.emit('intro:dismissed', undefined);
   }
@@ -218,6 +250,18 @@ export class App {
 
   setShowPerf(showPerf: boolean): void {
     const settings = this.store.setShowPerf(showPerf);
+    this.applySettings(settings);
+  }
+
+  setSound(sound: boolean): void {
+    const settings = this.store.update({ sound });
+    // The checkbox change is a user gesture, so the engine may create or
+    // resume its context while applying the setting.
+    this.applySettings(settings);
+  }
+
+  setVolume(volume: number): void {
+    const settings = this.store.update({ volume });
     this.applySettings(settings);
   }
 
@@ -372,6 +416,10 @@ export class App {
     return this.governor;
   }
 
+  getAudio(): AudioSnapshot {
+    return this.audio.snapshot;
+  }
+
   /**
    * Debug/QA entry point: feeds synthetic frame samples through the same
    * quality governor path used by the frame loop. Settings stay untouched.
@@ -403,12 +451,15 @@ export class App {
       realis: atelier?.realis ?? PROCEDURAL_REALIS_SNAPSHOT,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
+      audio: this.getAudio(),
     };
   }
 
   dispose(): void {
     this.mediaQuery?.removeEventListener('change', this.handleSystemMotionChange);
     window.removeEventListener('pagehide', this.handlePageHide);
+    for (const unsubscribe of this.subscriptions.splice(0)) unsubscribe();
+    this.audio.dispose();
     this.runtime?.dispose();
     this.runtime = null;
     this.handTracker?.dispose();
@@ -543,6 +594,8 @@ export class App {
     const previousMotion = this.lastMotion;
     const previousMode = this.quality.mode;
     const previousTier = this.lastQualityTier;
+    const previousSound = this.lastSound;
+    const previousVolume = this.lastVolume;
     const qualityChanged = settings.quality !== this.lastQualitySetting;
     let nextQuality = this.quality;
 
@@ -565,6 +618,9 @@ export class App {
 
     const reducedMotion = this.store.resolvedMotion() === 'reduce';
     this.runtime?.setReducedMotion(reducedMotion);
+
+    if (settings.sound !== previousSound) this.audio.setEnabled(settings.sound);
+    if (settings.volume !== previousVolume) this.audio.setVolume(settings.volume);
 
     if (nextQuality.tier !== previousTier) {
       this.handTracker?.setFps(VISION_FPS[nextQuality.tier]);
@@ -596,6 +652,8 @@ export class App {
     this.lastLocale = settings.locale;
     this.lastMotion = settings.motion;
     this.lastQualityTier = nextQuality.tier;
+    this.lastSound = settings.sound;
+    this.lastVolume = settings.volume;
   }
 
   private uiState(): UIState {

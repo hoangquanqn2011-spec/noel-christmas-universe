@@ -64,6 +64,8 @@ export interface UIActions {
   readonly onMotionChange: (motion: MotionPreference) => void;
   readonly onQualityChange: (quality: QualityMode) => void;
   readonly onPerfToggle: (showPerf: boolean) => void;
+  readonly onSoundToggle: (sound: boolean) => void;
+  readonly onVolumeChange: (volume: number) => void;
   readonly onSettingsOpen: () => void;
   readonly onSettingsClose: () => void;
   readonly onCameraToggle: () => void;
@@ -251,6 +253,20 @@ const template = `
             <input type="checkbox" data-perf-toggle />
           </label>
 
+          <label class="switch-row">
+            <span>
+              <span data-settings-sound></span>
+              <span class="field-hint" data-settings-sound-hint></span>
+            </span>
+            <input type="checkbox" data-sound-toggle />
+          </label>
+
+          <div class="volume-row" data-volume-row hidden>
+            <label for="settings-volume" data-settings-volume></label>
+            <input id="settings-volume" type="range" min="0" max="100" step="1" data-volume />
+            <output class="volume-value" for="settings-volume" data-volume-value></output>
+          </div>
+
           <section class="camera-section" aria-labelledby="camera-title">
             <h3 id="camera-title" data-camera-title></h3>
             <p class="field-hint" data-camera-hint></p>
@@ -347,6 +363,9 @@ export class UI {
   private readonly qualitySelect: HTMLSelectElement;
   private readonly qualityWarning: HTMLElement;
   private readonly perfToggle: HTMLInputElement;
+  private readonly soundToggle: HTMLInputElement;
+  private readonly volumeInput: HTMLInputElement;
+  private readonly volumeRow: HTMLElement;
   private readonly cameraToggle: HTMLButtonElement;
   private readonly cameraStop: HTMLButtonElement;
   private readonly motionGroup: HTMLElement;
@@ -394,6 +413,9 @@ export class UI {
     this.qualitySelect = requireElement<HTMLSelectElement>(root, '[data-quality]');
     this.qualityWarning = requireElement<HTMLElement>(root, '[data-quality-warning]');
     this.perfToggle = requireElement<HTMLInputElement>(root, '[data-perf-toggle]');
+    this.soundToggle = requireElement<HTMLInputElement>(root, '[data-sound-toggle]');
+    this.volumeInput = requireElement<HTMLInputElement>(root, '[data-volume]');
+    this.volumeRow = requireElement<HTMLElement>(root, '[data-volume-row]');
     this.cameraToggle = requireElement<HTMLButtonElement>(root, '[data-camera-toggle]');
     this.cameraStop = requireElement<HTMLButtonElement>(root, '[data-camera-stop]');
     this.motionGroup = requireElement<HTMLElement>(root, '[data-motion-group]');
@@ -463,6 +485,9 @@ export class UI {
     this.setText('[data-quality-hint]', t(locale, 'atelier.qualityHint'));
     this.setText('[data-settings-perf]', t(locale, 'settings.perf'));
     this.setText('[data-settings-perf-hint]', t(locale, 'settings.perfHint'));
+    this.setText('[data-settings-sound]', t(locale, 'settings.sound'));
+    this.setText('[data-settings-sound-hint]', t(locale, 'settings.soundHint'));
+    this.setText('[data-settings-volume]', t(locale, 'settings.volume'));
     this.setText('[data-camera-title]', t(locale, 'camera.title'));
     this.setText('[data-camera-hint]', t(locale, 'atelier.settings.cameraHint'));
     this.setText('[data-privacy-title]', t(locale, 'settings.privacyTitle'));
@@ -495,6 +520,12 @@ export class UI {
     this.renderTargets(locale);
     this.renderHandLabels(locale);
     this.perfToggle.checked = state.settings.showPerf;
+    this.soundToggle.checked = state.settings.sound;
+    this.volumeRow.hidden = !state.settings.sound;
+    const volumePercent = Math.round(state.settings.volume * 100);
+    this.volumeInput.value = String(volumePercent);
+    this.volumeInput.setAttribute('aria-valuetext', `${volumePercent}%`);
+    this.setText('[data-volume-value]', `${volumePercent}%`);
     this.renderCamera(locale);
 
     // Mirror the in-app motion setting onto the document so CSS-only motion
@@ -867,6 +898,12 @@ export class UI {
     });
     this.perfToggle.addEventListener('change', () => {
       this.actions.onPerfToggle(this.perfToggle.checked);
+    });
+    this.soundToggle.addEventListener('change', () => {
+      this.actions.onSoundToggle(this.soundToggle.checked);
+    });
+    this.volumeInput.addEventListener('input', () => {
+      this.actions.onVolumeChange(Number(this.volumeInput.value) / 100);
     });
     for (const button of this.localeButtons) {
       button.addEventListener('click', () => {

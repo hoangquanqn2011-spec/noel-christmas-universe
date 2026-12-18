@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v6.0.0" src="https://img.shields.io/badge/live-v6.0.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v6.1.0" src="https://img.shields.io/badge/live-v6.1.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P6-GATE.md"><img alt="P6 shipped" src="https://img.shields.io/badge/P6-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
@@ -32,14 +32,17 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v6.0.0` (P6) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v6.1.0` (P6 + bản bảo trì) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
 > bảy món quà và một ngôi sao. Mỗi món quà mở ra một thế giới thủ tục riêng — lò
 > sưởi than hồng, rừng thông, phòng khách ngà, đài thiên văn, giờ vàng, vườn mận
 > và cửa kính băng. Bật camera (tùy chọn) để bàn tay dẫn camera, vẽ chòm sao bàn
 > tay, lấy nét bằng đầu ngón trỏ và chụm tay kéo nắp quà lên. Bộ điều tiết thích
 > ứng (v6.0.0) tự hạ độ phân giải khi khung hình chậm, chỉ hạ tier trong chế độ
-> tự động và không bao giờ vượt `ULTRA`. Mọi con số hiệu năng nằm trong
+> tự động và không bao giờ vượt `ULTRA`. Từ `v6.1.0`, bật âm thanh trong Cài đặt
+> để nghe nhạc nền thủ tục theo hợp âm của từng thế giới quà và tiếng chuông
+> tương tác — tổng hợp ngay trên máy, không lấy micro.
+> Mọi con số hiệu năng nằm trong
 > [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md) và
 > [`docs/benchmarks/`](docs/benchmarks/) — không phải lời hứa cho thiết bị của bạn.
 
@@ -74,6 +77,7 @@ request bên thứ ba lúc chạy.
 | **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                                                                                 |
 | **Đo lường công khai**        | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                                                                               |
 | **Điều tiết thích ứng**       | `v6.0.0`: khung hình chậm liên tục thì hạ độ phân giải theo bậc cố định; chỉ chế độ `AUTO` mới được hạ/nâng tier (trần `ULTRA`, không bao giờ `CINEMATIC`). Tier thủ công không bị thay đổi. |
+| **Âm thanh thủ tục**          | `v6.1.0`: pad nền theo hợp âm từng thế giới quà, chuông tương tác và whoosh chuyển cảnh được tổng hợp bằng Web Audio; mặc định tắt, có công tắc và âm lượng, không lấy micro.                |
 
 ## Khoảng rừng
 
@@ -269,6 +273,9 @@ cổng ngà, đài thiên văn, chân nến vàng, cây mận và cửa kính b�
 release tất định kèm SHA-256, quy trình rollback/sự cố đã diễn tập, tài liệu
 bàn giao, ma trận thiết bị và giao thức hiệu chuẩn webcam. Các phép đo thiết bị
 di động, nhiệt/battery và webcam thật vẫn được ghi rõ là chưa đo.
+`v6.1.0` (bản bảo trì sau P6) thêm âm thanh thủ tục: pad nền đổi hợp âm theo
+từng thế giới quà, chuông tương tác và whoosh chuyển cảnh, tổng hợp bằng Web
+Audio trên máy — mặc định tắt, có công tắc và âm lượng, và không bao giờ mở micro.
 Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
 [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md),
 [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md) và
@@ -315,6 +322,10 @@ bilingual message.
 - **P6 is shipped:** `v6.0.0` at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
   All seven phases are closed; the repository is in maintenance mode.
+- **Procedural audio (v6.1.0):** an output-only Web Audio engine adds a quiet
+  pad that follows each gift's chord, bell transients and a passage whoosh, with
+  a sound switch and volume in Settings. Nothing is captured or downloaded;
+  sound is off by default and the context is created only inside a gesture.
 - **Adaptive governor (v6.0.0):** every `0.5 s` the pure `QualityGovernor` reads
   p95 frame time, warms up for `4` samples, lowers render scale in fixed steps
   under sustained slow frames (`p95 > 22 ms`) and raises it back under headroom.
@@ -387,7 +398,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v6.0.0`) kèm GitHub Release, cùng
+- Release là annotated tag (`v0.1.0` … `v6.1.0`) kèm GitHub Release, cùng
   `noel-vX.Y.Z-dist.zip` tất định và file `.sha256`.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`; gói release
   được kiểm tra tất định bằng `npm run package:release`.
@@ -404,7 +415,7 @@ release.
 
 Chưa chọn license. Repository công khai để review và cộng tác, nhưng không cấp
 quyền tái sử dụng ngoài điều khoản của GitHub. Quyết định license vẫn mở tại
-`v6.0.0`.
+`v6.1.0`.
 
 ## Credits
 

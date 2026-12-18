@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-17 · Version: 6.0.0 (P6)
+Effective: 2026-12-18 · Version: 6.1.0
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -20,7 +20,10 @@ features exist in memory while the camera is active.
 
 ## 2. What NOËL does not do
 
-- No microphone access. `getUserMedia()` is requested with `audio: false`.
+- No audio capture. `getUserMedia()` is requested with `audio: false`, and no
+  `MediaStreamAudioSourceNode` is ever created. Since `v6.1.0` the app
+  _synthesizes_ sound output with the Web Audio API (see section 7); it never
+  listens.
 - No recording, screenshotting or uploading of camera frames. `MediaRecorder`,
   `captureStream()` and `toDataURL()` are blocked by the integrity check.
 - No MediaPipe model download from a CDN. The runtime and hand model are
@@ -31,8 +34,8 @@ features exist in memory while the camera is active.
   the app only probes its own origin with seven `HEAD` requests.
 - No cookies, fingerprinting, telemetry, session replay, advertising or
   third-party runtime scripts. Fonts are bundled and the favicon is local.
-- No audio synthesis yet. The `sound` and `volume` fields are stored for a future
-  audio phase but are inert.
+- No third-party audio or media. Sound is synthesized locally from oscillators
+  and a generated noise buffer; no sample, stream or font-like binary is fetched.
 - No personal data is sent to the project owner or any processor.
 
 ## 3. Local processing
@@ -175,11 +178,23 @@ The camera stream is not started by the app until the user completes the two
 explicit actions above; the debug API reports the lifecycle state but cannot
 start it.
 
-## 7. Future audio phase
+## 7. Procedural audio (v6.1.0)
 
-Audio will be synthesized with the Web Audio API. No microphone capture is
-planned. Sound is off by default and starts only after a user gesture, with a
-visible mute control. No audio graph exists in v4.0.0.
+Sound is generated locally by `src/features/audio/AudioEngine.ts` using the Web
+Audio API: oscillators, gain envelopes and a deterministically generated noise
+buffer. It is output only. The app never opens the microphone, never creates a
+`MediaStreamAudioSourceNode` and never records or analyses audio input.
+
+- Sound is **off by default**. The `AudioContext` is created lazily only after
+  the user enables sound (or after the first gesture if sound was persisted on),
+  and disabling sound fades out and suspends it.
+- The `sound` and `volume` preferences are stored in the same
+  `noel.settings.v1` object listed in section 4. Nothing else about the audio
+  engine is persisted.
+- No audio data leaves the device; no audio asset is downloaded. The harmonic
+  chord tables and the noise seed are compiled into the bundle.
+- The debug API reports only `enabled`, the context state, `volume` and the
+  current harmonic scene name — no waveform or audio buffer.
 
 ## 8. Children and sensitive data
 

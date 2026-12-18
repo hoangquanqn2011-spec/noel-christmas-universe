@@ -209,7 +209,9 @@ invariants.
 - **Cross-platform byte-identical builds** and **cryptographically signed tags**
   (annotated tags are unsigned because no signing key is configured; the Release
   workflow logs a warning).
-- **Audio**: none exists.
+- **Audio**: procedural output-only soundscape (v6.1.0). It was added after the
+  P6 gate with owner approval; no loudness, speaker or real-device audio
+  measurement exists.
 
 ## 9. Risks
 

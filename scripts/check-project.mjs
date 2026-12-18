@@ -106,6 +106,7 @@ const REQUIRED_FILES = [
   'src/config/vision.ts',
   'src/contracts/particles.ts',
   'src/contracts/governor.ts',
+  'src/contracts/audio.ts',
   'src/features/atelier/handCamera.ts',
   'src/features/atelier/grab.ts',
   'src/features/atelier/hearth.ts',
@@ -132,6 +133,8 @@ const REQUIRED_FILES = [
   'src/render/Backdrop.ts',
   'src/render/QualityGovernor.ts',
   'src/render/Runtime.ts',
+  'src/features/audio/harmony.ts',
+  'src/features/audio/AudioEngine.ts',
   'src/ui/UI.ts',
   'src/ui/styles.css',
   'tests/browser/app.spec.ts',
@@ -149,6 +152,7 @@ const REQUIRED_FILES = [
   'tests/unit/quality.test.ts',
   'tests/unit/quality-governor.test.ts',
   'tests/unit/release-package.test.ts',
+  'tests/unit/audio-harmony.test.ts',
   'tests/unit/gesture-state-machine.test.ts',
   'tests/unit/hand-tracker.test.ts',
   'tsconfig.json',
@@ -731,14 +735,17 @@ await check('release packaging and P6 handover evidence', async () => {
 
   const privacy = await read('docs/PRIVACY.md');
   assert(
-    privacy.includes('Version: 6.0.0') && privacy.includes('Adaptive governor (v6.0.0)'),
-    'docs/PRIVACY.md must document the v6.0.0 governor data surface.',
+    /Version: \d+\.\d+\.\d+/.test(privacy) &&
+      privacy.includes('Adaptive governor (v6.0.0)') &&
+      privacy.includes('Procedural audio (v6.1.0)'),
+    'docs/PRIVACY.md must document the governor and procedural audio data surfaces.',
   );
 
   const architecture = await read('docs/ARCHITECTURE.md');
   assert(
-    architecture.includes('P6 / v6.0.0') && architecture.includes('Adaptive governor (v6.0.0)'),
-    'docs/ARCHITECTURE.md must record the P6 architecture.',
+    architecture.includes('Adaptive governor (v6.0.0)') &&
+      architecture.includes('Procedural audio (v6.1.0)'),
+    'docs/ARCHITECTURE.md must record the P6 governor and the 6.1.0 audio architecture.',
   );
 
   const report = JSON.parse(await read('docs/benchmarks/p6-atelier.json'));
@@ -764,6 +771,63 @@ await check('release packaging and P6 handover evidence', async () => {
   assert(
     Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
     `The P6 benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+});
+
+await check('audio contract', async () => {
+  const engine = await read('src/features/audio/AudioEngine.ts');
+  for (const token of [
+    'new window.AudioContext',
+    'createOscillator',
+    'createBiquadFilter',
+    'suspend',
+    'dispose',
+  ]) {
+    assert(engine.includes(token), `AudioEngine is missing ${token}.`);
+  }
+  for (const forbidden of [
+    'getUserMedia',
+    'createMediaStreamSource',
+    'MediaStreamAudioSourceNode',
+    'MediaRecorder',
+  ]) {
+    assert(
+      !engine.includes(forbidden),
+      `AudioEngine must never capture audio (found ${forbidden}).`,
+    );
+  }
+
+  const harmony = await read('src/features/audio/harmony.ts');
+  for (const token of ['AUDIO_SCENE_IDS', 'GIFT_CHORDS', 'midiToFrequency', 'BELL_PARTIALS']) {
+    assert(harmony.includes(token), `harmony.ts is missing ${token}.`);
+  }
+
+  const settings = await read('src/config/settings.ts');
+  assert(/sound:\s*false/.test(settings), 'Sound must default to off in DEFAULT_SETTINGS.');
+
+  const ui = await read('src/ui/UI.ts');
+  assert(
+    ui.includes('data-sound-toggle') && ui.includes('data-volume'),
+    'The settings sheet must expose the sound switch and volume control.',
+  );
+
+  for (const locale of ['vi', 'en']) {
+    const source = await read(`src/i18n/${locale}.ts`);
+    for (const key of ['settings.sound', 'settings.soundHint', 'settings.volume']) {
+      assert(source.includes(`'${key}'`), `src/i18n/${locale}.ts is missing ${key}.`);
+    }
+  }
+
+  const events = await read('src/contracts/events.ts');
+  assert(
+    events.includes('readonly audio: AudioSnapshot;'),
+    'The debug snapshot must expose the audio state.',
+  );
+
+  const app = await read('src/app/App.ts');
+  assert(
+    app.includes('new AudioEngine') && app.includes("this.bus.on('passage:changed'"),
+    'App must own the audio engine and react to passages.',
   );
 });
 
@@ -937,6 +1001,11 @@ await check('camera and network surface', async () => {
     { pattern: /new\s+WebSocket\b/, allowed: [], label: 'WebSocket' },
     { pattern: /XMLHttpRequest/, allowed: [], label: 'XMLHttpRequest' },
     { pattern: /MediaRecorder/, allowed: [], label: 'MediaRecorder' },
+    {
+      pattern: /createMediaStreamSource\s*\(/,
+      allowed: [],
+      label: 'createMediaStreamSource()',
+    },
     { pattern: /captureStream\s*\(/, allowed: [], label: 'captureStream()' },
     { pattern: /toDataURL\s*\(/, allowed: [], label: 'toDataURL()' },
   ];

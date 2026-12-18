@@ -260,7 +260,11 @@ test('dresses each gift with its own authored world', async ({ page }) => {
       .toBeNull();
   }
 
-  expect((await readSnapshot(page)).world).toMatchObject({ id: null, mix: 0, props: 0, light: 0 });
+  // The outgoing world fades over ~520 ms after the passage closes; wait for
+  // it to settle instead of racing the fade on a loaded runner.
+  await expect
+    .poll(async () => (await readSnapshot(page)).world, { timeout: 10_000 })
+    .toMatchObject({ id: null, mix: 0, props: 0, light: 0 });
 });
 
 test('skips the journey with Escape before revealing the message', async ({ page }) => {
@@ -361,6 +365,53 @@ test('opens settings, changes quality and motion, and shows the performance HUD'
 
   await dialog.locator('[data-settings-close]').click();
   await expect(dialog).toBeHidden();
+});
+
+test('enables procedural audio, shows the volume control and persists it', async ({ page }) => {
+  await enterClearing(page);
+  await page.locator('[data-action="settings"]').click();
+
+  const dialog = page.locator('[data-ui="settings"]');
+  await expect(dialog).toBeVisible();
+
+  const sound = dialog.locator('[data-sound-toggle]');
+  const volumeRow = dialog.locator('[data-volume-row]');
+  await expect(sound).not.toBeChecked();
+  await expect(volumeRow).toBeHidden();
+
+  await sound.check();
+  await expect(volumeRow).toBeVisible();
+  await expect.poll(async () => (await readSnapshot(page)).audio.enabled).toBe(true);
+  // The click is a user gesture, so the context is allowed to run.
+  await expect
+    .poll(async () => (await readSnapshot(page)).audio.context, { timeout: 10_000 })
+    .toBe('running');
+
+  await dialog.locator('[data-volume]').evaluate((element) => {
+    const input = element as HTMLInputElement;
+    input.value = '40';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(dialog.locator('[data-volume-value]')).toHaveText('40%');
+  expect((await readSnapshot(page)).audio.volume).toBeCloseTo(0.4, 2);
+
+  // Settings are persisted: a reload restores sound on without a new consent.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  const restored = await readSnapshot(page);
+  expect(restored.audio.enabled).toBe(true);
+  expect(restored.audio.volume).toBeCloseTo(0.4, 2);
+
+  // Turning it off suspends the context after the fade, never leaving it running.
+  await enterClearing(page);
+  await expect
+    .poll(async () => (await readSnapshot(page)).audio.context, { timeout: 10_000 })
+    .toBe('running');
+  await page.locator('[data-action="settings"]').click();
+  await dialog.locator('[data-sound-toggle]').uncheck();
+  await expect
+    .poll(async () => (await readSnapshot(page)).audio.context, { timeout: 10_000 })
+    .toBe('suspended');
 });
 
 test('governor adapts resolution on slow samples and keeps manual tiers', async ({ page }) => {

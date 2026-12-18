@@ -752,6 +752,37 @@ the workflow logs a warning; the signing steps are documented in
 Rollback rebuilds the target tag and does not need data migration because
 `localStorage` key/version is unchanged.
 
+## ADR-038 — Procedural Web Audio is output-only, gesture-gated and per-world
+
+**Date:** 2026-12-18 · **Status:** accepted · **Phase:** post-P6 maintenance (v6.1.0)
+
+**Decision:** the clearing's sound is synthesized at runtime by
+`src/features/audio/AudioEngine.ts` from oscillators and a generated noise
+buffer; `src/features/audio/harmony.ts` (pure) maps every gift, the star and the
+intro to a chord and derives frequencies from A4 = 440 Hz. The `AudioContext` is
+created lazily inside a user gesture and only when the `sound` setting is on.
+The pad glides to the selected gift's chord, short bell/whoosh transients mark
+events, disabling fades out and suspends the context, and everything is disposed
+with the app. The `sound` and `volume` fields already present in
+`noel.settings.v1` are now exposed in settings and persisted unchanged. No
+sample, model, audio asset or network request is added, and no audio input is
+ever opened.
+
+**Why:** audio was the largest deferred user-facing item, and the settings
+contract already reserved its fields. Generating it keeps the privacy surface
+and the bundle small: there is nothing to download, license or cache, and the
+engine cannot capture sound. Tying chords to the authored worlds makes the
+passage feel intentional without a sample library. Gating on a gesture is
+required by browser autoplay rules and keeps the default experience silent.
+
+**Consequences:** the harmony is fixed in code and is an art choice, not a
+measured acoustic result; changing it means editing `GIFT_CHORDS` and the unit
+tests. Browsers without Web Audio simply stay silent (`context: unavailable`).
+The pad is CPU-cheap but not free, so it is suspended when disabled. No
+real-device loudness or speaker measurement exists; volume is a conservative
+master gain, not a calibrated level. Audio remains an enhancement: pointer,
+keyboard, touch and the visual experience never depend on it.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                                                          |
@@ -762,5 +793,5 @@ Rollback rebuilds the target tag and does not need data migration because
 | @types/node 26          | post-P6     | Keep aligned with the Node 22 LTS baseline for now                                             |
 | Mobile performance      | post-v6.0.0 | Protocol in `DEVICE-MATRIX.md`; physical devices, thermal and battery still unmeasured         |
 | Real webcam calibration | post-v6.0.0 | Protocol in `GESTURE-CALIBRATION.md`; pinch/openness/push/grab thresholds still provisional    |
-| Audio                   | post-v6.0.0 | No Web Audio graph exists yet; needs an autoplay-safe design                                   |
+| Audio richness          | post-v6.1.0 | Procedural pad and chimes shipped in `6.1.0`; no samples, spatial audio or sequencer yet       |
 | Custom domain           | post-v6.0.0 | Default Pages URL is intentional for now                                                       |

@@ -1,5 +1,6 @@
 import type {
   AtelierTargetId,
+  AudioSnapshot,
   CameraSnapshot,
   DebugSnapshot,
   GestureControl,
@@ -21,6 +22,7 @@ export interface NoelDebugApi {
   focusDistance(): number;
   handCamera(): HandCameraSnapshot;
   governor(): GovernorSnapshot;
+  audio(): AudioSnapshot;
   passage(): PassageSnapshot;
   gesture(): GestureSnapshot;
   gestureControl(): GestureControl;
@@ -52,6 +54,7 @@ export const installDebugApi = (app: App): void => {
     focusDistance: () => app.getFocusDistance(),
     handCamera: () => app.getHandCamera(),
     governor: () => app.getGovernor(),
+    audio: () => app.getAudio(),
     passage: () => app.getPassage(),
     gesture: () => app.getGestureSnapshot(),
     gestureControl: () => app.getGestureControl(),

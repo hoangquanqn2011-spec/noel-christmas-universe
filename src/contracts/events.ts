@@ -1,5 +1,6 @@
 import type { Capabilities, QualitySnapshot } from './capabilities';
 import type { CameraSnapshot } from './camera';
+import type { AudioSnapshot } from './audio';
 import type { GestureSnapshot } from './gestures';
 import type {
   AtelierTargetId,
@@ -61,6 +62,7 @@ export interface DebugSnapshot {
   readonly realis: RealisSnapshot;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
+  readonly audio: AudioSnapshot;
 }
 
 export type { QualityTier };

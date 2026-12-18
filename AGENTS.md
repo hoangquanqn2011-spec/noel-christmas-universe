@@ -158,8 +158,9 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `6.0.0` (P6 line, 2026-12-17). All seven phases are closed; the
-  repository is in maintenance mode. Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
+- Version: `6.1.0` (post-P6 maintenance release, 2026-12-18; P6 closed at
+  `6.0.0` on 2026-12-17). All seven phases are closed; the repository is in
+  maintenance mode. Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
   [`docs/HANDOVER.md`](docs/HANDOVER.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
@@ -199,7 +200,10 @@ A change is not ready when any of these fail, even if the feature "works".
   drilled live; templates live in `docs/templates/`, the runbook in
   `docs/RELEASE-RUNBOOK.md`. Tags are annotated but not cryptographically signed
   (no key configured).
-- Audio: none.
+- Audio: procedural output-only soundscape since `6.1.0` (`AudioEngine`,
+  `harmony`): pad per gift chord, bells, passage whoosh, sound/volume settings.
+  No microphone and no audio capture, ever. Sound defaults to off; the context
+  is created only inside a user gesture.
 - Environments: Golden, Frozen, Classic and Cyber presets are retained in the
   repository and settings for a revert, but the Atelier does not render them.
 - Unmeasured: physical mobile/tablet/low-end GPU performance, thermal and

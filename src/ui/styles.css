@@ -1522,6 +1522,42 @@ select option {
   background: var(--gold-bright);
 }
 
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0 0 1.6rem;
+  margin-bottom: 1.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.volume-row[hidden] {
+  display: none;
+}
+
+.volume-row label {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.volume-row input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.volume-value {
+  flex: none;
+  min-width: 4ch;
+  color: var(--gold-bright);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .camera-section,
 .privacy-section {
   padding-bottom: 1.4rem;

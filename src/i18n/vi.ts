@@ -79,6 +79,9 @@ export const vi = {
     'CINEMATIC là mức chi tiết nặng nhất và chỉ bật thủ công. Số đo hiện có trên một máy — xem docs/P6-GATE.md.',
   'settings.perf': 'Hiển thị hiệu năng',
   'settings.perfHint': 'FPS, p95 frame time, draw call và khoảng lấy nét.',
+  'settings.sound': 'Âm thanh',
+  'settings.soundHint': 'Nhạc nền thủ tục và tiếng chuông tương tác, tổng hợp ngay trên máy.',
+  'settings.volume': 'Âm lượng',
   'settings.privacyTitle': 'Quyền riêng tư',
   'settings.privacyBody':
     'Camera là tùy chọn và chỉ bật khi bạn bấm. Khung hình được xử lý trên thiết bị, không ghi và không tải lên. Cài đặt cùng thế giới đã chọn chỉ lưu trên máy.',

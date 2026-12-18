@@ -7,6 +7,7 @@ export type {
   CameraStopReason,
 } from './camera';
 export { IDLE_CAMERA_SNAPSHOT } from './camera';
+export type { AudioContextState, AudioSnapshot } from './audio';
 export type {
   AtelierAnchor,
   AtelierSnapshot,

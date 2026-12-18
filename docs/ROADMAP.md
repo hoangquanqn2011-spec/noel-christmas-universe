@@ -194,6 +194,16 @@ thermal and real-webcam measurements are carried into P6.
 documentation. Evidence, explicit not-measured list and the live drill record are
 in [`P6-GATE.md`](P6-GATE.md).
 
+## Maintenance releases (post-P6)
+
+With P6 closed, only owner-approved maintenance releases change the project.
+
+- **`v6.1.0` (2026-12-18) — procedural audio.** Output-only Web Audio pad,
+  per-gift chords, interaction bells and a passage whoosh, plus the previously
+  inert `sound`/`volume` settings. Defaults off, gesture-gated context, no
+  microphone, no audio assets, no network. See ADR-038,
+  [`PRIVACY.md`](PRIVACY.md) §7 and [`ARCHITECTURE.md`](ARCHITECTURE.md) §7.2.
+
 ## Standing constraints
 
 - `CINEMATIC 2M` stays manual opt-in and experimental until proven.
