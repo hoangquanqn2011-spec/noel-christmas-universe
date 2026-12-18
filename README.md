@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v6.1.0" src="https://img.shields.io/badge/live-v6.1.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v6.2.0" src="https://img.shields.io/badge/live-v6.2.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P6-GATE.md"><img alt="P6 shipped" src="https://img.shields.io/badge/P6-shipped-9fd4f2?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
   <img alt="Privacy: local only" src="https://img.shields.io/badge/privacy-local--only-2f6f5e?style=flat-square" />
@@ -32,7 +32,7 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v6.1.0` (P6 + bản bảo trì) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> `v6.2.0` (P6 + bản bảo trì) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
 > bảy món quà và một ngôi sao. Mỗi món quà mở ra một thế giới thủ tục riêng — lò
 > sưởi than hồng, rừng thông, phòng khách ngà, đài thiên văn, giờ vàng, vườn mận
@@ -398,7 +398,7 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v6.1.0`) kèm GitHub Release, cùng
+- Release là annotated tag (`v0.1.0` … `v6.2.0`) kèm GitHub Release, cùng
   `noel-vX.Y.Z-dist.zip` tất định và file `.sha256`.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`; gói release
   được kiểm tra tất định bằng `npm run package:release`.
@@ -415,7 +415,7 @@ release.
 
 Chưa chọn license. Repository công khai để review và cộng tác, nhưng không cấp
 quyền tái sử dụng ngoài điều khoản của GitHub. Quyết định license vẫn mở tại
-`v6.1.0`.
+`v6.2.0`.
 
 ## Credits
 

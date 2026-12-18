@@ -158,7 +158,7 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `6.1.0` (post-P6 maintenance release, 2026-12-18; P6 closed at
+- Version: `6.2.0` (post-P6 maintenance release, 2026-12-18; P6 closed at
   `6.0.0` on 2026-12-17). All seven phases are closed; the repository is in
   maintenance mode. Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
   [`docs/HANDOVER.md`](docs/HANDOVER.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).

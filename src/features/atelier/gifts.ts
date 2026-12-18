@@ -178,6 +178,10 @@ export interface GiftFieldHandles {
   setViewport(spread: number): void;
   getGift(id: GiftId): GiftHandle | undefined;
   getAnchor(id: GiftId, target: THREE.Vector3): THREE.Vector3;
+  /** Optional CC0 fabric normal/roughness maps for ribbon weave. */
+  setFabricMaps(
+    maps: { diffuse: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture } | null,
+  ): void;
   dispose(): void;
 }
 
@@ -257,6 +261,7 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
   const beamTexture = createBeamTexture();
   const paperNormal = createPaperNormalTexture();
   const shadowGeometry = new THREE.PlaneGeometry(1, 1);
+  const ribbonMaterials: THREE.MeshPhysicalMaterial[] = [];
   const snowMaterial = new THREE.MeshStandardMaterial({
     color: 0xdfe9f2,
     roughness: 0.94,
@@ -274,13 +279,13 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
 
     const boxMaterial = new THREE.MeshPhysicalMaterial({
       color: spec.color,
-      roughness: 0.48,
-      metalness: 0.03,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.3,
-      envMapIntensity: 0.9,
+      roughness: 0.42,
+      metalness: 0.04,
+      clearcoat: 0.58,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 1.1,
       normalMap: paperNormal,
-      normalScale: new THREE.Vector2(0.22, 0.22),
+      normalScale: new THREE.Vector2(0.26, 0.26),
     });
 
     const boxGeometry = new RoundedBoxGeometry(
@@ -298,14 +303,17 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
 
     const ribbonMaterial = new THREE.MeshPhysicalMaterial({
       color: spec.ribbon,
-      roughness: 0.42,
-      metalness: 0.18,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.45,
-      sheen: 0.4,
+      roughness: 0.46,
+      metalness: 0.14,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.38,
+      sheen: 0.55,
+      sheenRoughness: 0.45,
       sheenColor: new THREE.Color(spec.ribbon).offsetHSL(0, -0.1, 0.16),
       envMapIntensity: 1.0,
     });
+    ribbonMaterial.userData.baseColor = spec.ribbon;
+    ribbonMaterials.push(ribbonMaterial);
     const bandThickness = Math.max(0.055, Math.min(width, depth) * 0.16);
     const bodyBandA = new RoundedBoxGeometry(
       bandThickness,
@@ -567,6 +575,25 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     group.clear();
   };
 
+  const setFabricMaps = (
+    maps: { diffuse: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture } | null,
+  ): void => {
+    for (const material of ribbonMaterials) {
+      const base = (material.userData.baseColor as number | undefined) ?? 0xffffff;
+      material.map = maps?.diffuse ?? null;
+      material.normalMap = maps?.normal ?? null;
+      material.roughnessMap = maps?.roughness ?? null;
+      material.normalScale.set(maps ? 0.65 : 1, maps ? 0.65 : 1);
+      material.roughness = maps ? 0.92 : 0.46;
+      material.sheen = maps ? 0.9 : 0.55;
+      material.sheenRoughness = maps ? 0.55 : 0.45;
+      // Tint the real fabric albedo with the gift ribbon hue.
+      material.color.setHex(maps ? base : base);
+      material.color.lerp(new THREE.Color(0xffffff), maps ? 0.25 : 0);
+      material.needsUpdate = true;
+    }
+  };
+
   return {
     group,
     gifts,
@@ -575,6 +602,7 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     setViewport,
     getGift,
     getAnchor,
+    setFabricMaps,
     dispose,
   };
 };

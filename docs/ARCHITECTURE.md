@@ -1,6 +1,6 @@
 # Architecture — the Atelier
 
-Status: **6.1.0** (P6 closed; post-P6 maintenance release). This document
+Status: **6.2.0** (P6 closed; post-P6 maintenance release). This document
 describes what ships today, which modules are legacy, and which decisions are
 intentionally deferred. It is updated at every phase gate.
 

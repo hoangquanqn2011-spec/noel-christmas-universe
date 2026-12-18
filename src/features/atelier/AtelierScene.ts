@@ -336,6 +336,9 @@ export class AtelierScene {
       hdri: false,
       snowMaps: false,
       barkMaps: false,
+      stoneMaps: false,
+      fabricMaps: false,
+      rockModel: false,
       shadows: this.detail.shadows,
       toneMapping: 'agx',
     };
@@ -399,8 +402,8 @@ export class AtelierScene {
     this.bloom = new UnrealBloomPass(
       new THREE.Vector2(256, 256),
       this.detail.bloomStrength,
-      0.68,
-      0.82,
+      0.78,
+      0.76,
     );
     this.composer.addPass(this.bloom);
 
@@ -721,11 +724,17 @@ export class AtelierScene {
     this.scenery = null;
     this.atmosphere.setSnowMaps(null);
     this.tree.setBarkMaps(null);
+    this.gifts.setFabricMaps(null);
+    this.worlds.ember.setStoneMaps(null);
+    this.worlds.ember.setRockModel(null);
     this.realis = {
       ...this.realis,
       hdri: false,
       snowMaps: false,
       barkMaps: false,
+      stoneMaps: false,
+      fabricMaps: false,
+      rockModel: false,
     };
 
     const next = createAtelierEnvironment(this.renderer);
@@ -761,11 +770,17 @@ export class AtelierScene {
 
     if (scenery.snow) this.atmosphere.setSnowMaps(scenery.snow);
     if (scenery.bark) this.tree.setBarkMaps(scenery.bark);
+    if (scenery.stone) this.worlds.ember.setStoneMaps(scenery.stone);
+    if (scenery.fabric) this.gifts.setFabricMaps(scenery.fabric);
+    this.worlds.ember.setRockModel(scenery.rockModel);
 
     this.realis = {
       hdri: true,
       snowMaps: scenery.snow !== null,
       barkMaps: scenery.bark !== null,
+      stoneMaps: scenery.stone !== null,
+      fabricMaps: scenery.fabric !== null,
+      rockModel: scenery.rockModel !== null,
       shadows: this.detail.shadows,
       toneMapping: 'agx',
     };

@@ -204,6 +204,14 @@ With P6 closed, only owner-approved maintenance releases change the project.
   microphone, no audio assets, no network. See ADR-038,
   [`PRIVACY.md`](PRIVACY.md) §7 and [`ARCHITECTURE.md`](ARCHITECTURE.md) §7.2.
 
+- **`v6.2.0` (2026-12-18) — photographic scenery and a real 3D model.** Pinned
+  CC0 stone and fabric PBR maps dress the ember hearth and gift ribbons, and a
+  pin-shaded Poly Haven `Rock 09` glTF with 1k PBR maps is placed as hearth
+  rubble. The procedure-first fallback stays intact; the full 18-file set is
+  15.18 MB inside the 16 MB budget and is verified at build and post-build.
+  Retuned tree, paper and film grade; no runtime network, camera or audio
+  capture change. See [`ASSETS.md`](ASSETS.md).
+
 ## Standing constraints
 
 - `CINEMATIC 2M` stays manual opt-in and experimental until proven.

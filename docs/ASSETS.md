@@ -26,17 +26,28 @@ this site at runtime. They are **not** committed.
 Run `npm run setup:scenery` locally, or
 `npm run setup:scenery -- --strict` in a deployment pipeline.
 
-| File                             | Source                                                                | Licence | Bytes     |
-| -------------------------------- | --------------------------------------------------------------------- | ------- | --------- |
-| `hdri/winter_evening_2k.hdr`     | [Poly Haven — Winter Evening](https://polyhaven.com/a/winter_evening) | CC0 1.0 | 5,890,947 |
-| `snow/snow_02_diff_1k.jpg`       | [Poly Haven — Snow 02](https://polyhaven.com/a/snow_02)               | CC0 1.0 | 325,497   |
-| `snow/snow_02_nor_gl_1k.jpg`     | same                                                                  | CC0 1.0 | 1,081,858 |
-| `snow/snow_02_rough_1k.jpg`      | same                                                                  | CC0 1.0 | 146,089   |
-| `bark/bark_willow_diff_1k.jpg`   | [Poly Haven — Willow Bark](https://polyhaven.com/a/bark_willow)       | CC0 1.0 | 779,438   |
-| `bark/bark_willow_nor_gl_1k.jpg` | same                                                                  | CC0 1.0 | 1,438,304 |
-| `bark/bark_willow_rough_1k.jpg`  | same                                                                  | CC0 1.0 | 372,597   |
+| File                                     | Source                                                                      | Licence | Bytes     |
+| ---------------------------------------- | --------------------------------------------------------------------------- | ------- | --------- |
+| `hdri/winter_evening_2k.hdr`             | [Poly Haven — Winter Evening](https://polyhaven.com/a/winter_evening)       | CC0 1.0 | 5,890,947 |
+| `snow/snow_02_diff_1k.jpg`               | [Poly Haven — Snow 02](https://polyhaven.com/a/snow_02)                     | CC0 1.0 | 325,497   |
+| `snow/snow_02_nor_gl_1k.jpg`             | same                                                                        | CC0 1.0 | 1,081,858 |
+| `snow/snow_02_rough_1k.jpg`              | same                                                                        | CC0 1.0 | 146,089   |
+| `bark/bark_willow_diff_1k.jpg`           | [Poly Haven — Willow Bark](https://polyhaven.com/a/bark_willow)             | CC0 1.0 | 779,438   |
+| `bark/bark_willow_nor_gl_1k.jpg`         | same                                                                        | CC0 1.0 | 1,438,304 |
+| `bark/bark_willow_rough_1k.jpg`          | same                                                                        | CC0 1.0 | 372,597   |
+| `stone/rock_wall_16_diff_1k.jpg`         | [Poly Haven — Rock Wall 16](https://polyhaven.com/a/rock_wall_16)           | CC0 1.0 | 666,978   |
+| `stone/rock_wall_16_nor_gl_1k.jpg`       | same                                                                        | CC0 1.0 | 1,014,034 |
+| `stone/rock_wall_16_rough_1k.jpg`        | same                                                                        | CC0 1.0 | 411,100   |
+| `fabric/fabric_pattern_07_col_1_1k.jpg`  | [Poly Haven — Fabric Pattern 07](https://polyhaven.com/a/fabric_pattern_07) | CC0 1.0 | 788,593   |
+| `fabric/fabric_pattern_07_nor_gl_1k.jpg` | same                                                                        | CC0 1.0 | 828,071   |
+| `fabric/fabric_pattern_07_rough_1k.jpg`  | same                                                                        | CC0 1.0 | 488,744   |
+| `model/rock_09_1k.gltf`                  | [Poly Haven — Rock 09](https://polyhaven.com/a/rock_09)                     | CC0 1.0 | 2,745     |
+| `model/rock_09.bin`                      | same                                                                        | CC0 1.0 | 286,592   |
+| `model/textures/rock_09_diff_1k.jpg`     | same                                                                        | CC0 1.0 | 595,103   |
+| `model/textures/rock_09_nor_gl_1k.jpg`   | same                                                                        | CC0 1.0 | 757,031   |
+| `model/textures/rock_09_arm_1k.jpg`      | same                                                                        | CC0 1.0 | 322,950   |
 
-Total: **9.57 MB**. The budget in `scripts/scenery-manifest.mjs` is **16 MB**.
+Total: **15.18 MB**. The budget in `scripts/scenery-manifest.mjs` is **16 MB**.
 
 Poly Haven publishes these under CC0 1.0 (public domain dedication). Attribution
 is not required; it is recorded here because a contributor should be able to
@@ -44,9 +55,12 @@ trace every shipped byte. The pinned checksums live in
 `scripts/scenery-manifest.mjs` and are enforced by `scripts/setup-scenery.mjs`,
 `scripts/check-scenery.mjs` and `scripts/check-project.mjs`.
 
-Two of the three texture sets are optional at runtime. If a file is missing or
-the host answers with an HTML app shell, the corresponding group is dropped and
-the procedural look stays; only the HDRI is required to switch the lighting.
+All scenery groups are optional at runtime. If a file is missing or the host
+answers with an HTML app shell, the corresponding group is dropped and the
+procedural look stays; only the HDRI is required to switch the lighting. Stone
+maps dress the ember-hearth stonework, fabric maps dress gift ribbons, and the
+`Rock 09` glTF is placed as photogrammetry rubble around the hearth when all
+five model files are present.
 
 ## MediaPipe gesture assets
 
