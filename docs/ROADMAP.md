@@ -208,7 +208,8 @@ With P6 closed, only owner-approved maintenance releases change the project.
   CC0 stone and fabric PBR maps dress the ember hearth and gift ribbons, and a
   pin-shaded Poly Haven `Rock 09` glTF with 1k PBR maps is placed as hearth
   rubble. The procedure-first fallback stays intact; the full 18-file set is
-  15.18 MB inside the 16 MB budget and is verified at build and post-build.
+  16,196,671 bytes (15.45 MiB) inside the 16 MiB budget and is verified at build
+  and post-build.
   Retuned tree, paper and film grade; no runtime network, camera or audio
   capture change. See [`ASSETS.md`](ASSETS.md).
 

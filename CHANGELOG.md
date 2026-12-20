@@ -21,9 +21,10 @@ camera, microphone, network request at runtime or new dependency is added.
 - **Stone and fabric surface detail.** `Rock Wall 16` PBR maps dress the hearth
   and `Fabric Pattern 07` maps dress gift ribbons when present. Both groups are
   optional and self-reported through `window.__NOEL__.snapshot().realis`.
-- **Asset accounting.** `scripts/scenery-manifest.mjs` now pins 18 CC0 files at
-  15.18 MB, inside the 16 MB budget. `docs/ASSETS.md` records the source and
-  licence of every shipped byte, and Deploy/Release verify the model in `dist`.
+- **Asset accounting.** `scripts/scenery-manifest.mjs` now pins 18 CC0 files
+  totalling 16,196,671 bytes (15.45 MiB), inside the 16 MiB budget
+  (16,777,216 bytes). `docs/ASSETS.md` records the source and licence of every
+  shipped byte, and Deploy/Release verify the model in `dist`.
 
 ### Changed
 

@@ -95,7 +95,8 @@ settings.
 | `scenery/model/textures/rock_09_nor_gl_1k.jpg`   | 757,031   | Rock normal             |
 | `scenery/model/textures/rock_09_arm_1k.jpg`      | 322,950   | Rock AO/roughness/metal |
 
-`15.18 MB` in total, fetched lazily after the first frame so they never block it.
+`16,196,671` bytes (`15.45 MiB`) in total, fetched lazily after the first frame
+so they never block it.
 Each is probed with a `HEAD` request first; a missing file, a `404` or an HTML
 app shell leaves the procedural look in place. They are skipped on `low` and
 software tiers. No query string, header or body carries a user value, and the

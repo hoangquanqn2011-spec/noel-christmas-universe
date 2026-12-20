@@ -47,7 +47,9 @@ Run `npm run setup:scenery` locally, or
 | `model/textures/rock_09_nor_gl_1k.jpg`   | same                                                                        | CC0 1.0 | 757,031   |
 | `model/textures/rock_09_arm_1k.jpg`      | same                                                                        | CC0 1.0 | 322,950   |
 
-Total: **15.18 MB**. The budget in `scripts/scenery-manifest.mjs` is **16 MB**.
+Total: **16,196,671 bytes (15.45 MiB)**. The budget in
+`scripts/scenery-manifest.mjs` is **16 MiB (16,777,216 bytes)**, leaving
+**580,545 bytes (0.55 MiB)** of headroom.
 
 Poly Haven publishes these under CC0 1.0 (public domain dedication). Attribution
 is not required; it is recorded here because a contributor should be able to
