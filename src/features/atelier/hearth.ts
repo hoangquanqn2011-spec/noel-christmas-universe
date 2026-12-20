@@ -55,23 +55,6 @@ export interface HearthHandles {
   dispose(): void;
 }
 
-/** Where the fireplace stands on a wide screen: left of the ember gift. */
-export const HEARTH_POSITION: readonly [number, number, number] = [-3.45, 0, 1.05];
-
-/**
- * The hearth sits further from the gift on a wide frame, where there is room
- * for it, and tucks in behind the gift on a narrow one, where the horizontal
- * field of view would otherwise crop it off-screen.
- */
-export const hearthPosition = (
-  giftX: number,
-  giftZ: number,
-  aspect: number,
-): readonly [number, number, number] => {
-  const wide = clamp((aspect - 0.6) / 1.1, 0, 1);
-  return [giftX - 0.35 - 0.75 * wide, 0, giftZ - 1];
-};
-
 const PIER_ROWS = 3;
 const chimneyRows: readonly (readonly number[])[] = [
   [-0.4, 0, 0.4],

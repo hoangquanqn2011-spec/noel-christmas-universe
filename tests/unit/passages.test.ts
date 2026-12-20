@@ -7,10 +7,12 @@ import {
   PASSAGE_OPENING_MS,
   PASSAGE_TRAVEL_MS,
   isPassageGift,
+  passageArrivalPose,
   passageCameraAt,
   passageOpenAt,
   passagePhaseAt,
   passageProgressAt,
+  passageStageYaw,
   passageWorldAt,
 } from '@/features/atelier/passages';
 
@@ -41,7 +43,7 @@ describe('gift passages', () => {
       for (const colour of [...atmosphere, ...lights]) {
         expect(isFiniteColor(colour)).toBe(true);
       }
-      for (const colour of [passage.motes.colorA, passage.motes.colorB]) {
+      for (const colour of [passage.motes.colorA, passage.motes.colorB, passage.snowfall]) {
         expect(isFiniteColor(colour)).toBe(true);
       }
       for (const channel of Object.values(passage.tree)) {
@@ -63,6 +65,69 @@ describe('gift passages', () => {
       expect(Number.isFinite(passage.camera.azimuth)).toBe(true);
       expect(Number.isFinite(passage.camera.targetLift)).toBe(true);
       expect(Number.isFinite(passage.camera.roll)).toBe(true);
+      for (const value of [
+        passage.stage.x,
+        passage.stage.z,
+        passage.stage.scale,
+        passage.stage.distance,
+        passage.stage.height,
+        passage.stage.lookHeight,
+      ]) {
+        expect(Number.isFinite(value)).toBe(true);
+      }
+      expect(passage.stage.scale).toBeGreaterThan(0.5);
+      expect(passage.stage.distance).toBeGreaterThan(4);
+    }
+  });
+
+  it('gives every gift its own stage away from the clearing', () => {
+    const stages = Object.values(GIFT_PASSAGES).map((passage) => passage.stage);
+    for (const stage of stages) {
+      const radius = Math.hypot(stage.x, stage.z);
+      expect(radius).toBeGreaterThan(14);
+      const yaw = passageStageYaw(stage);
+      // Local +Z opens toward the clearing, so the arrival camera stands
+      // between the clearing and the stage and looks outward.
+      expect(Math.sin(yaw) * radius).toBeCloseTo(-stage.x, 5);
+      expect(Math.cos(yaw) * radius).toBeCloseTo(-stage.z, 5);
+    }
+    for (let i = 0; i < stages.length; i += 1) {
+      for (let j = i + 1; j < stages.length; j += 1) {
+        const a = stages[i]!;
+        const b = stages[j]!;
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(10);
+      }
+    }
+  });
+
+  it('lands the camera on the open side of each stage and frames it on narrow screens', () => {
+    for (const passage of Object.values(GIFT_PASSAGES)) {
+      const { stage, camera } = passage;
+      const wide = passageArrivalPose(stage, camera, 1.6);
+      const distance = Math.hypot(wide.x - stage.x, wide.z - stage.z);
+      expect(distance).toBeCloseTo(stage.distance + camera.dolly, 4);
+      expect(distance).toBeGreaterThan(3);
+      expect(wide.focusX).toBe(stage.x);
+      expect(wide.focusZ).toBe(stage.z);
+      expect(wide.focusY).toBe(wide.aimY);
+      expect(Math.hypot(wide.x, wide.z)).toBeLessThan(Math.hypot(stage.x, stage.z));
+      // Wide frames leave the right side of the viewport for the message
+      // card, so the camera aims to the stage's right and the set sits left.
+      const rightX = Math.cos(wide.yaw);
+      const rightZ = -Math.sin(wide.yaw);
+      const shiftX = wide.aimX - stage.x;
+      const shiftZ = wide.aimZ - stage.z;
+      expect(Math.hypot(shiftX, shiftZ)).toBeCloseTo(1.15, 4);
+      expect(shiftX).toBeCloseTo(rightX * 1.15, 4);
+      expect(shiftZ).toBeCloseTo(rightZ * 1.15, 4);
+
+      const narrow = passageArrivalPose(stage, camera, 0.55);
+      const narrowDistance = Math.hypot(narrow.x - stage.x, narrow.z - stage.z);
+      expect(narrowDistance).toBeGreaterThan(distance);
+      expect(narrowDistance).toBeLessThan(stage.distance + camera.dolly + 3.5);
+      // Narrow frames stack the message card under the set, so it stays centred.
+      expect(narrow.aimX).toBeCloseTo(stage.x, 4);
+      expect(narrow.aimZ).toBeCloseTo(stage.z, 4);
     }
   });
 

@@ -192,9 +192,10 @@ A change is not ready when any of these fail, even if the feature "works".
   arrival. Since `5.2.0`, the ember gift raises the Ember Hearth; since `5.3.0`,
   every gift raises its own procedural set from `src/features/atelier/worlds.ts`
   — pines, an ivory arch, a telescope, a candelabra, a plum tree and an ice door
-  — built at scene start, placed behind the gift row on either side of the
-  journey panel, and blended by the passage. Only one set is visible at a time.
-  See `docs/GIFT-PASSAGES.md` and `docs/ARCHITECTURE.md`.
+  — built at scene start on a separate stage ring around the clearing and
+  blended by the passage. The arrival camera sits on each stage's clearing side
+  looking outward, so the tree and gift row leave the frame. Only one set is
+  visible at a time. See `docs/GIFT-PASSAGES.md` and `docs/ARCHITECTURE.md`.
 - Release: `npm run package:release` deterministically zips `dist/` and writes a
   sibling `.sha256`; Release publishes both assets. Rollback/incident flows were
   drilled live; templates live in `docs/templates/`, the runbook in

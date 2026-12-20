@@ -4,6 +4,46 @@ All notable changes to NOËL are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+A post-P6 maintenance improvement to the gift passages. Each of the seven gifts
+now opens onto its own authored stage on a ring around the clearing instead of
+sharing the backdrop behind the gift row, so opening a gift feels like stepping
+into a separate spatial world. Procedural fallback, the asset budget, the
+local-only privacy surface and every input path are unchanged; no new asset,
+dependency or runtime request is added.
+
+### Changed
+
+- **Separate stages for the seven worlds.** `GIFT_PASSAGES[id].stage` places
+  each set on a ring radius ≈ 21 around the clearing (at least ≈ 12.6 units
+  apart). `worldPosition(id)` returns the stage centre and
+  `passageStageYaw(stage)` faces the set's open side toward the clearing;
+  stages are placed once at scene start and never moved on resize. `hearth.ts`
+  and `worlds.ts` drop the old near-gift placement helpers.
+- **Arrival camera.** `passageArrivalPose(stage, camera, aspect)` puts the
+  camera on the clearing side looking outward at the stage, pulling back on
+  narrow frames and, on wide frames, aiming `1.15` units to the stage's right so
+  the centrepiece sits clear of the message card. Depth-of-field focus still
+  targets the stage centre.
+- **Orbit flight path.** The camera travels on a polar arc around the clearing
+  with a slight lift instead of a straight chord, and a direct gift-to-gift
+  switch starts from the captured live camera pose so the move never cuts
+  through the tree. Closing the card orbits back to the clearing.
+- **Stage atmosphere.** Mote emission, the snowfall field, the ground snow
+  detail/warm pool (`atmosphere.setCenter`) and the dimmed gift row follow the
+  active stage; the distant silhouette pines fade while a world is on screen.
+- **Quieter arrival frame.** While a message card is open the scene caption
+  fades out completely and the gift row dims behind the active world.
+
+### Tests
+
+- Unit coverage for stage ring placement, yaw orientation, wide/narrow arrival
+  framing and the simplified world/hearth builders.
+- `npm run verify` (typecheck, lint, format, 260 unit tests, 21 integrity
+  checks, build) and `npm run test:browser` (40 journeys including axe checks)
+  pass. No frame-rate, device or thermal claim is made.
+
 ## [6.2.0] — 2026-12-18
 
 A post-P6 maintenance visual release. The Clearing keeps its procedural

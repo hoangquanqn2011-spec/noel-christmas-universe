@@ -783,6 +783,49 @@ real-device loudness or speaker measurement exists; volume is a conservative
 master gain, not a calibrated level. Audio remains an enhancement: pointer,
 keyboard, touch and the visual experience never depend on it.
 
+## ADR-039 — Each gift opens onto its own stage on a ring around the clearing
+
+**Date:** 2026-12-20 · **Status:** accepted · **Phase:** post-P6 maintenance
+
+**Decision:** each of the seven authored sets lives on its own `PassageStage`
+declared in `passages.ts` and placed on a ring of radius ≈ 21 around the
+clearing (minimum spacing ≈ 12.6 units). `worldPosition(id)` returns the stage
+centre and `passageStageYaw(stage) = atan2(-stage.x, -stage.z)` turns each
+group's open side toward the clearing. `passageArrivalPose(stage, camera,
+aspect)` lands the camera on the clearing-facing side looking outward at the
+set, so the tree and gift row are behind the camera; narrow frames pull back up
+to `1.4×` and wide frames (aspect ≥ `1.45`) shift the aim `1.15` units along
+the stage's right so the centrepiece sits left of the message card. The flight
+path is a polar arc around the clearing with a small vertical lift; a direct
+gift-to-gift switch captures the live camera pose and orbits from there.
+Mote emission, the snowfall field, the ground shader's snow detail and warm
+pool (`atmosphere.setCenter`) follow the active stage, distant silhouette
+pines fade (`setPineFade`), and the gift row dims behind the active world.
+`endPassage` keeps the stage spec so the return camera orbit still clamps to
+the clearing instead of crossing the tree.
+
+**Why:** the `v5.3.0` placements (ADR-034, ADR-035) flanked the journey panel
+so the sets stayed visible behind the gift row. That made all seven worlds read
+as variations on the same clearing frame — palette changes with a prop cluster
+at the edge — instead of seven places. A separate stage per gift lets the
+arrival frame contain only that world's set and sky, while keeping the single
+scene, procedural geometry and passage timeline intact. The ring keeps all
+seven worlds far from the clearing and from each other without a second scene
+or GPU rebuild.
+
+**Consequences:** this supersedes the placement helpers and near-gift layout
+described in ADR-034 and ADR-035 (`hearthPosition` and the
+`worldPosition(id, giftX, giftZ, aspect)` signature are removed); the shared
+fade, light envelope and `{ id, mix, props, light }` snapshot are unchanged.
+Stage coordinates and scales are authored data in `passages.ts` and unit-tested.
+A stage sits outside the base clearing camera's framing, so the clearing view is
+unchanged when no gift is open. The far silhouette pines and snowfield now
+interpolate with the stage mix; headless rendering cannot be used to claim
+frame rates for the new view, and no physical-device performance claim is made.
+The stage world was verified with unit tests, the 40 Playwright journeys and
+captured arrival screenshots for all seven gifts at desktop and mobile
+viewports.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                                                          |
