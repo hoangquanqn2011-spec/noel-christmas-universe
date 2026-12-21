@@ -137,12 +137,18 @@ test('recovers from a lost WebGL context without reloading', async ({ page }) =>
 });
 
 test('keeps GPU resources stable across a full seven-world visit', async ({ page }) => {
+  // Two cycles through all seven stages on software WebGL need more headroom
+  // than a single-world journey.
+  test.setTimeout(240_000);
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
   // Reduced motion cuts straight to each stage, so every world is drawn in a
   // deterministic frame. Abort scenery requests to keep the procedural
-  // fallback stable for the whole measurement.
+  // fallback stable for the whole measurement, and shrink the viewport: GPU
+  // resource counts do not depend on resolution, but software WebGL is
+  // fill-rate bound and would otherwise time out in CI.
+  await page.setViewportSize({ width: 640, height: 400 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/scenery/**', (route) => route.abort());
   await page.reload();
@@ -152,15 +158,17 @@ test('keeps GPU resources stable across a full seven-world visit', async ({ page
   test.skip(!reloaded.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
   await enterClearing(page);
+  await holdPassage(page);
 
   const giftIds = ['ember', 'pine', 'ivory', 'midnight', 'gilded', 'plum', 'frost'] as const;
   const visitAllWorlds = async (): Promise<void> => {
-    await holdPassage(page);
     for (let index = 0; index < giftIds.length; index += 1) {
       const start = await readSnapshot(page);
+      // A signed-digit switch goes straight from one gift to the next (the
+      // first cycle starts from the clearing), avoiding an extra close/open
+      // transition per world.
       await page.keyboard.press(String(index + 1));
       await skipPassage(page);
-      await expect(messageCard(page)).toBeVisible();
       await expect
         .poll(
           async () => {
@@ -168,22 +176,12 @@ test('keeps GPU resources stable across a full seven-world visit', async ({ page
             return (
               snapshot.world.id === giftIds[index] &&
               snapshot.world.mix > 0.9 &&
+              snapshot.passage.gift === giftIds[index] &&
+              snapshot.passage.phase === 'arrived' &&
               snapshot.frames > start.frames
             );
           },
-          { timeout: 20_000 },
-        )
-        .toBe(true);
-
-      await page.keyboard.press('Escape');
-      await expect(messageCard(page)).toBeHidden();
-      await expect
-        .poll(
-          async () => {
-            const snapshot = await readSnapshot(page);
-            return snapshot.world.id === null && snapshot.world.mix < 0.05;
-          },
-          { timeout: 20_000 },
+          { timeout: 30_000 },
         )
         .toBe(true);
     }
@@ -198,6 +196,24 @@ test('keeps GPU resources stable across a full seven-world visit', async ({ page
   expect(after.frames).toBeGreaterThan(warm.frames);
   expect(after.memory.geometries).toBe(warm.memory.geometries);
   expect(after.memory.textures).toBe(warm.memory.textures);
+
+  // Stepping back out to the clearing must keep the same counters: hidden
+  // stages stay resident instead of being disposed and re-uploaded.
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(
+      async () => {
+        const snapshot = await readSnapshot(page);
+        return (
+          snapshot.world.id === null && snapshot.world.mix < 0.05 && snapshot.frames > after.frames
+        );
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  const cleared = await readSnapshot(page);
+  expect(cleared.memory.geometries).toBe(after.memory.geometries);
+  expect(cleared.memory.textures).toBe(after.memory.textures);
 });
 
 test('reports which realis pipeline the build is using', async ({ page }) => {
