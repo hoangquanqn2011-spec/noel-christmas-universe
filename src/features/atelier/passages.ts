@@ -4,10 +4,11 @@ import { clamp } from '@/shared/math';
 /**
  * The seven Gift Passages.
  *
- * Each gift opens into a small, authored world: a palette for the sky, snow,
- * tree lights and film grade, plus one ambient particle signature and a camera
- * move. The data is deliberately free of Three.js and DOM so the unit tests and
- * the integrity checks can validate it without a browser.
+ * Each gift opens into its own authored world: a palette for the sky, snow,
+ * tree lights and film grade, an ambient particle signature, a camera move and
+ * a separate stage placed away from the clearing. The data is deliberately free
+ * of Three.js and DOM so the unit tests and the integrity checks can validate
+ * it without a browser.
  */
 
 export const PASSAGE_OPENING_MS = 620;
@@ -41,22 +42,11 @@ export interface PassageGrade {
   readonly aberration: number;
 }
 
-export interface PassageCamera {
-  /** Distance offset in world units; negative moves toward the gift. */
-  readonly dolly: number;
-  readonly height: number;
-  readonly azimuth: number;
-  /** Extra look-target height, so the world opens above the gift. */
-  readonly targetLift: number;
-  readonly roll: number;
-}
-
 export interface PassageMotes {
   readonly colorA: number;
   readonly colorB: number;
   readonly size: number;
   readonly speed: number;
-  /** Positive rises, negative falls. */
   readonly rise: number;
   readonly swirl: number;
   readonly spread: number;
@@ -64,295 +54,392 @@ export interface PassageMotes {
   readonly drift: number;
 }
 
+export interface PassageCamera {
+  readonly dolly: number;
+  readonly height: number;
+  readonly azimuth: number;
+  readonly targetLift: number;
+  readonly roll: number;
+}
+
+/**
+ * A separate world stage, placed on a ring away from the clearing. The camera
+ * flies from the gift row into this stage and looks at its centrepiece, so the
+ * tree and the other gifts are no longer part of the view.
+ */
+export interface PassageStage {
+  /** Stage centre on the X axis, in scene units. */
+  readonly x: number;
+  /** Stage centre on the Z axis, in scene units. */
+  readonly z: number;
+  /** Uniform scale of the authored set. */
+  readonly scale: number;
+  /** Camera distance from the stage centre on arrival. */
+  readonly distance: number;
+  /** Camera height above the stage floor on arrival. */
+  readonly height: number;
+  /** Height of the look target above the stage floor. */
+  readonly lookHeight: number;
+}
+
 export interface GiftPassageSpec {
   readonly id: GiftId;
-  /** Accent used by the DOM passage overlay. */
   readonly accent: string;
   readonly atmosphere: AtmospherePalette;
   readonly tree: PassageTreePalette;
-  readonly lights: {
-    readonly moon: number;
-    readonly fill: number;
-    readonly hemisphere: number;
-  };
+  readonly lights: { readonly moon: number; readonly fill: number; readonly hemisphere: number };
   readonly grade: PassageGrade;
-  /** Multiplier applied to the tier's authored bloom strength. */
   readonly bloom: number;
   readonly motes: PassageMotes;
+  /** Snowfall tint while this world is active. */
+  readonly snowfall: number;
+  /** The separate stage this gift opens into. */
+  readonly stage: PassageStage;
   readonly camera: PassageCamera;
 }
 
-const PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
+export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
   ember: {
     id: 'ember',
-    accent: '#f0a35e',
+    accent: '#f0a86c',
     atmosphere: {
-      zenith: 0x050203,
-      horizon: 0x2a0d08,
+      zenith: 0x120503,
+      horizon: 0x4a180c,
       warm: 0xff8a3d,
-      cool: 0xc8553a,
+      cool: 0xe06a40,
       moon: 0xffd9b0,
-      snow: 0xb98a70,
-      shade: 0x3a1a14,
-      fog: 0x1a0806,
+      snow: 0xd0a07a,
+      shade: 0x4a2218,
+      fog: 0x2a0c08,
     },
     tree: {
-      warm: [1, 0.58, 0.26],
-      cool: [0.95, 0.36, 0.22],
-      key: [1, 0.52, 0.18],
+      warm: [1, 0.56, 0.24],
+      cool: [0.95, 0.34, 0.2],
+      key: [1, 0.5, 0.16],
     },
-    lights: { moon: 0xffb27a, fill: 0xff9a58, hemisphere: 0x5a2014 },
-    grade: { warmth: 1.45, saturation: 1.12, vignette: 0.4, grain: 0.018, aberration: 0.0006 },
-    bloom: 1.16,
+    lights: { moon: 0xffb27a, fill: 0xff9a58, hemisphere: 0x6a2818 },
+    grade: { warmth: 1.62, saturation: 1.18, vignette: 0.48, grain: 0.02, aberration: 0.0007 },
+    bloom: 1.3,
     motes: {
       colorA: 0xffd39a,
-      colorB: 0xff6a2a,
-      size: 8,
-      speed: 0.9,
-      rise: 1,
-      swirl: 0.22,
-      spread: 1.5,
-      height: 3.2,
-      drift: 0.35,
+      colorB: 0xff5a1f,
+      size: 9,
+      speed: 1.05,
+      rise: 1.25,
+      swirl: 0.28,
+      spread: 1.7,
+      height: 3.8,
+      drift: 0.38,
     },
-    camera: { dolly: -1.8, height: -0.18, azimuth: 0.12, targetLift: 0.38, roll: 0.004 },
+    snowfall: 0xffc89a,
+    stage: { x: -7.2, z: -19.7, scale: 1, distance: 8.4, height: 2.35, lookHeight: 1.15 },
+    camera: { dolly: -2.35, height: -0.22, azimuth: 0.18, targetLift: 0.42, roll: 0.006 },
   },
   pine: {
     id: 'pine',
     accent: '#a9c98b',
     atmosphere: {
-      zenith: 0x010604,
-      horizon: 0x06211a,
-      warm: 0x9fd08a,
-      cool: 0x3f8a6e,
+      zenith: 0x010804,
+      horizon: 0x0a3528,
+      warm: 0xa8d88a,
+      cool: 0x4f9a7a,
       moon: 0xe6ffe8,
-      snow: 0x89a898,
-      shade: 0x16332b,
-      fog: 0x061912,
+      snow: 0x9ab8a6,
+      shade: 0x183c30,
+      fog: 0x0a2418,
     },
     tree: {
-      warm: [0.68, 0.95, 0.62],
-      cool: [0.32, 0.72, 0.56],
-      key: [0.56, 0.88, 0.5],
+      warm: [0.66, 0.96, 0.6],
+      cool: [0.3, 0.74, 0.56],
+      key: [0.54, 0.9, 0.48],
     },
-    lights: { moon: 0xc8f0cc, fill: 0xa8d98a, hemisphere: 0x173a2e },
-    grade: { warmth: 1.08, saturation: 1.04, vignette: 0.36, grain: 0.012, aberration: 0.00045 },
-    bloom: 1.05,
+    lights: { moon: 0xc8f0cc, fill: 0xa8d98a, hemisphere: 0x1c4434 },
+    grade: { warmth: 1.08, saturation: 1.1, vignette: 0.42, grain: 0.014, aberration: 0.00045 },
+    bloom: 1.12,
     motes: {
-      colorA: 0xd8e8b8,
-      colorB: 0x4f8a5e,
+      colorA: 0xd8f0b8,
+      colorB: 0x5fa06a,
       size: 6,
-      speed: 0.5,
-      rise: 0.15,
-      swirl: 0.55,
-      spread: 2.1,
-      height: 2.6,
-      drift: 0.8,
+      speed: 0.45,
+      rise: 0.18,
+      swirl: 0.62,
+      spread: 2.4,
+      height: 3.2,
+      drift: 0.9,
     },
-    camera: { dolly: -1.5, height: 0.24, azimuth: -0.16, targetLift: 0.34, roll: 0 },
+    snowfall: 0xd8f2e6,
+    stage: { x: 7.2, z: -19.7, scale: 0.95, distance: 8.2, height: 2.2, lookHeight: 1.35 },
+    camera: { dolly: -2.1, height: 0.28, azimuth: -0.2, targetLift: 0.4, roll: -0.002 },
   },
   ivory: {
     id: 'ivory',
     accent: '#eadbc7',
     atmosphere: {
-      zenith: 0x0b0a0c,
-      horizon: 0x3a3330,
-      warm: 0xffe9cf,
-      cool: 0xd8c8b8,
-      moon: 0xfff8ee,
-      snow: 0xf1e8dc,
-      shade: 0x6a5a52,
-      fog: 0x2a2422,
+      zenith: 0x141214,
+      horizon: 0x5a5048,
+      warm: 0xfff0da,
+      cool: 0xe4d8c8,
+      moon: 0xfffbf2,
+      snow: 0xf6efe4,
+      shade: 0x7a6a60,
+      fog: 0x3a3430,
     },
     tree: {
-      warm: [1, 0.92, 0.8],
-      cool: [0.82, 0.74, 0.66],
-      key: [1, 0.88, 0.72],
+      warm: [1, 0.94, 0.82],
+      cool: [0.84, 0.76, 0.68],
+      key: [1, 0.9, 0.74],
     },
-    lights: { moon: 0xfff4e6, fill: 0xffe9cf, hemisphere: 0x4a403a },
-    grade: { warmth: 1.18, saturation: 0.92, vignette: 0.28, grain: 0.008, aberration: 0.0004 },
-    bloom: 1.24,
+    lights: { moon: 0xfff6ea, fill: 0xffecd2, hemisphere: 0x5a5048 },
+    grade: { warmth: 1.2, saturation: 0.9, vignette: 0.3, grain: 0.007, aberration: 0.00035 },
+    bloom: 1.34,
     motes: {
-      colorA: 0xfff7ea,
-      colorB: 0xd8c4ae,
+      colorA: 0xfffbf2,
+      colorB: 0xe4ccb0,
       size: 5,
-      speed: 0.25,
-      rise: 0.3,
-      swirl: 0.35,
-      spread: 1.8,
-      height: 3.4,
-      drift: 0.22,
+      speed: 0.22,
+      rise: 0.34,
+      swirl: 0.28,
+      spread: 2.0,
+      height: 3.8,
+      drift: 0.2,
     },
-    camera: { dolly: -2.1, height: 0.1, azimuth: 0.08, targetLift: 0.55, roll: 0 },
+    snowfall: 0xfff6ea,
+    stage: { x: -17.2, z: -12.0, scale: 0.86, distance: 8.4, height: 2.3, lookHeight: 1.5 },
+    camera: { dolly: -2.45, height: 0.08, azimuth: 0.12, targetLift: 0.62, roll: 0 },
   },
   midnight: {
     id: 'midnight',
     accent: '#9db7ff',
     atmosphere: {
-      zenith: 0x00030c,
-      horizon: 0x061a3a,
-      warm: 0x6f8cff,
-      cool: 0x3556c8,
-      moon: 0xdce8ff,
-      snow: 0x7d90c0,
-      shade: 0x101c44,
-      fog: 0x030a1e,
+      zenith: 0x00020a,
+      horizon: 0x08224a,
+      warm: 0x7a96ff,
+      cool: 0x3a62d8,
+      moon: 0xe0ecff,
+      snow: 0x8ea4d8,
+      shade: 0x142458,
+      fog: 0x040d24,
     },
     tree: {
-      warm: [0.55, 0.68, 1],
-      cool: [0.28, 0.42, 0.92],
-      key: [0.48, 0.62, 1],
+      warm: [0.54, 0.68, 1],
+      cool: [0.26, 0.42, 0.94],
+      key: [0.46, 0.62, 1],
     },
-    lights: { moon: 0xc8d8ff, fill: 0x7f9cff, hemisphere: 0x101e48 },
-    grade: { warmth: 0.78, saturation: 1.05, vignette: 0.46, grain: 0.01, aberration: 0.0007 },
-    bloom: 1.3,
+    lights: { moon: 0xc8daff, fill: 0x86a4ff, hemisphere: 0x142458 },
+    grade: { warmth: 0.72, saturation: 1.1, vignette: 0.52, grain: 0.012, aberration: 0.0008 },
+    bloom: 1.42,
     motes: {
       colorA: 0xffffff,
-      colorB: 0x8fb0ff,
+      colorB: 0x96b8ff,
       size: 7,
-      speed: 0.15,
-      rise: 0.1,
-      swirl: 0.15,
-      spread: 2.6,
-      height: 4.2,
-      drift: 0.1,
+      speed: 0.12,
+      rise: 0.08,
+      swirl: 0.12,
+      spread: 3.0,
+      height: 4.8,
+      drift: 0.08,
     },
-    camera: { dolly: -1.2, height: 0.55, azimuth: 0.2, targetLift: 1.2, roll: -0.004 },
+    snowfall: 0xd8e8ff,
+    stage: { x: -21.0, z: 0, scale: 1, distance: 8.6, height: 2.6, lookHeight: 1.2 },
+    camera: { dolly: -1.8, height: 0.62, azimuth: 0.24, targetLift: 1.35, roll: -0.006 },
   },
   gilded: {
     id: 'gilded',
     accent: '#f2cf82',
     atmosphere: {
-      zenith: 0x0d0803,
-      horizon: 0x3a220c,
-      warm: 0xffc766,
-      cool: 0xc8903e,
-      moon: 0xfff0c0,
-      snow: 0xd9b782,
-      shade: 0x4a3218,
-      fog: 0x24160a,
+      zenith: 0x120c04,
+      horizon: 0x4a2e10,
+      warm: 0xffd06a,
+      cool: 0xd8a048,
+      moon: 0xfff2c8,
+      snow: 0xe4c890,
+      shade: 0x5a3a18,
+      fog: 0x2e1c0c,
     },
     tree: {
-      warm: [1, 0.82, 0.42],
-      cool: [0.82, 0.6, 0.26],
-      key: [1, 0.76, 0.34],
+      warm: [1, 0.84, 0.4],
+      cool: [0.84, 0.62, 0.24],
+      key: [1, 0.78, 0.32],
     },
-    lights: { moon: 0xffe6a8, fill: 0xffd282, hemisphere: 0x4a3212 },
-    grade: { warmth: 1.5, saturation: 1.12, vignette: 0.4, grain: 0.014, aberration: 0.00055 },
-    bloom: 1.2,
+    lights: { moon: 0xffe8b0, fill: 0xffd888, hemisphere: 0x5a3a16 },
+    grade: { warmth: 1.58, saturation: 1.16, vignette: 0.44, grain: 0.015, aberration: 0.00055 },
+    bloom: 1.32,
     motes: {
-      colorA: 0xffe7a8,
-      colorB: 0xc98a32,
+      colorA: 0xfff0b0,
+      colorB: 0xd89a38,
       size: 6,
-      speed: 0.55,
-      rise: 0.35,
-      swirl: 0.8,
-      spread: 1.8,
-      height: 3,
-      drift: 0.5,
+      speed: 0.52,
+      rise: 0.42,
+      swirl: 0.9,
+      spread: 2.0,
+      height: 3.4,
+      drift: 0.55,
     },
-    camera: { dolly: -1.7, height: 0.34, azimuth: -0.1, targetLift: 0.44, roll: 0 },
+    snowfall: 0xffe8be,
+    stage: { x: -17.2, z: 12.0, scale: 1.05, distance: 8.3, height: 2.25, lookHeight: 1.4 },
+    camera: { dolly: -2.2, height: 0.36, azimuth: -0.14, targetLift: 0.52, roll: 0.002 },
   },
   plum: {
     id: 'plum',
     accent: '#d795b7',
     atmosphere: {
-      zenith: 0x080208,
-      horizon: 0x2a0e24,
-      warm: 0xd586b4,
-      cool: 0x8f4a78,
-      moon: 0xffe0f0,
-      snow: 0xb48aa8,
-      shade: 0x3a1a32,
-      fog: 0x1a0818,
+      zenith: 0x0c030c,
+      horizon: 0x3a1432,
+      warm: 0xe090c0,
+      cool: 0xa0588a,
+      moon: 0xffe4f2,
+      snow: 0xc89ab8,
+      shade: 0x441e3a,
+      fog: 0x220a1e,
     },
     tree: {
-      warm: [0.95, 0.58, 0.78],
-      cool: [0.66, 0.34, 0.58],
-      key: [0.9, 0.5, 0.72],
+      warm: [0.96, 0.58, 0.8],
+      cool: [0.68, 0.34, 0.6],
+      key: [0.92, 0.5, 0.74],
     },
-    lights: { moon: 0xffd0e8, fill: 0xe39cc4, hemisphere: 0x3a142e },
-    grade: { warmth: 1.25, saturation: 1.06, vignette: 0.42, grain: 0.016, aberration: 0.0005 },
-    bloom: 1.1,
+    lights: { moon: 0xffd4ea, fill: 0xeaa0c8, hemisphere: 0x441a36 },
+    grade: { warmth: 1.28, saturation: 1.1, vignette: 0.46, grain: 0.017, aberration: 0.0005 },
+    bloom: 1.2,
     motes: {
-      colorA: 0xf2b8d4,
-      colorB: 0x9a4a72,
+      colorA: 0xf5bfd8,
+      colorB: 0xb85a88,
       size: 8,
-      speed: 0.4,
-      rise: 0.12,
-      swirl: 0.65,
-      spread: 2.2,
-      height: 2.8,
-      drift: 0.7,
+      speed: 0.36,
+      rise: 0.14,
+      swirl: 0.72,
+      spread: 2.6,
+      height: 3.2,
+      drift: 0.8,
     },
-    camera: { dolly: -1.4, height: 0.2, azimuth: 0.14, targetLift: 0.3, roll: 0 },
+    snowfall: 0xf4d0e4,
+    stage: { x: 17.2, z: -12.0, scale: 1, distance: 8.2, height: 2.2, lookHeight: 1.3 },
+    camera: { dolly: -2.0, height: 0.24, azimuth: 0.16, targetLift: 0.38, roll: -0.002 },
   },
   frost: {
     id: 'frost',
     accent: '#a9e2f2',
     atmosphere: {
-      zenith: 0x00050a,
-      horizon: 0x0a2230,
-      warm: 0xa8e6ff,
-      cool: 0x5aa6c8,
-      moon: 0xe8fbff,
-      snow: 0xc8e2ef,
-      shade: 0x2a4a5c,
-      fog: 0x071820,
+      zenith: 0x00060c,
+      horizon: 0x0e2e40,
+      warm: 0xb0ecff,
+      cool: 0x62b0d4,
+      moon: 0xecfcff,
+      snow: 0xd4eaf2,
+      shade: 0x2e5468,
+      fog: 0x0a1e2a,
     },
     tree: {
-      warm: [0.72, 0.9, 1],
-      cool: [0.4, 0.72, 0.9],
-      key: [0.62, 0.86, 1],
+      warm: [0.72, 0.92, 1],
+      cool: [0.4, 0.74, 0.92],
+      key: [0.62, 0.88, 1],
     },
-    lights: { moon: 0xd8f6ff, fill: 0xb8ecff, hemisphere: 0x12303e },
-    grade: { warmth: 0.85, saturation: 0.96, vignette: 0.44, grain: 0.01, aberration: 0.0006 },
-    bloom: 1.18,
+    lights: { moon: 0xdcf8ff, fill: 0xbef0ff, hemisphere: 0x163848 },
+    grade: { warmth: 0.8, saturation: 0.96, vignette: 0.5, grain: 0.011, aberration: 0.0007 },
+    bloom: 1.3,
     motes: {
-      colorA: 0xe8fbff,
-      colorB: 0x86c8e0,
-      size: 6,
-      speed: 0.7,
-      rise: -0.4,
-      swirl: 0.2,
-      spread: 2.2,
-      height: 3.6,
-      drift: 0.2,
+      colorA: 0xeafcff,
+      colorB: 0x8fd0ea,
+      size: 7,
+      speed: 0.18,
+      rise: 0.08,
+      swirl: 0.18,
+      spread: 2.8,
+      height: 4.4,
+      drift: 0.14,
     },
-    camera: { dolly: -1.9, height: 0.3, azimuth: -0.18, targetLift: 0.4, roll: 0.003 },
+    snowfall: 0xe6f8ff,
+    stage: { x: 21.0, z: 0, scale: 0.82, distance: 8.4, height: 2.4, lookHeight: 1.5 },
+    camera: { dolly: -2.25, height: 0.18, azimuth: -0.18, targetLift: 0.58, roll: 0.003 },
   },
 };
 
-export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = PASSAGES;
+export const isPassageGift = (id: string | null | undefined): id is GiftId =>
+  typeof id === 'string' && Object.hasOwn(GIFT_PASSAGES, id);
 
-export const isPassageGift = (value: string | null): value is GiftId =>
-  value !== null && Object.hasOwn(PASSAGES, value);
+/**
+ * Yaw that turns a stage group's local back (-Z) toward the outside of the ring
+ * and its open front (+Z) toward the clearing. The arrival camera sits on that
+ * open side, so the stage centrepiece is framed against the back wall.
+ */
+export const passageStageYaw = (stage: PassageStage): number => Math.atan2(-stage.x, -stage.z);
 
-/** Total journey progress for a wall-clock age. */
+export interface PassageArrivalPose {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Camera aim point. Wide frames shift it along the set's right so the
+   *  centrepiece sits left of the message card. */
+  readonly aimX: number;
+  readonly aimY: number;
+  readonly aimZ: number;
+  /** Stage centrepiece used as the depth-of-field focus point. */
+  readonly focusX: number;
+  readonly focusY: number;
+  readonly focusZ: number;
+  /** Camera yaw around the stage centre in radians. */
+  readonly yaw: number;
+}
+
+/**
+ * Where the camera lands for a world stage. The arrival camera sits on the
+ * stage's open side (between the clearing and the stage) and looks toward the
+ * centrepiece, so the tree and the gift row are behind the camera. Narrow
+ * frames pull the camera back so the authored set stays in the horizontal
+ * field of view; wide frames aim past the set toward the right so the message
+ * card does not cover it.
+ */
+export const passageArrivalPose = (
+  stage: PassageStage,
+  camera: PassageCamera,
+  aspect: number,
+): PassageArrivalPose => {
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  const aspectScale = clamp(1.08 / Math.min(safeAspect, 1.08), 1, 1.4);
+  const distance = Math.max(3, (stage.distance + camera.dolly) * aspectScale);
+  const yaw = passageStageYaw(stage) + camera.azimuth;
+  const wide = clamp((safeAspect - 1.1) / 0.35, 0, 1);
+  const aimShift = 1.15 * wide;
+  const lookY = stage.lookHeight + camera.targetLift * 0.25;
+  return {
+    x: stage.x + Math.sin(yaw) * distance,
+    y: stage.height + camera.height,
+    z: stage.z + Math.cos(yaw) * distance,
+    aimX: stage.x + Math.cos(yaw) * aimShift,
+    aimY: lookY,
+    aimZ: stage.z - Math.sin(yaw) * aimShift,
+    focusX: stage.x,
+    focusY: lookY,
+    focusZ: stage.z,
+    yaw,
+  };
+};
+
 export const passageProgressAt = (elapsedMs: number): number =>
   clamp(elapsedMs / PASSAGE_ARRIVAL_MS, 0, 1);
 
-export const passagePhaseAt = (elapsedMs: number): PassagePhase => {
-  if (elapsedMs <= 0) return 'opening';
-  if (elapsedMs < PASSAGE_OPENING_MS) return 'opening';
-  if (elapsedMs < PASSAGE_ARRIVAL_MS) return 'travelling';
-  return 'arrived';
-};
-
-/** The lid lifts quickly, then the camera carries the rest of the journey. */
+/**
+ * The lid opens on a deliberate ease-out curve, then stays open for the rest of
+ * the passage. The curve is shared by the scene and the unit tests.
+ */
 export const passageOpenAt = (elapsedMs: number): number => {
   const t = clamp(elapsedMs / PASSAGE_OPENING_MS, 0, 1);
-  return 1 - Math.pow(1 - t, 3);
+  return 1 - (1 - t) ** 3;
 };
 
-/** How much of the passage world (palette, motes, grade) is present. */
+/** The world reveal lags slightly behind the lid and settles on arrival. */
 export const passageWorldAt = (progress: number): number => {
-  const t = clamp((progress - 0.14) / 0.72, 0, 1);
+  const t = clamp((progress - 0.05) / 0.75, 0, 1);
   return t * t * (3 - 2 * t);
 };
 
-/** How much of the authored camera move is applied. */
+/** The camera travel eases in and out so the arrival feels like a landing. */
 export const passageCameraAt = (progress: number): number => {
-  const t = clamp((progress - 0.08) / 0.58, 0, 1);
+  const t = clamp(progress, 0, 1);
   return t * t * (3 - 2 * t);
+};
+
+export const passagePhaseAt = (elapsedMs: number): PassagePhase => {
+  if (elapsedMs >= PASSAGE_ARRIVAL_MS) return 'arrived';
+  if (elapsedMs >= PASSAGE_OPENING_MS) return 'travelling';
+  return 'opening';
 };

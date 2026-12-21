@@ -25,6 +25,10 @@ export interface AtelierAtmosphereHandles {
   ): void;
   /** Fade the painted tree shadow when real cast shadows are active. */
   setFakeShadow(strength: number): void;
+  /** Move the snow details, warm pool and ground fade to the active stage. */
+  setCenter(x: number, z: number): void;
+  /** Fade the distant silhouette pines while a passage world is active. */
+  setPineFade(fade: number): void;
   dispose(): void;
 }
 
@@ -165,6 +169,7 @@ const groundFragment = /* glsl */ `
   uniform float uDetailScale;
   uniform float uFakeShadow;
   uniform vec3 uMoonDir;
+  uniform vec2 uCenter;
 
   float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -191,7 +196,7 @@ const groundFragment = /* glsl */ `
   }
 
   void main() {
-    vec2 p = vWorldPosition.xz;
+    vec2 p = vWorldPosition.xz - uCenter;
     float distanceToTree = length(p);
     float surface = snowSurface(p);
     vec2 detailUv = p * uDetailScale;
@@ -297,6 +302,7 @@ const createGround = (segments: number): THREE.Mesh<THREE.CircleGeometry, THREE.
       uFakeShadow: { value: 1 },
       // Matches the moon light in AtelierScene; the map only shades the grain.
       uMoonDir: { value: new THREE.Vector3(-0.44, 0.74, -0.53).normalize() },
+      uCenter: { value: new THREE.Vector2(0, 0) },
     },
     vertexShader: groundVertex,
     fragmentShader: groundFragment,
@@ -349,7 +355,9 @@ const buildFirGeometry = (): THREE.BufferGeometry => {
   return merged;
 };
 
-const createDistantPines = (count: number): { group: THREE.Group; dispose: () => void } => {
+const createDistantPines = (
+  count: number,
+): { group: THREE.Group; setOpacity: (value: number) => void; dispose: () => void } => {
   const rng = createRng('noel-atelier-pines');
   const group = new THREE.Group();
   const geometry = buildFirGeometry();
@@ -382,6 +390,10 @@ const createDistantPines = (count: number): { group: THREE.Group; dispose: () =>
 
   return {
     group,
+    setOpacity: (value) => {
+      material.opacity = value;
+      group.visible = value > 0.002;
+    },
     dispose: () => {
       geometry.dispose();
       material.dispose();
@@ -424,6 +436,7 @@ export const buildAtmosphere = (detail: AtelierDetail): AtelierAtmosphereHandles
     uRoughMap: { value: THREE.Texture };
     uDetailStrength: { value: number };
     uFakeShadow: { value: number };
+    uCenter: { value: THREE.Vector2 };
   };
   const uniformsList = [skyUniforms, groundUniforms];
   const fallbackTextures = [
@@ -457,6 +470,13 @@ export const buildAtmosphere = (detail: AtelierDetail): AtelierAtmosphereHandles
     },
     setFakeShadow: (strength) => {
       groundUniforms.uFakeShadow.value = strength;
+    },
+    setCenter: (x, z) => {
+      groundUniforms.uCenter.value.set(x, z);
+    },
+    setPineFade: (fade) => {
+      const clamped = Math.max(0, Math.min(1, fade));
+      pines.setOpacity(0.46 * (1 - clamped));
     },
     setReducedMotion: (reduced) => {
       for (const uniforms of uniformsList) uniforms.uMotion.value = reduced ? 0 : 1;

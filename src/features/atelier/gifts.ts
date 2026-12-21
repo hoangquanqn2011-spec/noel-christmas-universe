@@ -174,6 +174,7 @@ export interface GiftFieldHandles {
     selected: GiftId | null,
     opening?: number,
     preview?: { readonly gift: GiftId; readonly amount: number } | null,
+    worldFocus?: { readonly id: GiftId; readonly mix: number } | null,
   ): void;
   setViewport(spread: number): void;
   getGift(id: GiftId): GiftHandle | undefined;
@@ -494,6 +495,7 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     selected: GiftId | null,
     opening = 0,
     preview: { readonly gift: GiftId; readonly amount: number } | null = null,
+    worldFocus: { readonly id: GiftId; readonly mix: number } | null = null,
   ): void => {
     for (const gift of gifts) {
       const isHovered = hovered === gift.spec.id;
@@ -519,21 +521,28 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
       gift.beam.rotation.y = elapsed * 0.18 + gift.spec.number * 0.4;
       gift.beam.material.opacity = open * 0.27;
 
+      const focusMix = worldFocus ? clamp(worldFocus.mix, 0, 1) : 0;
+      const isFocus = worldFocus?.id === gift.spec.id;
+      const dim = worldFocus ? (isFocus ? 0 : focusMix * 0.55) : 0;
       const pulse = 0.5 + 0.5 * Math.sin(elapsed * 1.6 + gift.spec.number * 1.3);
       gift.ribbonMaterial.emissiveIntensity =
-        (isSelected ? 0.52 : isHovered ? 0.2 : 0.06) +
-        open * 0.32 +
-        pulse * (isSelected ? 0.1 : 0.015);
+        ((isSelected ? 0.52 : isHovered ? 0.2 : 0.06) +
+          open * 0.32 +
+          pulse * (isSelected ? 0.1 : 0.015)) *
+        (1 - dim * 0.75);
       gift.glow.material.opacity =
-        (isSelected ? 0.62 : isHovered ? 0.28 : 0.12) +
-        open * 0.22 +
-        pulse * (isSelected ? 0.08 : 0.02);
+        ((isSelected ? 0.62 : isHovered ? 0.28 : 0.12) +
+          open * 0.22 +
+          pulse * (isSelected ? 0.08 : 0.02)) *
+        (1 - dim);
       gift.glow.scale.setScalar(
         Math.max(gift.spec.size[0], gift.spec.size[2]) *
-          (isSelected ? 1.08 + open * 0.24 : isHovered ? 0.94 : 0.78),
+          (isSelected ? 1.08 + open * 0.24 : isHovered ? 0.94 : 0.78) *
+          (1 - dim * 0.18),
       );
       gift.shadow.material.opacity =
-        (isSelected ? 0.24 : isHovered ? 0.3 : 0.38) * (1 - open * 0.5);
+        (isSelected ? 0.24 : isHovered ? 0.3 : 0.38) * (1 - open * 0.5) * (1 - dim * 0.4);
+      gift.group.scale.setScalar(1 - dim * 0.05);
     }
   };
 

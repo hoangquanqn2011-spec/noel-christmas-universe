@@ -4,6 +4,7 @@ import { clamp } from '@/shared/math';
 import { createRng } from '@/shared/rng';
 import type { AtelierDetail } from './detail';
 import { buildHearth } from './hearth';
+import { GIFT_PASSAGES } from './passages';
 
 /**
  * The seven authored worlds.
@@ -11,7 +12,9 @@ import { buildHearth } from './hearth';
  * The Ember Hearth lives in `hearth.ts`; the other six sets are built here from
  * shared primitives. Every set is procedural, deterministic and hidden until its
  * gift's passage selects it, so the scene carries one world's light at a time.
- * No binary asset and no network request is involved.
+ * Each set stands on its own stage on a ring around the clearing; the passage
+ * camera flies there and looks outward, away from the tree. No binary asset and
+ * no network request is involved.
  */
 
 export interface WorldHandles {
@@ -133,38 +136,15 @@ export const midnightStoneLayout = (count: number): readonly StandingStoneSpec[]
   return stones;
 };
 
-interface WorldStage {
-  /** Lateral offset from the gift; signs alternate so the sets flank the tree. */
-  readonly dx: number;
-  readonly dz: number;
-  readonly scale: number;
-}
-
-const WORLD_STAGE: Readonly<Record<GiftId, WorldStage>> = {
-  ember: { dx: 0, dz: -0.95, scale: 1 },
-  pine: { dx: 0.95, dz: -0.8, scale: 0.95 },
-  ivory: { dx: -1.85, dz: -1.35, scale: 0.86 },
-  midnight: { dx: -1.8, dz: -1.1, scale: 1 },
-  gilded: { dx: 0.8, dz: -0.5, scale: 1.05 },
-  plum: { dx: -0.5, dz: -0.95, scale: 1 },
-  frost: { dx: 1, dz: -0.95, scale: 0.82 },
-};
-
 /**
- * Every authored set stands just behind its gift and to one side of the journey
- * panel: the left flank for the hearth, ivory, midnight and plum, the right
- * flank for the pine stand, the candelabra and the ice door. On a narrow frame
- * the lateral step shrinks so the set stays inside the horizontal field of view.
+ * The stage centre of an authored world. Stages sit on a ring around the
+ * clearing (`GIFT_PASSAGES[id].stage`); the passage camera arrives on the side
+ * facing the clearing and looks toward the set, leaving the tree and the gift
+ * row behind the camera.
  */
-export const worldPosition = (
-  id: GiftId,
-  giftX: number,
-  giftZ: number,
-  aspect: number,
-): readonly [number, number, number] => {
-  const squeeze = clamp((aspect - 0.55) / 1.05, 0.55, 1);
-  const stage = WORLD_STAGE[id];
-  return [giftX + stage.dx * squeeze, 0, giftZ + stage.dz];
+export const worldPosition = (id: GiftId): readonly [number, number, number] => {
+  const stage = GIFT_PASSAGES[id].stage;
+  return [stage.x, 0, stage.z];
 };
 
 interface Kit {
@@ -391,7 +371,7 @@ const buildPines = (detail: AtelierDetail): WorldHandles => {
   );
 
   const light = addLight(kit, 0xbfe3a0, 5.5, [1.02, 0.62, 0.12]);
-  return finishWorld(kit, light, { baseIntensity: 1.1, scale: WORLD_STAGE.pine.scale });
+  return finishWorld(kit, light, { baseIntensity: 1.1, scale: GIFT_PASSAGES.pine.stage.scale });
 };
 
 const buildIvory = (): WorldHandles => {
@@ -430,7 +410,7 @@ const buildIvory = (): WorldHandles => {
   });
 
   const light = addLight(kit, 0xfff0d6, 5.4, [0, 1.18, 0.28]);
-  return finishWorld(kit, light, { baseIntensity: 0.78, scale: WORLD_STAGE.ivory.scale });
+  return finishWorld(kit, light, { baseIntensity: 0.78, scale: GIFT_PASSAGES.ivory.stage.scale });
 };
 
 const buildMidnight = (detail: AtelierDetail): WorldHandles => {
@@ -507,7 +487,7 @@ const buildMidnight = (detail: AtelierDetail): WorldHandles => {
   kit.props += stones.length;
 
   const light = addLight(kit, 0x9fb6ff, 5.2, [0, 1.7, 0.1]);
-  return finishWorld(kit, light, { baseIntensity: 1.2, scale: WORLD_STAGE.midnight.scale });
+  return finishWorld(kit, light, { baseIntensity: 1.2, scale: GIFT_PASSAGES.midnight.stage.scale });
 };
 
 const buildGilded = (): WorldHandles => {
@@ -546,7 +526,7 @@ const buildGilded = (): WorldHandles => {
   const light = addLight(kit, 0xffcf7a, 5.8, [0, 1.78, 0.1]);
   return finishWorld(kit, light, {
     baseIntensity: 1.3,
-    scale: WORLD_STAGE.gilded.scale,
+    scale: GIFT_PASSAGES.gilded.stage.scale,
     lightFactor(elapsed, reduced) {
       if (reduced) return 1;
       return 0.93 + Math.sin(elapsed * 7.3) * 0.04 + Math.sin(elapsed * 12.7) * 0.03;
@@ -605,7 +585,7 @@ const buildPlum = (detail: AtelierDetail): WorldHandles => {
   const light = addLight(kit, 0xe6a0c0, 5.2, [0, 1.45, 0.2]);
   return finishWorld(kit, light, {
     baseIntensity: 1.12,
-    scale: WORLD_STAGE.plum.scale,
+    scale: GIFT_PASSAGES.plum.stage.scale,
     step(elapsed, mix, reduced) {
       if (reduced) return;
       blossomMesh.rotation.y = Math.sin(elapsed * 0.32) * 0.02 * mix;
@@ -668,7 +648,7 @@ const buildFrost = (detail: AtelierDetail): WorldHandles => {
   const light = addLight(kit, 0x9fe6ff, 5.2, [0, 1.45, 0.1]);
   return finishWorld(kit, light, {
     baseIntensity: 0.92,
-    scale: WORLD_STAGE.frost.scale,
+    scale: GIFT_PASSAGES.frost.stage.scale,
     step(elapsed, mix, reduced) {
       if (reduced) return;
       pane.opacity = (0.12 + Math.sin(elapsed * 1.4) * 0.03) * mix;

@@ -41,7 +41,6 @@ import {
   type GrabState,
 } from './grab';
 import { createGradePass } from './grade';
-import { hearthPosition } from './hearth';
 import { buildWorlds, worldPosition, type WorldHandles } from './worlds';
 import {
   handFocusAims,
@@ -54,10 +53,12 @@ import { buildPassageMotes, type PassageMotesHandles } from './motes';
 import {
   GIFT_PASSAGES,
   PASSAGE_ARRIVAL_MS,
+  passageArrivalPose,
   passageCameraAt,
   passageOpenAt,
   passagePhaseAt,
   passageProgressAt,
+  passageStageYaw,
   passageWorldAt,
   type GiftPassageSpec,
 } from './passages';
@@ -107,6 +108,8 @@ const BASE_ATMOSPHERE = {
   shade: new THREE.Color(0x22354a),
   fog: new THREE.Color(0x08111c),
 } as const;
+
+const BASE_SNOWFALL = new THREE.Color(0xcfe0f2);
 
 const BASE_LIGHTS = {
   moon: new THREE.Color(0xa8c6ea),
@@ -167,6 +170,7 @@ export class AtelierScene {
     shade: new THREE.Color(),
     fog: new THREE.Color(),
   };
+  private readonly snowfallColor = new THREE.Color();
   private readonly passageColors = {
     zenith: new THREE.Color(),
     horizon: new THREE.Color(),
@@ -179,6 +183,7 @@ export class AtelierScene {
     lightMoon: new THREE.Color(),
     lightFill: new THREE.Color(),
     lightHemisphere: new THREE.Color(),
+    snowfall: new THREE.Color(0xcfe0f2),
   };
   private readonly treePalette = {
     warm: [1, 0.78, 0.44] as [number, number, number],
@@ -196,6 +201,10 @@ export class AtelierScene {
   private passageOpen = 0;
   private passageWorld = 0;
   private passageCamera = 0;
+  private flightFromCamera = false;
+  private readonly flightStart = new THREE.Vector3();
+  private readonly flightLook = new THREE.Vector3();
+  private reducedStage = false;
   private lastPassage: PassageSnapshot = IDLE_PASSAGE_SNAPSHOT;
   private readonly worlds: Readonly<Record<GiftId, WorldHandles>>;
   private worldId: GiftId | null = null;
@@ -236,6 +245,7 @@ export class AtelierScene {
   private readonly handNdc = new THREE.Vector2();
   private readonly lastHandFocus = new THREE.Vector3();
   private readonly giftAnchor = new THREE.Vector3();
+  private readonly worldAnchor = new THREE.Vector3();
   private readonly starAnchor = new THREE.Vector3();
   private readonly starWorld = new THREE.Vector3();
   private selected: AtelierTargetId | null = null;
@@ -368,7 +378,12 @@ export class AtelierScene {
     this.scene.add(this.passageMotes.object3d);
 
     this.worlds = buildWorlds(this.detail);
-    for (const handle of Object.values(this.worlds)) this.scene.add(handle.group);
+    for (const id of GIFT_IDS) {
+      const handle = this.worlds[id];
+      handle.group.position.fromArray(worldPosition(id));
+      handle.group.rotation.y = passageStageYaw(GIFT_PASSAGES[id].stage);
+      this.scene.add(handle.group);
+    }
 
     this.starHit = new THREE.Mesh(
       new THREE.SphereGeometry(0.44, 12, 8),
@@ -452,18 +467,6 @@ export class AtelierScene {
       MIN_DISTANCE,
       MAX_DISTANCE,
     );
-
-    const ember = GIFT_BY_ID.ember;
-    this.worlds.ember.group.position.fromArray(
-      hearthPosition(ember.position[0], ember.position[2], aspect),
-    );
-    for (const id of GIFT_IDS) {
-      if (id === 'ember') continue;
-      const gift = GIFT_BY_ID[id];
-      this.worlds[id].group.position.fromArray(
-        worldPosition(id, gift.position[0], gift.position[2], aspect),
-      );
-    }
 
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
@@ -647,6 +650,7 @@ export class AtelierScene {
       this.selectedGiftId(),
       this.passageOpen,
       this.grabHandoff ?? grabPreview(this.grabState),
+      this.passageGift ? { id: this.passageGift, mix: this.passageWorld } : null,
     );
     this.atmosphere.update(this.elapsed);
     this.snowfall.update(this.elapsed);
@@ -788,6 +792,17 @@ export class AtelierScene {
 
   private startPassage(gift: GiftId): void {
     const spec = GIFT_PASSAGES[gift];
+    // Switching straight from one world to another (or back in while the
+    // previous return flight is still settling) starts the new flight from the
+    // live camera pose, so the move orbits the clearing instead of cutting
+    // across the tree.
+    if (this.passageCamera > 0.01 && !this.reducedMotion) {
+      this.flightFromCamera = true;
+      this.flightStart.copy(this.camera.position);
+      this.flightLook.copy(this.lookTarget);
+    } else {
+      this.flightFromCamera = false;
+    }
     this.passageGift = gift;
     this.passageSpec = spec;
     this.passageHeldAge = 0;
@@ -796,7 +811,7 @@ export class AtelierScene {
     this.passageProgress = this.reducedMotion ? 1 : 0;
     this.passageOpen = this.reducedMotion ? 1 : 0;
     if (this.reducedMotion) this.passageWorld = 1;
-    this.passageCamera = this.reducedMotion ? 0 : this.passageCamera;
+    this.passageCamera = 0;
 
     this.passageColors.zenith.setHex(spec.atmosphere.zenith);
     this.passageColors.horizon.setHex(spec.atmosphere.horizon);
@@ -809,17 +824,14 @@ export class AtelierScene {
     this.passageColors.lightMoon.setHex(spec.lights.moon);
     this.passageColors.lightFill.setHex(spec.lights.fill);
     this.passageColors.lightHemisphere.setHex(spec.lights.hemisphere);
+    this.passageColors.snowfall.setHex(spec.snowfall);
 
     this.passageMotes.setSpec(spec.motes, this.detail.passageMotes);
     this.passageMotes.setReducedMotion(this.reducedMotion);
     this.passageMotes.setIntensity(this.reducedMotion ? 0.42 : 0);
 
-    const handle = this.gifts.getGift(gift);
-    if (handle) {
-      this.passageOrigin.copy(handle.group.position);
-      this.passageOrigin.y += handle.bodyHeight * 0.62;
-      this.passageMotes.setOrigin(this.passageOrigin);
-    }
+    this.passageOrigin.set(spec.stage.x, 0.35, spec.stage.z);
+    this.passageMotes.setOrigin(this.passageOrigin);
   }
 
   private endPassage(): void {
@@ -830,6 +842,7 @@ export class AtelierScene {
     this.passagePhase = 'idle';
     this.passageHeld = false;
     this.passageOpen = 0;
+    this.flightFromCamera = false;
   }
 
   private updatePassage(now: number, delta: number): void {
@@ -838,13 +851,6 @@ export class AtelierScene {
       this.passageProgress = this.reducedMotion ? 1 : passageProgressAt(age);
       this.passagePhase = this.reducedMotion ? 'arrived' : passagePhaseAt(age);
       this.passageOpen = this.reducedMotion ? 1 : passageOpenAt(age);
-
-      const handle = this.gifts.getGift(this.passageGift);
-      if (handle) {
-        this.passageOrigin.copy(handle.group.position);
-        this.passageOrigin.y += handle.bodyHeight * 0.62;
-        this.passageMotes.setOrigin(this.passageOrigin);
-      }
     }
 
     const worldTarget = this.passageGift
@@ -957,6 +963,17 @@ export class AtelierScene {
     palette.shade.copy(BASE_ATMOSPHERE.shade).lerp(this.passageColors.shade, mix);
     palette.fog.copy(BASE_ATMOSPHERE.fog).lerp(this.passageColors.fog, mix);
     this.atmosphere.setPalette(palette);
+    this.snowfallColor.copy(BASE_SNOWFALL).lerp(this.passageColors.snowfall, mix);
+    this.snowfall.setColor(this.snowfallColor.getHex());
+
+    // Carry the snow field, ground details and warm pool out to the stage so
+    // each world keeps a lit, textured floor instead of the clearing's haze.
+    const stage = spec?.stage;
+    const centerX = (stage?.x ?? 0) * mix;
+    const centerZ = (stage?.z ?? 0) * mix;
+    this.atmosphere.setCenter(centerX, centerZ);
+    this.atmosphere.setPineFade(mix);
+    this.snowfall.object3d.position.set(centerX, 0, centerZ);
 
     const target = spec?.tree ?? BASE_TREE_PALETTE;
     for (const channel of ['warm', 'cool', 'key'] as const) {
@@ -1026,7 +1043,16 @@ export class AtelierScene {
     const selectedGift = this.selectedGiftId();
     const gift = selectedGift ? GIFT_BY_ID[selectedGift] : null;
     const passage = this.passageSpec;
-    const passageMix = this.passageCamera;
+    const stage = passage?.stage ?? null;
+    const aspect = this.width / this.height;
+    // Reduced motion cuts straight to the world stage instead of flying there.
+    const stageMix = reduced
+      ? this.passageGift !== null && stage !== null
+        ? 1
+        : 0
+      : this.passageCamera;
+    const arrival = stage && passage ? passageArrivalPose(stage, passage.camera, aspect) : null;
+    const activeStage = arrival !== null && stageMix > 0.0001;
 
     const drift = reduced ? 0 : this.elapsed;
     const pointerX = reduced ? 0 : this.pointer.ndc.x;
@@ -1041,65 +1067,88 @@ export class AtelierScene {
     this.handDolly = snap ? hand.dolly : damp(this.handDolly, hand.dolly, 3, delta);
     this.handPinch = snap ? pinching : damp(this.handPinch, pinching, 4.2, delta);
 
-    const targetX = gift ? gift.position[0] * (0.34 + passageMix * 0.18) : 0;
-    const targetY = gift
-      ? gift.size[1] * 0.72 + 1.15 + (passage?.camera.targetLift ?? 0) * passageMix
-      : this.selected === 'star'
-        ? 3.1
-        : 2.42;
-    const pull = gift ? 0.55 : this.selected === 'star' ? 0.85 : 0;
-    const passageDolly = (passage?.camera.dolly ?? 0) * passageMix;
-
+    // Clearing pose: the original gift and tree framing.
+    const targetX = gift ? gift.position[0] * 0.34 : 0;
+    const targetY = gift ? gift.size[1] * 0.72 + 1.15 : this.selected === 'star' ? 3.1 : 2.42;
+    const pull = gift ? 0.75 : this.selected === 'star' ? 0.85 : 0;
     const distance =
       this.baseDistance +
       (1 - introEase) * 4.2 -
       pull +
       this.handDolly +
-      passageDolly +
       Math.sin(drift * 0.19) * 0.07 +
       Math.abs(pointerX) * 0.04;
-    const passageSweep = Math.sin(this.passageProgress * Math.PI * 1.1) * 0.035 * passageMix;
-    const azimuth =
-      Math.sin(drift * 0.052) * 0.075 +
-      pointerX * 0.05 +
-      this.handAzimuth +
-      (passage?.camera.azimuth ?? 0) * passageMix +
-      passageSweep;
+    const azimuth = Math.sin(drift * 0.052) * 0.075 + pointerX * 0.05 + this.handAzimuth;
     const height =
       2.86 +
       (1 - introEase) * 1.5 +
       Math.sin(drift * 0.23) * 0.05 +
       pointerY * 0.16 +
-      this.handHeight +
-      (passage?.camera.height ?? 0) * passageMix;
+      this.handHeight;
 
-    const x = Math.sin(azimuth) * distance;
-    const z = Math.cos(azimuth) * distance;
+    const clearX = Math.sin(azimuth) * distance;
+    const clearZ = Math.cos(azimuth) * distance;
+    const clearLookX = targetX * 0.5 + pointerX * 0.18 + this.handShift;
+    const clearLookY = targetY + pointerY * 0.1;
 
-    this.cameraTarget.set(
-      targetX * 0.5 + pointerX * 0.18 + this.handShift,
-      targetY + pointerY * 0.1,
-      0,
-    );
+    const startX = this.flightFromCamera ? this.flightStart.x : clearX;
+    const startY = this.flightFromCamera ? this.flightStart.y : height;
+    const startZ = this.flightFromCamera ? this.flightStart.z : clearZ;
+    const startLookX = this.flightFromCamera ? this.flightLook.x : clearLookX;
+    const startLookY = this.flightFromCamera ? this.flightLook.y : clearLookY;
+    const startLookZ = this.flightFromCamera ? this.flightLook.z : 0;
 
-    if (snap) {
-      this.camera.position.set(x, height, z);
+    let desiredX = clearX;
+    let desiredY = height;
+    let desiredZ = clearZ;
+    let desiredLookX = clearLookX;
+    let desiredLookY = clearLookY;
+    let desiredLookZ = 0;
+
+    // The stage pose orbits the clearing instead of cutting through the tree.
+    // Coming from another world the orbit starts at the captured camera pose,
+    // so direct world-to-world moves swing around the clearing too.
+    if (arrival && activeStage) {
+      const t = clamp(stageMix, 0, 1);
+      const startRadius = Math.hypot(startX, startZ);
+      const startAngle = Math.atan2(startX, startZ);
+      const endRadius = Math.hypot(arrival.x, arrival.z);
+      const endAngle = Math.atan2(arrival.x, arrival.z);
+      const sweep = Math.atan2(Math.sin(endAngle - startAngle), Math.cos(endAngle - startAngle));
+      const angle = startAngle + sweep * t;
+      const radius = lerp(startRadius, endRadius, t) + Math.sin(Math.PI * t) * 1.2;
+      const arc = reduced ? 0 : Math.sin(Math.PI * t) * 1.1;
+      desiredX = Math.sin(angle) * radius;
+      desiredZ = Math.cos(angle) * radius;
+      desiredY = lerp(startY, arrival.y, t) + arc;
+      desiredLookX = lerp(startLookX, arrival.aimX, t);
+      desiredLookY = lerp(startLookY, arrival.aimY, t);
+      desiredLookZ = lerp(startLookZ, arrival.aimZ, t);
+    }
+
+    const posRate = activeStage && !reduced ? 8 : 2.6;
+    const lookRate = activeStage && !reduced ? 6 : 3.2;
+    this.cameraTarget.set(desiredLookX, desiredLookY, desiredLookZ);
+    // Reduced motion cuts to the world stage and cuts back, never flies.
+    const cut = snap || (reduced && (activeStage || this.reducedStage));
+
+    if (cut) {
+      this.camera.position.set(desiredX, desiredY, desiredZ);
       this.lookTarget.copy(this.cameraTarget);
     } else {
-      this.camera.position.x = damp(this.camera.position.x, x, 2.6, delta);
-      this.camera.position.y = damp(this.camera.position.y, height, 2.6, delta);
-      this.camera.position.z = damp(this.camera.position.z, z, 2.6, delta);
-      this.lookTarget.x = damp(this.lookTarget.x, this.cameraTarget.x, 3.2, delta);
-      this.lookTarget.y = damp(this.lookTarget.y, this.cameraTarget.y, 3.2, delta);
-      this.lookTarget.z = damp(this.lookTarget.z, this.cameraTarget.z, 3.2, delta);
+      this.camera.position.x = damp(this.camera.position.x, desiredX, posRate, delta);
+      this.camera.position.y = damp(this.camera.position.y, desiredY, posRate, delta);
+      this.camera.position.z = damp(this.camera.position.z, desiredZ, posRate, delta);
+      this.lookTarget.x = damp(this.lookTarget.x, this.cameraTarget.x, lookRate, delta);
+      this.lookTarget.y = damp(this.lookTarget.y, this.cameraTarget.y, lookRate, delta);
+      this.lookTarget.z = damp(this.lookTarget.z, this.cameraTarget.z, lookRate, delta);
     }
+    this.reducedStage = reduced && activeStage;
 
     this.camera.lookAt(this.lookTarget);
     this.camera.rotation.z += reduced
       ? 0
-      : Math.sin(drift * 0.07) * 0.004 +
-        pointerX * 0.0035 +
-        (passage?.camera.roll ?? 0) * passageMix;
+      : Math.sin(drift * 0.07) * 0.004 + pointerX * 0.0035 + (passage?.camera.roll ?? 0) * stageMix;
     this.camera.updateMatrixWorld();
 
     this.depthCamera.position.copy(this.camera.position);
@@ -1110,9 +1159,15 @@ export class AtelierScene {
 
     this.focusSource = 'tree';
     this.focusPoint.copy(TREE_FOCUS);
-    if (gift) {
-      this.gifts.getAnchor(gift.id, this.giftAnchor);
-      this.focusPoint.copy(this.giftAnchor);
+    if (gift || (arrival && activeStage)) {
+      if (gift) {
+        this.gifts.getAnchor(gift.id, this.giftAnchor);
+        this.focusPoint.copy(this.giftAnchor);
+      }
+      if (arrival && activeStage) {
+        this.worldAnchor.set(arrival.focusX, arrival.focusY, arrival.focusZ);
+        this.focusPoint.lerp(this.worldAnchor, clamp(stageMix * 1.15, 0, 1));
+      }
       this.focusSource = 'selection';
       this.handFocusHold = 0;
     } else if (this.selected === 'star') {

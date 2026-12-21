@@ -283,10 +283,11 @@ its own motion. The sets are:
   its light is `mix × baseIntensity`; the group is hidden below `0.004`. The
   outgoing set cross-fades over `520 ms` and is then hidden, so a slow tab cannot
   leave two worlds standing or a set half-dressed.
-- **Flank the journey card.** `worldPosition(id, giftX, giftZ, aspect)` returns a
-  per-world lateral stage: the hearth, ivory, midnight and plum sit on the left;
-  the pines, candelabra and ice door sit on the right. The lateral step shrinks
-  with the aspect ratio, but the set stays behind the gift row.
+- **Separate stage ring.** Each gift owns a stage on a ring of radius ≈ 21
+  around the clearing, declared as `PassageStage` in `passages.ts`.
+  `worldPosition(id)` returns `[stage.x, 0, stage.z]` and
+  `passageStageYaw(stage)` turns the set's open side toward the clearing; the
+  scene places every group once at start and resizing never moves a stage.
 - **Budgets.** `detail.worldProps` (`8`–`16`) scales instanced stones, blossoms
   and icicles. Every set shares one `BoxGeometry`/`SphereGeometry`/`ConeGeometry`
   per instanced group; only the visible set's meshes are drawn.
@@ -301,8 +302,17 @@ its own motion. The sets are:
 The Ember Hearth keeps its own builder in `hearth.ts`: instanced fieldstones,
 a dark firebox, an instanced coal bed, three crossed additive flame planes, a
 glow plane, a flickering point light and a mantel garland. `hearthReveal(mix)`
-drives its flame scale and `hearthPosition` keeps it in frame on narrow
-viewports; the shared fade and light envelope above still applies.
+drives its flame scale; stage placement, arrival framing and the shared fade
+and light envelope above apply to it like the other six sets.
+
+The camera reaches a stage through `passageArrivalPose(stage, camera, aspect)`:
+it lands on the clearing-facing side looking outward, pulls back on narrow
+frames and shifts its aim along the stage's right on wide frames to clear the
+message card, while depth-of-field focus stays on the stage centre. The flight
+path is a polar arc around the clearing, and direct gift-to-gift switches start
+from the captured live pose. Mote emission, the snowfall field, the ground
+snow detail/warm pool (`atmosphere.setCenter`) and the dimmed gift row follow
+the active stage; distant silhouette pines fade out (`setPineFade`).
 
 ### 5.2 Depth of field and the focus pull
 

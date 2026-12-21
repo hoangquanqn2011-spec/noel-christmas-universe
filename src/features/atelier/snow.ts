@@ -4,6 +4,7 @@ import type { AtelierDetail } from './detail';
 
 export interface SnowfallHandles {
   readonly object3d: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  setColor(color: number): void;
   setPixelRatio(pixelRatio: number): void;
   setReducedMotion(reduced: boolean): void;
   update(elapsed: number): void;
@@ -116,6 +117,9 @@ export const buildSnowfall = (detail: AtelierDetail): SnowfallHandles => {
 
   return {
     object3d: points,
+    setColor: (color) => {
+      uniforms.uColor.value.setHex(color);
+    },
     setPixelRatio: (pixelRatio) => {
       uniforms.uPixelRatio.value = pixelRatio;
     },

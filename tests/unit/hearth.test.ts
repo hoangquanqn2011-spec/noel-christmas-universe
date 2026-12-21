@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getAtelierDetail } from '@/features/atelier/detail';
 import {
-  HEARTH_POSITION,
   hearthCoalLayout,
   hearthFlicker,
-  hearthPosition,
   hearthReveal,
   hearthStoneLayout,
 } from '@/features/atelier/hearth';
@@ -49,23 +47,6 @@ describe('hearth layout', () => {
       expect(Math.hypot(coal.x, coal.z)).toBeLessThan(0.4);
       expect(coal.size).toBeGreaterThan(0.05);
       expect(coal.size).toBeLessThan(0.11);
-    }
-  });
-
-  it('tucks the fireplace in on a narrow frame', () => {
-    const wide = hearthPosition(-2.35, 2.05, 1.78);
-    expect(wide[0]).toBeCloseTo(HEARTH_POSITION[0]);
-    expect(wide[2]).toBeCloseTo(HEARTH_POSITION[2]);
-
-    const narrow = hearthPosition(-2.35, 2.05, 0.46);
-    expect(narrow[0]).toBeCloseTo(-2.7);
-    expect(narrow[0]).toBeGreaterThan(wide[0]);
-
-    for (const aspect of [0.4, 0.6, 0.9, 1.2, 1.6, 2.2]) {
-      const [x, , z] = hearthPosition(-2.35, 2.05, aspect);
-      expect(x).toBeLessThan(-2.65);
-      expect(x).toBeGreaterThanOrEqual(-3.45);
-      expect(z).toBeCloseTo(1.05);
     }
   });
 });

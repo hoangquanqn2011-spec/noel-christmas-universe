@@ -324,6 +324,7 @@ a {
 .atelier[data-card='open'] .target-hint,
 .atelier[data-intro='true'] .target-hint {
   opacity: 0;
+  animation: none;
 }
 
 .atelier[data-intro='true'] .target-layer {
@@ -864,7 +865,7 @@ a {
 }
 
 .atelier[data-card='open'] .scene-caption {
-  opacity: 0.28;
+  opacity: 0;
   transform: translateY(-8px);
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GIFT_IDS, QUALITY_TIERS } from '@/contracts';
 import { getAtelierDetail } from '@/features/atelier/detail';
-import { GIFT_BY_ID } from '@/features/atelier/gifts';
+import { GIFT_PASSAGES } from '@/features/atelier/passages';
 import {
   frostIcicleLayout,
   midnightStoneLayout,
@@ -11,31 +11,28 @@ import {
 } from '@/features/atelier/worlds';
 
 describe('authored worlds', () => {
-  it('keeps every set behind its gift and inside the frame as it narrows', () => {
-    for (const id of GIFT_IDS) {
-      const gift = GIFT_BY_ID[id];
-      const wide = worldPosition(id, gift.position[0], gift.position[2], 1.6);
-      const narrow = worldPosition(id, gift.position[0], gift.position[2], 0.55);
-      expect(wide[2]).toBeLessThan(gift.position[2]);
-      expect(narrow[2]).toBeCloseTo(wide[2], 5);
-      expect(Math.abs(narrow[0] - gift.position[0])).toBeLessThanOrEqual(
-        Math.abs(wide[0] - gift.position[0]) + 1e-9,
-      );
-      expect(Number.isFinite(wide[0])).toBe(true);
+  it('places every set on its own stage away from the clearing', () => {
+    const placed = GIFT_IDS.map((id) => {
+      const [x, y, z] = worldPosition(id);
+      expect(y).toBe(0);
+      expect(x).toBe(GIFT_PASSAGES[id].stage.x);
+      expect(z).toBe(GIFT_PASSAGES[id].stage.z);
+      expect(Math.hypot(x, z)).toBeGreaterThan(14);
+      return [x, z] as const;
+    });
+    for (let i = 0; i < placed.length; i += 1) {
+      for (let j = i + 1; j < placed.length; j += 1) {
+        const [ax, az] = placed[i]!;
+        const [bx, bz] = placed[j]!;
+        expect(Math.hypot(ax - bx, az - bz)).toBeGreaterThan(10);
+      }
     }
   });
 
-  it('flanks the tree so the journey panel never covers the whole set', () => {
-    const wide = (id: (typeof GIFT_IDS)[number]) => {
-      const gift = GIFT_BY_ID[id];
-      return worldPosition(id, gift.position[0], gift.position[2], 1.6);
-    };
-
-    for (const id of ['ember', 'ivory', 'midnight', 'plum'] as const) {
-      expect(wide(id)[0]).toBeLessThan(-1.4);
-    }
-    for (const id of ['pine', 'gilded', 'frost'] as const) {
-      expect(wide(id)[0]).toBeGreaterThan(2);
+  it('keeps the authored sets off the clearing so the tree never sits behind them', () => {
+    for (const id of GIFT_IDS) {
+      const [x, , z] = worldPosition(id);
+      expect(Math.hypot(x, z)).toBeGreaterThan(14);
     }
   });
 

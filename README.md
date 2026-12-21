@@ -90,9 +90,11 @@ thu hẹp theo viewport để cả bảy món vẫn nằm trong khung hình trê
 
 ## Bảy món quà và một ngôi sao
 
-Mỗi món quà mở ra một bối cảnh riêng: lò sưởi than hồng, rừng thông tĩnh, phòng
-khách ngà, đài thiên văn đêm sao băng, giờ vàng, vườn mận và cửa kính băng. Bối
-cảnh là hình học thủ tục dựng một lần lúc mở cảnh, không tải thêm tệp nào.
+Mỗi món quà mở ra một thế giới riêng: lò sưởi than hồng, rừng thông tĩnh, phòng
+khách ngà, đài thiên văn đêm sao băng, giờ vàng, vườn mận và cửa kính băng. Mỗi
+bối cảnh nằm trên một sân khấu riêng quanh khoảng rừng và camera tiến vào phía
+trước sân khấu đó, nên khung hình đến nơi chỉ còn thế giới ấy. Bối cảnh là hình
+học thủ tục dựng một lần lúc mở cảnh, không tải thêm tệp nào.
 
 | Món quà        | Chất liệu                | Lời nhắn mở đầu                             |
 | -------------- | ------------------------ | ------------------------------------------- |
@@ -360,8 +362,9 @@ bilingual message.
   and reduced motion jumps straight to arrival while keeping the palette. Since
   `v5.3.0`, every gift raises an authored procedural set: a fieldstone hearth,
   a snow-capped pine stand, an ivory arch, a brass telescope, a gold candelabra,
-  a blossoming plum tree or an ice door. Each is built once at scene start and
-  blended by the passage; no binary asset is involved.
+  a blossoming plum tree or an ice door. Each set is built once at scene start
+  on its own stage around the clearing and the arrival camera frames only that
+  stage; no binary asset is involved.
 - **Hand camera:** with the optional camera on, one hand frames the orbit and
   height, two hands dolly by spread, and a continuously read pinch opens the
   bokeh aperture. A fine constellation traces the fingers, and the index fingertip
