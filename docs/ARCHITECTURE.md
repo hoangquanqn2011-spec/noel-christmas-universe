@@ -511,7 +511,11 @@ interface AppEventMap {
 - `window.__NOEL__.snapshot()` returns a serializable view used by Playwright
   and the benchmark: `ready`, `webglAvailable`, `locale`, `motion`, `quality`,
   `governor`, `perf`, `introVisible`, `capabilities`, `selected`, `hovered`,
-  `passage`, `grab`, `world`, `realis`, `camera`, `gesture` and `audio`.
+  `passage`, `grab`, `world`, `realis`, `memory`, `frames`, `camera`, `gesture` and
+  `audio`. `memory` is the live `renderer.info.memory` geometry/texture count
+  used to assert that repeated world visits and quality rebuilds do not leak
+  GPU resources; `frames` counts completed scene renders so tests can prove the
+  loop resumed after a context loss or that a world was actually drawn.
 - `window.__NOEL__.selectGift(id)` drives the same path as a click and the
   `1`–`7` / `0` keys. `setQuality`, `setLocale`, `setMotion`, `dismissIntro`,
   `openSettings`, `closeSettings`, `closeMessage`, `skipPassage`,
@@ -533,27 +537,30 @@ interface AppEventMap {
 - Translation keys are flat strings. Interpolation uses `{name}` placeholders.
 - Gift names, kickers, titles, bodies, signatures, target labels, settings copy,
   privacy copy and toasts exist in both dictionaries.
+- `npm run verify` also runs `npm run check:bundle` after the build: initial
+  JS/CSS raw and gzip byte budgets, plus a separate lazy MediaPipe chunk that
+  `index.html` must not preload.
 - `npm run check` fails when the two dictionaries diverge.
 - The in-app motion setting mirrors onto `<html data-motion>` so CSS-only
   motion honours it exactly like `prefers-reduced-motion`.
 
 ## 10. Failure modes
 
-| Failure                | Behavior                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| WebGL2 unavailable     | Intro still works; entering shows a fallback panel with settings               |
-| Context lost           | Loop stops, toast appears; restoration rebuilds the scene and composer         |
-| Unsupported tier       | Falls back to the highest supported tier and shows a toast                     |
-| `localStorage` blocked | Defaults are used; updates remain in memory for the session                    |
-| Invalid stored JSON    | Defaults replace the corrupt payload                                           |
-| Reduced motion         | Camera drift, intro dolly, snowfall, passage travel and timed transitions stop |
-| Camera denied          | Stays recoverable; pointer, keyboard and touch keep working                    |
-| MediaPipe unavailable  | Tracker error toast; camera stays active; fallback inputs work                 |
-| Hand lost              | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade                    |
-| Hand camera absent     | Authored framing, tree focus; offsets ease back as the hands decay             |
-| Slow frames            | Governor lowers render scale; in `auto` only it may step the tier down         |
-| Manual tier + slow fps | Governor lowers render scale only; the stored tier and setting stay untouched  |
-| Unknown locale/quality | Zod rejects the payload; defaults are used                                     |
+| Failure                | Behavior                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| WebGL2 unavailable     | Intro still works; entering shows a fallback panel with settings                                                    |
+| Context lost           | Loop stops, toast appears; restoration rebuilds the environment and resumes; browser test uses `WEBGL_lose_context` |
+| Unsupported tier       | Falls back to the highest supported tier and shows a toast                                                          |
+| `localStorage` blocked | Defaults are used; updates remain in memory for the session                                                         |
+| Invalid stored JSON    | Defaults replace the corrupt payload                                                                                |
+| Reduced motion         | Camera drift, intro dolly, snowfall, passage travel and timed transitions stop                                      |
+| Camera denied          | Stays recoverable; pointer, keyboard and touch keep working                                                         |
+| MediaPipe unavailable  | Tracker error toast; camera stays active; fallback inputs work                                                      |
+| Hand lost              | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade                                                         |
+| Hand camera absent     | Authored framing, tree focus; offsets ease back as the hands decay                                                  |
+| Slow frames            | Governor lowers render scale; in `auto` only it may step the tier down                                              |
+| Manual tier + slow fps | Governor lowers render scale only; the stored tier and setting stay untouched                                       |
+| Unknown locale/quality | Zod rejects the payload; defaults are used                                                                          |
 
 ## 11. Test strategy
 

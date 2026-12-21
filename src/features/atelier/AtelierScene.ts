@@ -211,6 +211,7 @@ export class AtelierScene {
   private outgoingWorldId: GiftId | null = null;
   private worldMix = 0;
   private outgoingMix = 0;
+  private renderedFrames = 0;
   private outgoingExitAt = 0;
   private lastWorld: WorldSnapshot = IDLE_WORLD_SNAPSHOT;
   private environment: {
@@ -571,12 +572,15 @@ export class AtelierScene {
 
   getSnapshot(): AtelierSnapshot {
     const info = this.renderer.info.render;
+    const memory = this.renderer.info.memory;
     return {
       selected: this.selected,
       hovered: this.hovered,
       focusDistance: this.focusDistance,
       drawCalls: info.calls,
       triangles: info.triangles,
+      frames: this.renderedFrames,
+      memory: { geometries: memory.geometries, textures: memory.textures },
       gifts: GIFT_IDS.length,
       needleTufts: this.detail.needleTufts,
       tier: this.detail.tier,
@@ -666,6 +670,7 @@ export class AtelierScene {
 
     this.renderer.info.reset();
     this.composer.render(delta);
+    this.renderedFrames += 1;
   }
 
   dispose(): void {

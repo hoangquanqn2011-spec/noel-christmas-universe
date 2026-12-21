@@ -1,9 +1,11 @@
 # Handover checklist
 
 For the next maintainer, reviewer or AI agent taking over NOËL at `v6.2.0`
-(P6 closed at `v6.0.0`; post-P6 maintenance release).
-P6 closes the seven-phase programme; the repository is in maintenance mode.
-A new phase needs explicit owner approval.
+(P6 closed at `v6.0.0`; post-P6 maintenance release). P7 — Official Edition is
+open by owner approval since 2026-12-21; the release-readiness track is
+implemented and its gates are green locally in [`P7-GATE.md`](P7-GATE.md), with
+owner decisions (license, tag signing) still open. The repository otherwise
+remains in maintenance mode until P7 ships.
 
 ## 1. Read first (30 minutes)
 
@@ -14,6 +16,8 @@ A new phase needs explicit owner approval.
       governor (§7.1), events and failure modes.
 - [ ] [`docs/P6-GATE.md`](P6-GATE.md) — what shipped, evidence, explicit
       not-measured list and the live rollback drill.
+- [ ] [`docs/P7-GATE.md`](P7-GATE.md) — open P7 gate, release-readiness audit,
+      implemented evidence and owner decisions still pending.
 - [ ] [`docs/RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md) — release, rollback,
       incident flow and tag-signing status.
 - [ ] [`docs/DEVICE-MATRIX.md`](DEVICE-MATRIX.md) and
@@ -83,6 +87,9 @@ npm run benchmark:atelier -- --out=local-atelier.json
       `npm run package:release` in the Verify job.
 - [ ] Keep `AUTO_TIER_CAP = 'ultra'`; never let `AUTO` select `CINEMATIC`; keep
       the manual `CINEMATIC` warning.
+- [ ] Keep the bundle budget green (`npm run check:bundle`, already inside
+      `verify`) and keep `snapshot().memory` plus the context-loss journey
+      passing before any release.
 - [ ] Never claim FPS, accuracy, latency, thermal or device support that was not
       measured with the machine and conditions recorded.
 - [ ] Never modify sibling projects (`10A14-INFINITE-PARTICLE`, `bloom-beyond`).

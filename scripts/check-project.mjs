@@ -66,6 +66,7 @@ const REQUIRED_FILES = [
   'docs/P4-GATE.md',
   'docs/P5-GATE.md',
   'docs/P6-GATE.md',
+  'docs/P7-GATE.md',
   'docs/PRIVACY.md',
   'docs/RELEASE-RUNBOOK.md',
   'docs/ROADMAP.md',
@@ -77,6 +78,7 @@ const REQUIRED_FILES = [
   'docs/benchmarks/p4-hand-camera.json',
   'docs/benchmarks/p5-atelier-5.3.json',
   'docs/benchmarks/p6-atelier.json',
+  'docs/benchmarks/p7-atelier-readiness.json',
   'docs/incidents/2026-12-17-rollback-drill.md',
   'docs/templates/INCIDENT.md',
   'docs/templates/POSTMORTEM.md',
@@ -697,6 +699,18 @@ await check('release packaging and P6 handover evidence', async () => {
     assert(p6.includes(token), `docs/P6-GATE.md is missing ${token}.`);
   }
 
+  const p7 = await read('docs/P7-GATE.md');
+  for (const token of [
+    'Release readiness',
+    '7.0.0',
+    'Not measured',
+    'check:bundle',
+    'WEBGL_lose_context',
+    'Owner decision',
+  ]) {
+    assert(p7.includes(token), `docs/P7-GATE.md is missing ${token}.`);
+  }
+
   const drill = await read('docs/incidents/2026-12-17-rollback-drill.md');
   for (const token of ['v6.0.0', 'v5.3.0', 'deploy-pages.yml', 'Run ID', 'Conclusion']) {
     assert(drill.includes(token), `The rollback drill record is missing ${token}.`);
@@ -735,8 +749,10 @@ await check('release packaging and P6 handover evidence', async () => {
 
   const archive = await read('docs/benchmarks/README.md');
   assert(
-    archive.includes('p6-atelier.json') && archive.includes('Display cap'),
-    'docs/benchmarks/README.md must index p6-atelier.json and the display-cap caveat.',
+    archive.includes('p6-atelier.json') &&
+      archive.includes('p7-atelier-readiness.json') &&
+      archive.includes('Display cap'),
+    'docs/benchmarks/README.md must index p6/p7 benchmarks and the display-cap caveat.',
   );
 
   const privacy = await read('docs/PRIVACY.md');
@@ -777,6 +793,34 @@ await check('release packaging and P6 handover evidence', async () => {
   assert(
     Array.isArray(report.consoleErrors) && report.consoleErrors.length === 0,
     `The P6 benchmark recorded console errors: ${(report.consoleErrors ?? []).join('; ')}`,
+  );
+
+  const p7Report = JSON.parse(await read('docs/benchmarks/p7-atelier-readiness.json'));
+  assert(p7Report.schema === 1, 'Unexpected P7 benchmark schema version.');
+  assert(
+    p7Report.environment?.capabilities?.webgl2 === true &&
+      p7Report.environment?.cpu &&
+      p7Report.environment?.browser,
+    'The P7 benchmark must record WebGL2, the reference CPU and browser.',
+  );
+  assert(
+    Array.isArray(p7Report.results) &&
+      ['auto', 'high', 'ultra', 'cinematic'].every((tier) =>
+        p7Report.results.some((result) => result.requested === tier && result.p95Ms > 0),
+      ),
+    'The P7 benchmark must measure auto, high, ultra and cinematic p95 frame time.',
+  );
+  assert(
+    Array.isArray(p7Report.worlds) && p7Report.worlds.length === 7,
+    'The P7 benchmark must measure all seven separate-stage worlds.',
+  );
+  assert(
+    p7Report.worlds.every((world) => world.mix > 0.9 && world.p95Ms > 0 && world.drawCalls > 0),
+    'Every P7 world measurement must arrive at mix 1 with frame and draw-call data.',
+  );
+  assert(
+    Array.isArray(p7Report.consoleErrors) && p7Report.consoleErrors.length === 0,
+    `The P7 benchmark recorded console errors: ${(p7Report.consoleErrors ?? []).join('; ')}`,
   );
 });
 

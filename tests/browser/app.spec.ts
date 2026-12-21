@@ -74,6 +74,132 @@ test('enters the clearing and exposes a WebGL2 scene', async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test('recovers from a lost WebGL context without reloading', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+  await holdPassage(page);
+  await page.keyboard.press('1');
+  await skipPassage(page);
+  await expect(
+    messageCard(page).getByRole('heading', { name: 'Điều ấm áp nhất không nằm trong hộp quà.' }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await readSnapshot(page)).world.mix, { timeout: 10_000 })
+    .toBeGreaterThan(0.9);
+  const beforeLoss = await readSnapshot(page);
+
+  const supported = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas#scene');
+    const gl = canvas?.getContext('webgl2');
+    const extension = gl?.getExtension('WEBGL_lose_context');
+    if (!extension) return false;
+    // Keep the extension object alive; getContext() can return null while lost.
+    (window as unknown as { __noelLoseContext?: WEBGL_lose_context }).__noelLoseContext = extension;
+    extension.loseContext();
+    return true;
+  });
+  test.skip(!supported, 'WEBGL_lose_context is unavailable in this browser.');
+
+  await expect(
+    page.locator('[data-ui="toast"]', { hasText: 'Kết nối đồ họa bị gián đoạn' }).first(),
+  ).toBeVisible();
+
+  await page.evaluate(() => {
+    const extension = (window as unknown as { __noelLoseContext?: WEBGL_lose_context })
+      .__noelLoseContext;
+    extension?.restoreContext();
+  });
+
+  await expect(
+    page.locator('[data-ui="toast"]', { hasText: 'Đã khôi phục kết nối đồ họa' }).first(),
+  ).toBeVisible({ timeout: 15_000 });
+
+  await expect
+    .poll(async () => (await readSnapshot(page)).frames, { timeout: 15_000 })
+    .toBeGreaterThan(beforeLoss.frames + 1);
+
+  const restoredContext = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas#scene');
+    return canvas?.getContext('webgl2')?.isContextLost() === false;
+  });
+  expect(restoredContext).toBe(true);
+
+  const after = await readSnapshot(page);
+  expect(after.webglAvailable).toBe(true);
+  expect(after.memory.geometries).toBeGreaterThan(0);
+  expect(after.passage).toMatchObject({ gift: 'ember', phase: 'arrived' });
+  expect(after.world.id).toBe('ember');
+  await expect(
+    messageCard(page).getByRole('heading', { name: 'Điều ấm áp nhất không nằm trong hộp quà.' }),
+  ).toBeVisible();
+});
+
+test('keeps GPU resources stable across a full seven-world visit', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  // Reduced motion cuts straight to each stage, so every world is drawn in a
+  // deterministic frame. Abort scenery requests to keep the procedural
+  // fallback stable for the whole measurement.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/scenery/**', (route) => route.abort());
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+
+  const reloaded = await readSnapshot(page);
+  test.skip(!reloaded.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+
+  const giftIds = ['ember', 'pine', 'ivory', 'midnight', 'gilded', 'plum', 'frost'] as const;
+  const visitAllWorlds = async (): Promise<void> => {
+    await holdPassage(page);
+    for (let index = 0; index < giftIds.length; index += 1) {
+      const start = await readSnapshot(page);
+      await page.keyboard.press(String(index + 1));
+      await skipPassage(page);
+      await expect(messageCard(page)).toBeVisible();
+      await expect
+        .poll(
+          async () => {
+            const snapshot = await readSnapshot(page);
+            return (
+              snapshot.world.id === giftIds[index] &&
+              snapshot.world.mix > 0.9 &&
+              snapshot.frames > start.frames
+            );
+          },
+          { timeout: 20_000 },
+        )
+        .toBe(true);
+
+      await page.keyboard.press('Escape');
+      await expect(messageCard(page)).toBeHidden();
+      await expect
+        .poll(
+          async () => {
+            const snapshot = await readSnapshot(page);
+            return snapshot.world.id === null && snapshot.world.mix < 0.05;
+          },
+          { timeout: 20_000 },
+        )
+        .toBe(true);
+    }
+  };
+
+  // The first cycle uploads each hidden world's geometry when it is first
+  // drawn. The second cycle must not grow the counters further.
+  await visitAllWorlds();
+  const warm = await readSnapshot(page);
+  await visitAllWorlds();
+  const after = await readSnapshot(page);
+  expect(after.frames).toBeGreaterThan(warm.frames);
+  expect(after.memory.geometries).toBe(warm.memory.geometries);
+  expect(after.memory.textures).toBe(warm.memory.textures);
+});
+
 test('reports which realis pipeline the build is using', async ({ page }) => {
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');

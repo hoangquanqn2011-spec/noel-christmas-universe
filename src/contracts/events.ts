@@ -8,6 +8,7 @@ import type {
   GrabSnapshot,
   PassageSnapshot,
   RealisSnapshot,
+  RendererMemorySnapshot,
   WorldSnapshot,
 } from './atelier';
 import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
@@ -60,6 +61,8 @@ export interface DebugSnapshot {
   readonly grab: GrabSnapshot;
   readonly world: WorldSnapshot;
   readonly realis: RealisSnapshot;
+  readonly memory: RendererMemorySnapshot;
+  readonly frames: number;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
   readonly audio: AudioSnapshot;

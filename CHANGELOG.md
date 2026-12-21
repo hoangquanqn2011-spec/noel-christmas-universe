@@ -6,12 +6,26 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
-A post-P6 maintenance improvement to the gift passages. Each of the seven gifts
-now opens onto its own authored stage on a ring around the clearing instead of
-sharing the backdrop behind the gift row, so opening a gift feels like stepping
-into a separate spatial world. Procedural fallback, the asset budget, the
-local-only privacy surface and every input path are unchanged; no new asset,
-dependency or runtime request is added.
+A post-P6 improvement that starts P7 (Official Edition) and upgrades the gift
+passages. Each of the seven gifts now opens onto its own authored stage on a
+ring around the clearing instead of sharing the backdrop behind the gift row,
+so opening a gift feels like stepping into a separate spatial world. The P7
+readiness pass adds a bundle-byte budget, live GPU memory reporting, and
+automated context-loss and resource-stability journeys. Procedural fallback, the
+asset budget, the local-only privacy surface and every input path are unchanged;
+no new asset, dependency or runtime request is added.
+
+### Added
+
+- **P7 release readiness.** `npm run check:bundle` (run inside
+  `npm run verify`) enforces raw/gzip budgets for initial JS/CSS and keeps the
+  MediaPipe vision bundle a separate lazy chunk. `snapshot().memory` reports
+  live `renderer.info.memory` counts.
+- **Recovery and stability coverage.** Playwright journeys lose and restore the
+  WebGL context through `WEBGL_lose_context` without reloading, and visit all
+  seven worlds while asserting GPU geometry/texture counts stay flat.
+- **P7 gate.** `docs/P7-GATE.md` records the audit, acceptance criteria, owner
+  decisions and what remains unmeasured.
 
 ### Changed
 
