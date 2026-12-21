@@ -2,6 +2,7 @@
   "name": "noel-christmas-universe",
   "version": "6.2.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "NOËL — a cinematic Christmas clearing with a procedural tree, seven gifts and bilingual messages.",
   "engines": {
