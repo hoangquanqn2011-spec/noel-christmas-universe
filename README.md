@@ -33,6 +33,9 @@
 
 > **Trạng thái · Status**
 > `v6.2.0` (P6 + bản bảo trì) đang chạy tại [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
+> P7 — **Official Edition** đã được mở ngày 21/12/2026; track đầu tiên là
+> release readiness trước khi phát hành `7.0.0` (xem
+> [`docs/P7-GATE.md`](docs/P7-GATE.md)).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
 > bảy món quà và một ngôi sao. Mỗi món quà mở ra một thế giới thủ tục riêng — lò
 > sưởi than hồng, rừng thông, phòng khách ngà, đài thiên văn, giờ vàng, vườn mận
@@ -43,7 +46,8 @@
 > để nghe nhạc nền thủ tục theo hợp âm của từng thế giới quà và tiếng chuông
 > tương tác — tổng hợp ngay trên máy, không lấy micro.
 > Mọi con số hiệu năng nằm trong
-> [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md) và
+> [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md),
+> [`docs/P7-GATE.md`](docs/P7-GATE.md) và
 > [`docs/benchmarks/`](docs/benchmarks/) — không phải lời hứa cho thiết bị của bạn.
 
 ---
@@ -68,7 +72,7 @@ request bên thứ ba lúc chạy.
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.                                                                  |
 | **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                                                                          |
-| **Bảy thế giới**              | Mỗi món quà dựng một bối cảnh thủ tục riêng: lò sưởi đá, rừng thông, cổng ngà, kính viễn vọng, chân nến vàng, cây mận và cửa băng — không asset nhị phân.                                    |
+| **Bảy thế giới**              | Mỗi món quà mở ra một sân khấu thủ tục riêng trên vòng tròn quanh khoảng rừng: lò sưởi đá, rừng thông, cổng ngà, kính viễn vọng, chân nến vàng, cây mận và cửa băng — không asset nhị phân.  |
 | **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                                                                             |
 | **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Chụm tay gần nắp quà và kéo lên để mở. Tay rơi khỏi khung hình được giữ mềm 180 ms.                  |
 | **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                                                                           |
@@ -182,7 +186,8 @@ ghi lại GPU, phiên bản trình duyệt, viewport và tier:
 
 Bằng chứng: [`docs/benchmarks/`](docs/benchmarks/) · gate:
 [`P1`](docs/P1-GATE.md) · [`P2`](docs/P2-GATE.md) · [`P3`](docs/P3-GATE.md) ·
-[`P4`](docs/P4-GATE.md) · [`P5`](docs/P5-GATE.md) · [`P6`](docs/P6-GATE.md).
+[`P4`](docs/P4-GATE.md) · [`P5`](docs/P5-GATE.md) · [`P6`](docs/P6-GATE.md) ·
+[`P7`](docs/P7-GATE.md).
 
 ## Riêng tư theo thiết kế
 
@@ -226,37 +231,39 @@ bình thường khi chưa có asset.
 
 ### Lệnh
 
-| Lệnh                             | Việc                                                          |
-| -------------------------------- | ------------------------------------------------------------- |
-| `npm run dev`                    | Vite dev server, cổng 5173                                    |
-| `npm run build` / `preview`      | Build production / serve bản build                            |
-| `npm run verify`                 | typecheck, lint, format, unit test, integrity check, build    |
-| `npm run test:browser`           | Playwright journey + axe                                      |
-| `npm run benchmark:particles`    | Đo hạt theo tier/trạng thái                                   |
-| `npm run benchmark:environments` | Đo chuyển thế giới và tài nguyên                              |
-| `npm run benchmark:gestures`     | Đo pipeline gesture bằng landmark tổng hợp                    |
-| `npm run benchmark:atelier`      | Đo khung hình, draw call, tam giác và focus pull của Atelier  |
-| `npm run benchmark:hand-camera`  | Đo chi phí khung hình của hand camera bằng landmark tổng hợp  |
-| `npm run measure:camera`         | Đo webcam thật (cần người và camera)                          |
-| `npm run setup:scenery`          | Tải HDRI + texture CC0 đã pin vào `public/scenery/`           |
-| `npm run package:release`        | Đóng gói `dist/` tất định, kiểm tra 2 lần và ghi `.sha256`    |
-| `npm run check`                  | Kiểm tra file, version, i18n, privacy và bằng chứng benchmark |
-| `npm run docs:screenshots`       | Chụp lại ảnh tài liệu                                         |
+| Lệnh                             | Việc                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `npm run dev`                    | Vite dev server, cổng 5173                                                |
+| `npm run build` / `preview`      | Build production / serve bản build                                        |
+| `npm run verify`                 | typecheck, lint, format, unit test, integrity check, build, bundle budget |
+| `npm run test:browser`           | Playwright journey + axe                                                  |
+| `npm run benchmark:particles`    | Đo hạt theo tier/trạng thái                                               |
+| `npm run benchmark:environments` | Đo chuyển thế giới và tài nguyên                                          |
+| `npm run benchmark:gestures`     | Đo pipeline gesture bằng landmark tổng hợp                                |
+| `npm run benchmark:atelier`      | Đo khung hình, draw call, tam giác và focus pull của Atelier              |
+| `npm run benchmark:hand-camera`  | Đo chi phí khung hình của hand camera bằng landmark tổng hợp              |
+| `npm run measure:camera`         | Đo webcam thật (cần người và camera)                                      |
+| `npm run setup:scenery`          | Tải HDRI + texture CC0 đã pin vào `public/scenery/`                       |
+| `npm run package:release`        | Đóng gói `dist/` tất định, kiểm tra 2 lần và ghi `.sha256`                |
+| `npm run check`                  | Kiểm tra file, version, i18n, privacy và bằng chứng benchmark             |
+| `npm run check:bundle`           | Ngân sách byte raw/gzip của JS/CSS ban đầu và chunk vision lazy           |
+| `npm run docs:screenshots`       | Chụp lại ảnh tài liệu                                                     |
 
 `npm run verify` không chạy browser test; CI chạy chúng trong job riêng với
 Playwright Chromium.
 
 ## Lộ trình
 
-| Phase | Chủ đề                                              | Trạng thái |
-| ----- | --------------------------------------------------- | ---------- |
-| P0    | Nền tảng và pipeline giao hàng                      | ✅ đã ship |
-| P1    | Particle engine và bảy trạng thái                   | ✅ đã ship |
-| P2    | Bốn thế giới dữ liệu                                | ✅ đã ship |
-| P3    | Camera đồng thuận và hai bàn tay                    | ✅ đã ship |
-| P4    | Atelier: một cảnh Giáng sinh 3D                     | ✅ đã ship |
-| P5    | Realis: ánh sáng phim, bàn tay mở quà, bảy thế giới | ✅ đã ship |
-| P6    | Release hardening và handover                       | ✅ đã ship |
+| Phase | Chủ đề                                                         | Trạng thái                     |
+| ----- | -------------------------------------------------------------- | ------------------------------ |
+| P0    | Nền tảng và pipeline giao hàng                                 | ✅ đã ship                     |
+| P1    | Particle engine và bảy trạng thái                              | ✅ đã ship                     |
+| P2    | Bốn thế giới dữ liệu                                           | ✅ đã ship                     |
+| P3    | Camera đồng thuận và hai bàn tay                               | ✅ đã ship                     |
+| P4    | Atelier: một cảnh Giáng sinh 3D                                | ✅ đã ship                     |
+| P5    | Realis: ánh sáng phim, bàn tay mở quà, bảy thế giới            | ✅ đã ship                     |
+| P6    | Release hardening và handover                                  | ✅ đã ship                     |
+| P7    | Official Edition: readiness, world depth, completion, platform | 🚧 đang mở (release readiness) |
 
 P4 đã ship dưới dạng `v4.0.0`; `v4.1.0` thêm hand camera; `v4.2.0` thêm bảy
 hành trình món quà; `v4.2.1` thêm chòm sao bàn tay và lấy nét bằng đầu ngón trỏ;
@@ -278,9 +285,15 @@ di động, nhiệt/battery và webcam thật vẫn được ghi rõ là chưa �
 `v6.1.0` (bản bảo trì sau P6) thêm âm thanh thủ tục: pad nền đổi hợp âm theo
 từng thế giới quà, chuông tương tác và whoosh chuyển cảnh, tổng hợp bằng Web
 Audio trên máy — mặc định tắt, có công tắc và âm lượng, và không bao giờ mở micro.
-Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
+`v6.2.0` (bản bảo trì sau P6) thêm bộ scenery CC0 đầy đủ gồm 18 file (15,45 MiB
+trong ngân sách 16 MiB) và đá PBR dựng sẵn tại lò sưởi. P7 — **Official Edition**
+mở ngày 21/12/2026: mỗi thế giới quà chuyển lên sân khấu riêng trên vòng tròn
+quanh khoảng rừng, và track release readiness thêm ngân sách bundle, snapshot bộ
+nhớ GPU, kiểm thử mất/khôi phục WebGL context cùng kiểm thử rò rỉ tài nguyên qua
+bảy thế giới; phát hành `7.0.0` vẫn chờ quyết định license/ký tag và các track
+tiếp theo. Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
 [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md),
-[`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md) và
+[`docs/P7-GATE.md`](docs/P7-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md) và
 [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -290,7 +303,7 @@ Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng co
 | ------------------------------------------------------------ | --------------------------------------------- |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)               | Luồng render, simulation, input và lifecycle  |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md)                     | ADR: những lựa chọn và cái giá của chúng      |
-| [`docs/P0`](docs/P0-GATE.md)…[`P6`](docs/P6-GATE.md)         | Gate criteria và bằng chứng từng phase        |
+| [`docs/P0`](docs/P0-GATE.md)…[`P7`](docs/P7-GATE.md)         | Gate criteria và bằng chứng từng phase        |
 | [`docs/HANDOVER.md`](docs/HANDOVER.md)                       | Checklist bàn giao cho maintainer / AI agent  |
 | [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md)         | Release, rollback, sự cố và trạng thái ký tag |
 | [`docs/DEVICE-MATRIX.md`](docs/DEVICE-MATRIX.md)             | Ma trận thiết bị, giao thức nhiệt/battery     |
@@ -321,9 +334,19 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
-- **P6 is shipped:** `v6.0.0` at
+- **P7 — Official Edition is open:** `v6.2.0` is live at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
-  All seven phases are closed; the repository is in maintenance mode.
+  Release readiness is the first P7 track and is implemented on this branch:
+  a bundle-byte budget inside `verify`, live GPU geometry/texture counts and
+  rendered-frame counts in `snapshot()`, a WebGL context loss/restore journey,
+  and a two-cycle seven-world resource-stability journey. `7.0.0` has not been
+  tagged; the owner decisions on license and tag signing remain open. See
+  [`docs/P7-GATE.md`](docs/P7-GATE.md) for evidence and the not-measured list.
+- **Separate stages (v6.2.0 maintenance):** each gift's world now stands on its
+  own stage on a ring around the clearing, and the arrival camera lands on the
+  clearing-facing side looking outward, so the tree and gift row leave the
+  frame. Procedural fallback, local-only privacy and all input paths are
+  unchanged; see [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md).
 - **Procedural audio (v6.1.0):** an output-only Web Audio engine adds a quiet
   pad that follows each gift's chord, bell transients and a passage whoosh, with
   a sound switch and volume in Settings. Nothing is captured or downloaded;
@@ -385,9 +408,12 @@ bilingual message.
 - **Privacy:** local-only camera processing, no recording, no upload,
   `localStorage` settings, no analytics or third-party runtime requests.
 - **Performance:** capability budgets, not promises. Measured evidence lives in
-  [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md) and
-  [`docs/benchmarks/README.md`](docs/benchmarks/README.md). Mobile, low-end,
-  thermal, battery and real-webcam calibration remain explicitly unmeasured.
+  [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md),
+  [`docs/P7-GATE.md`](docs/P7-GATE.md) and
+  [`docs/benchmarks/README.md`](docs/benchmarks/README.md); the P7 readiness
+  benchmark records `1440 × 900` DPR 1 on the reference desktop at the 60 Hz
+  display cap. Mobile, low-end, thermal, battery and real-webcam calibration
+  remain explicitly unmeasured.
 
 ```bash
 npm ci
@@ -418,7 +444,7 @@ release.
 
 Chưa chọn license. Repository công khai để review và cộng tác, nhưng không cấp
 quyền tái sử dụng ngoài điều khoản của GitHub. Quyết định license vẫn mở tại
-`v6.2.0`.
+`v6.2.0` và là điều kiện chủ dự án cần chốt trước khi phát hành `7.0.0`.
 
 ## Credits
 

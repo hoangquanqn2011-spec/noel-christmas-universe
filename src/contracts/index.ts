@@ -21,6 +21,7 @@ export type {
   PassagePhase,
   PassageSnapshot,
   RealisSnapshot,
+  RendererMemorySnapshot,
   WorldSnapshot,
 } from './atelier';
 export {
@@ -28,6 +29,7 @@ export {
   GIFT_IDS,
   IDLE_GRAB_SNAPSHOT,
   IDLE_PASSAGE_SNAPSHOT,
+  IDLE_RENDERER_MEMORY_SNAPSHOT,
   IDLE_WORLD_SNAPSHOT,
   PASSAGE_PHASES,
   PROCEDURAL_REALIS_SNAPSHOT,

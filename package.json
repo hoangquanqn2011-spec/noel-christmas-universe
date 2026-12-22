@@ -25,10 +25,11 @@
     "benchmark:hand-camera": "node scripts/benchmark-hand-camera.mjs",
     "measure:camera": "node scripts/measure-camera.mjs",
     "check": "node scripts/check-project.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "setup:assets": "node scripts/setup-assets.mjs",
     "setup:scenery": "node scripts/setup-scenery.mjs",
     "docs:screenshots": "node scripts/capture-preview.mjs",
-    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run check && npm run build",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run check && npm run build && npm run check:bundle",
     "package:release": "node scripts/check-release.mjs"
   },
   "dependencies": {

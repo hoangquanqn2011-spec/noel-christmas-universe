@@ -196,7 +196,8 @@ in [`P6-GATE.md`](P6-GATE.md).
 
 ## Maintenance releases (post-P6)
 
-With P6 closed, only owner-approved maintenance releases change the project.
+With P6 closed, owner-approved maintenance releases (and, since 2026-12-21,
+the owner-approved P7 phase) change the project.
 
 - **`v6.1.0` (2026-12-18) — procedural audio.** Output-only Web Audio pad,
   per-gift chords, interaction bells and a passage whoosh, plus the previously
@@ -212,6 +213,30 @@ With P6 closed, only owner-approved maintenance releases change the project.
   and post-build.
   Retuned tree, paper and film grade; no runtime network, camera or audio
   capture change. See [`ASSETS.md`](ASSETS.md).
+
+## P7 — Official Edition (opened 2026-12-21, in progress)
+
+Owner-approved follow-on phase after the P6 maintenance line. Release readiness
+comes first; the target release is `7.0.0`. The gate document is
+[`P7-GATE.md`](P7-GATE.md).
+
+- **Release readiness (implemented; gates green locally).** Bundle budget inside
+  `verify`, live GPU memory and frame-count snapshot, context-loss recovery
+  journey, two-cycle seven-world resource stability, reference benchmark archive,
+  accessibility/i18n/privacy audit, and honestly labelled device, thermal and
+  real-webcam gaps. See [`P7-GATE.md`](P7-GATE.md).
+- **World depth (planned).** Authored arrival beats, parallax silhouettes, and
+  aspect-specific composition checks for the seven separate stages.
+- **Completion (planned).** World atlas with visited state, star finale, deep
+  links and optional keepsake capture, all local-only.
+- **Platform (planned).** Per-world procedural reverb, PWA/offline shell,
+  context-recovery UX and a refreshed landing/OG presentation.
+- **Brand and handover (planned).** Credits/licences panel, onboarding, README
+  and release documentation refresh.
+
+**Gate:** `docs/P7-GATE.md` acceptance criteria met with evidence; owner
+decisions (license, tag signing and release content) recorded; release tag and
+live URL verified.
 
 ## Standing constraints
 

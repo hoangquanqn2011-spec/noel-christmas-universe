@@ -116,6 +116,17 @@ export const IDLE_WORLD_SNAPSHOT: WorldSnapshot = {
   light: 0,
 };
 
+/** Live GPU resource counts reported by Three's `renderer.info.memory`. */
+export interface RendererMemorySnapshot {
+  readonly geometries: number;
+  readonly textures: number;
+}
+
+export const IDLE_RENDERER_MEMORY_SNAPSHOT: RendererMemorySnapshot = {
+  geometries: 0,
+  textures: 0,
+};
+
 export interface AtelierSnapshot {
   readonly selected: AtelierTargetId | null;
   readonly hovered: GiftId | null;
@@ -123,6 +134,9 @@ export interface AtelierSnapshot {
   readonly focusDistance: number;
   readonly drawCalls: number;
   readonly triangles: number;
+  /** Frames rendered since the scene was created; proves the loop is live. */
+  readonly frames: number;
+  readonly memory: RendererMemorySnapshot;
   readonly gifts: number;
   readonly needleTufts: number;
   readonly tier: string;

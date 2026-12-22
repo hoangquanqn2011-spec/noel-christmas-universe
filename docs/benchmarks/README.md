@@ -7,24 +7,26 @@ can always be compared against what shipped before it.
 
 ## Index
 
-| File                   | Version / phase             | Measures                                                                             | Machine / environment                                          |
-| ---------------------- | --------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `p1-particles.json`    | P1 legacy particle engine   | Per-tier, per-state frame pacing and GPU resource leak cycles                        | Reference desktop, headed Chrome, `1440 × 900`                 |
-| `p2-environments.json` | P2 legacy environment mixer | Transition duration and renderer resource counts across four presets                 | Reference desktop                                              |
-| `p3-gestures.json`     | P3 gesture pipeline         | Synthetic landmark → `GestureControl` CPU cost; excludes MediaPipe inference         | Reference desktop, synthetic fixtures                          |
-| `p4-atelier.json`      | P4 Atelier                  | Per-tier frame pacing, draw calls, triangles, focus-pull settle                      | Reference desktop, Chrome, `1440 × 900`, DPR `1`               |
-| `p4-hand-camera.json`  | P4 hand camera              | Synthetic-hand frame cost against idle                                               | Reference desktop, synthetic landmarks; MediaPipe not measured |
-| `p5-atelier.json`      | P5 v5.0.0                   | Frame pacing per tier with CC0 scenery / IBL / shadows                               | Reference desktop, `1440 × 900`, DPR `1`                       |
-| `p5-atelier-5.1.json`  | P5 v5.1.0                   | Same harness with pinch-grab                                                         | Reference desktop                                              |
-| `p5-atelier-5.2.json`  | P5 v5.2.0                   | Base tiers plus Ember Hearth `world` block                                           | Reference desktop                                              |
-| `p5-atelier-5.3.json`  | P5 v5.3.0                   | Base tiers plus all seven authored worlds                                            | Reference desktop, `1440 × 900`, DPR `1`                       |
-| `p6-atelier.json`      | P6 v6.0.0                   | Regression check of the P5 seven-world scene after the adaptive governor integration | Reference desktop, `1440 × 900`, DPR `1`                       |
+| File                        | Version / phase             | Measures                                                                             | Machine / environment                                           |
+| --------------------------- | --------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `p1-particles.json`         | P1 legacy particle engine   | Per-tier, per-state frame pacing and GPU resource leak cycles                        | Reference desktop, headed Chrome, `1440 × 900`                  |
+| `p2-environments.json`      | P2 legacy environment mixer | Transition duration and renderer resource counts across four presets                 | Reference desktop                                               |
+| `p3-gestures.json`          | P3 gesture pipeline         | Synthetic landmark → `GestureControl` CPU cost; excludes MediaPipe inference         | Reference desktop, synthetic fixtures                           |
+| `p4-atelier.json`           | P4 Atelier                  | Per-tier frame pacing, draw calls, triangles, focus-pull settle                      | Reference desktop, Chrome, `1440 × 900`, DPR `1`                |
+| `p4-hand-camera.json`       | P4 hand camera              | Synthetic-hand frame cost against idle                                               | Reference desktop, synthetic landmarks; MediaPipe not measured  |
+| `p5-atelier.json`           | P5 v5.0.0                   | Frame pacing per tier with CC0 scenery / IBL / shadows                               | Reference desktop, `1440 × 900`, DPR `1`                        |
+| `p5-atelier-5.1.json`       | P5 v5.1.0                   | Same harness with pinch-grab                                                         | Reference desktop                                               |
+| `p5-atelier-5.2.json`       | P5 v5.2.0                   | Base tiers plus Ember Hearth `world` block                                           | Reference desktop                                               |
+| `p5-atelier-5.3.json`       | P5 v5.3.0                   | Base tiers plus all seven authored worlds                                            | Reference desktop, `1440 × 900`, DPR `1`                        |
+| `p6-atelier.json`           | P6 v6.0.0                   | Regression check of the P5 seven-world scene after the adaptive governor integration | Reference desktop, `1440 × 900`, DPR `1`                        |
+| `p7-atelier-readiness.json` | P7 readiness, v6.2.0        | Tier frame pacing plus all seven separate-stage worlds after the stage-ring change   | Reference desktop, `1440 × 900`, DPR `1`, Chrome 159.0.8154.108 |
 
-Reference machine for P4–P6 runs: Windows 11 Home (`win32 x64`), 13th Gen Intel
+Reference machine for P4–P7 runs: Windows 11 Home (`win32 x64`), 13th Gen Intel
 Core i7-13650HX (20 logical cores), 15.7 GB RAM, NVIDIA GeForce RTX 5060 Laptop
 GPU via ANGLE/D3D11; headless; device scale factor `1`; Chrome `158.0.8127.108`
-for the P5 runs and Chrome `159.0.8154.107` for the P6 run; Node recorded in
-each file (`v26.13.1` for the P6 run). Exact values are inside each JSON file
+for the P5 runs, Chrome `159.0.8154.107` for the P6 run and Chrome
+`159.0.8154.108` for the P7 readiness run; Node recorded in each file
+(`v26.13.1` for the P6 and P7 runs). Exact values are inside each JSON file
 under `environment`.
 
 ## How to run
@@ -68,3 +70,7 @@ file after following [`GESTURE-CALIBRATION.md`](../GESTURE-CALIBRATION.md).
 6. **Archive reproducibility.** `docs/benchmarks/p6-atelier.json` repeats the P5
    harness after the governor code landed; the governor itself is verified by
    unit and synthetic browser tests, not by an on-device benchmark.
+7. **Separate-stage worlds.** `docs/benchmarks/p7-atelier-readiness.json` runs
+   after each world moved to its own stage ring. It measures frame pacing while
+   one stage is open; it does not measure the passage flight itself on physical
+   devices.

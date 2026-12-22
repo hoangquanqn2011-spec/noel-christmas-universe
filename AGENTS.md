@@ -23,22 +23,25 @@ Hard boundaries:
 
 ## 2. Phase gates
 
-The project ships in seven gated phases. A phase is done only when its acceptance
-document is updated with evidence and the version tag exists.
+The project shipped in seven gated phases (P0–P6). A phase is done only when
+its acceptance document is updated with evidence and the version tag exists.
+P7 is an owner-approved follow-on phase opened on 2026-12-21.
 
-| Phase | Owns                                               |
-| ----- | -------------------------------------------------- |
-| P0    | Foundation, runtime shell, delivery pipeline       |
-| P1    | Particle engine and the seven states               |
-| P2    | Four data-driven environments and art direction    |
-| P3    | Two-hand MediaPipe gestures plus input fallback    |
-| P4    | Atelier scene, depth of field and premium messages |
-| P5    | Realis: filmic rendering, hand-grab, seven worlds  |
-| P6    | Release hardening, documentation and handover      |
+| Phase | Owns                                                                      |
+| ----- | ------------------------------------------------------------------------- |
+| P0    | Foundation, runtime shell, delivery pipeline                              |
+| P1    | Particle engine and the seven states                                      |
+| P2    | Four data-driven environments and art direction                           |
+| P3    | Two-hand MediaPipe gestures plus input fallback                           |
+| P4    | Atelier scene, depth of field and premium messages                        |
+| P5    | Realis: filmic rendering, hand-grab, seven worlds                         |
+| P6    | Release hardening, documentation and handover                             |
+| P7    | Official Edition: release readiness, world depth, completion and platform |
 
-Do not start the next phase while the current gate is red. P6 closes the
+Do not start the next phase while the current gate is red. P6 closed the
 seven-phase programme at `6.0.0`; after that the repository is in maintenance
-mode and a new phase needs explicit owner approval.
+mode and a new phase needs explicit owner approval. The owner opened P7 on
+2026-12-21 with release readiness first; its gate is `docs/P7-GATE.md`.
 
 ## 3. Branch, commit and PR rules
 
@@ -159,8 +162,9 @@ A change is not ready when any of these fail, even if the feature "works".
 ## 12. Current state
 
 - Version: `6.2.0` (post-P6 maintenance release, 2026-12-18; P6 closed at
-  `6.0.0` on 2026-12-17). All seven phases are closed; the repository is in
-  maintenance mode. Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
+  `6.0.0` on 2026-12-17). P7 — Official Edition is open by owner approval since
+  2026-12-21 (release readiness first; 7.0.0 not tagged yet). Evidence:
+  [`docs/P6-GATE.md`](docs/P6-GATE.md), [`docs/P7-GATE.md`](docs/P7-GATE.md),
   [`docs/HANDOVER.md`](docs/HANDOVER.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
@@ -211,5 +215,6 @@ A change is not ready when any of these fail, even if the feature "works".
   battery behaviour, high-DPR desktop cost, real-webcam accuracy/latency and
   real gesture thresholds. See `docs/DEVICE-MATRIX.md` and
   `docs/GESTURE-CALIBRATION.md` before touching any related claim.
-- Next gate: none — P6 is the final gate. Follow the handover checklist for
-  maintenance and do not silently begin a new phase.
+- Next gate: P7 — Official Edition. Release readiness is in progress in
+  [`docs/P7-GATE.md`](docs/P7-GATE.md); do not start world-depth, completion or
+  platform work until the readiness gate is green or the owner reprioritises.
