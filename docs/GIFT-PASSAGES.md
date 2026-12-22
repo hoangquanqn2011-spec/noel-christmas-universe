@@ -1,11 +1,11 @@
-# Gift passages — v4.2.0, separate stages post-v6.2.0
+# Gift passages — v4.2.0, separate stages and world depth in v7.0.0
 
 Status: **shipped in v4.2.0 (P4 line)**, extended with authored sets in
-`v5.2.0`–`v5.3.0`, and retuned so each gift opens its own spatial world on the
-current maintenance branch (2026-12-20). Opening any of the seven gifts carries
-the clearing into that gift's own stage before the message card appears. The
-journey is authored, timed and reversible; it is not a loading screen and it
-does not gate the star.
+`v5.2.0`–`v5.3.0`, moved onto separate stages in the `v6.2.0`–`7.0.0` line, and
+given arrival beats, foreground parallax and portrait composition in `v7.0.0`
+(2026-12-22). Opening any of the seven gifts carries the clearing into that
+gift's own stage before the message card appears. The journey is authored, timed
+and reversible; it is not a loading screen and it does not gate the star.
 
 This document records what was built, how it behaves, and what has not been
 measured. It does not replace the released [P4 gate](P4-GATE.md).
@@ -92,7 +92,7 @@ Every passage brings its own set. `hearth.ts` builds the Ember Hearth;
 | `plum`     | Blossom-covered plum tree and a stone bench                                 |
 | `frost`    | Ice door, a frozen glass pane and hanging icicles                           |
 
-### 3.2 Separate stages (post-v6.2.0)
+### 3.2 Separate stages (v7.0.0)
 
 The sets no longer flank the gift row. Each gift owns a stage on a ring of
 radius ≈ 21 around the clearing, at least ≈ 12.6 units from any other stage,
@@ -115,10 +115,11 @@ listed in `GIFT_PASSAGES[id].stage`:
 - **Arrival pose.** `passageArrivalPose(stage, camera, aspect)` puts the camera
   on the clearing side of the stage, looking outward at it, so the tree and
   gift row are behind the camera. Narrow frames pull the camera back (up to
-  `1.4×`) to keep the set in the horizontal field of view. Wide frames
-  (aspect ≥ `1.45`) shift the aim `1.15` units along the stage's right so the
-  centrepiece sits left of the message card; the depth-of-field focus still
-  targets the stage centre (`focusX/Y/Z`).
+  `1.4×`) to keep the set in the horizontal field of view and lift the camera
+  and aim above the stacked message card (portrait blend begins below aspect
+  `0.92`). Wide frames (aspect ≥ `1.45`) shift the aim `1.15` units along the
+  stage's right so the centrepiece sits left of the message card; the
+  depth-of-field focus still targets the stage centre (`focusX/Y/Z`).
 - **Flight path.** The camera blends between the clearing pose and the arrival
   pose on a polar arc around the clearing with a small vertical lift, so it
   never crosses the tree. If the viewer switches directly from one gift to
@@ -142,6 +143,35 @@ No set adds a binary, a texture download or a network request.
 `snapshot().world` reports `{ id, mix, props, light }`, and the benchmark records
 each world separately.
 
+### 3.3 Arrival beat and foreground parallax (v7.0.0)
+
+Each `GiftPassageSpec` carries a `beat` (`push`, `rise`, `bloom`, `motes`,
+`seconds`). `passageBeatAt(elapsedMs, seconds)` is a single `sin²` breath that
+starts when the wall-clock journey reaches `PASSAGE_ARRIVAL_MS`, peaks in the
+middle of its window and returns to rest. It never loops while the card stays
+open and it is disabled under reduced motion.
+
+| Gift       | `push` | `rise` | `bloom` | `motes` | `seconds` |
+| ---------- | ------ | ------ | ------- | ------- | --------- |
+| `ember`    | 0.42   | 0.05   | 1.16    | 1.20    | 4.6       |
+| `pine`     | 0.34   | 0.07   | 1.10    | 1.12    | 5.2       |
+| `ivory`    | 0.30   | 0.04   | 1.12    | 1.10    | 4.2       |
+| `midnight` | 0.50   | 0.12   | 1.18    | 1.25    | 5.8       |
+| `gilded`   | 0.36   | 0.05   | 1.14    | 1.15    | 4.8       |
+| `plum`     | 0.40   | 0.06   | 1.12    | 1.18    | 5.0       |
+| `frost`    | 0.32   | 0.05   | 1.12    | 1.12    | 5.4       |
+
+- **Push and rise** move the arrived camera slightly toward and above the
+  stage; **bloom** and **motes** multiply the scene's bloom strength and passage
+  mote intensity by the same beat.
+- **Foreground parallax** applies while the passage camera blend is active:
+  pointer X/Y shifts the camera up to `0.34`/`0.12` units while the look target
+  follows at `0.2`/`0.06`, so the authored set slides against the sky instead of
+  behaving like a flat backdrop. Reduced motion skips it.
+- **Aspect composition** is handled inside `passageArrivalPose`, which is called
+  every resize; the arrival yaw, aim shift and portrait lift follow the current
+  aspect without moving the stage itself.
+
 ## 4. Input and accessibility
 
 - Pressing `1`–`7`, clicking a gift or activating its projected control starts
@@ -161,7 +191,10 @@ each world separately.
   immediately: the scene cuts straight to the active world's stage arrival pose
   (no travel, drift, roll or camera arc), the palette is applied and motes run at
   reduced intensity. Closing the card cuts straight back to the clearing pose.
-- Selecting the star never starts a passage; its message remains immediate.
+- Selecting the star never starts a passage; its message remains immediate. In
+  `v7.0.0` the star card swaps to the finale copy once all seven worlds have
+  been visited, and the moment a passage arrives records that world in
+  `noel.visits.v1` (see [`PRIVACY.md`](PRIVACY.md)).
 - Changing quality rebuilds the scene without replaying a journey the viewer
   already finished.
 
@@ -201,20 +234,20 @@ outrun the assertions on software WebGL.
 
 Coverage:
 
-| Check                                                        | Command                                      | Result                            |
-| ------------------------------------------------------------ | -------------------------------------------- | --------------------------------- |
-| Seven passages, palette ranges, phase/progress/easing bounds | `npx vitest run tests/unit/passages.test.ts` | 7 passed                          |
-| All unit tests                                               | `npm test`                                   | 184 passed                        |
-| Gift journeys, skip, Escape, reduced motion, axe             | `npm run test:browser`                       | 30 passed                         |
-| Full local gate                                              | `npm run verify`                             | 17 checks passed, build succeeded |
-| Browser gate                                                 | `npm run test:browser`                       | 30 passed                         |
+| Check                                                             | Command                                      | Result                            |
+| ----------------------------------------------------------------- | -------------------------------------------- | --------------------------------- |
+| Seven passages, palette ranges, phase/progress/easing/beat bounds | `npx vitest run tests/unit/passages.test.ts` | 11 passed                         |
+| All unit tests                                                    | `npm test`                                   | 275 passed                        |
+| Gift journeys, skip, Escape, reduced motion, atlas finale, axe    | `npm run test:browser`                       | 45 passed locally (2026-12-22)    |
+| Full local gate                                                   | `npm run verify`                             | 23 checks passed, build succeeded |
+| Browser gate                                                      | `npm run test:browser`                       | 45 passed locally                 |
 
 ## 7. Not measured
 
-- **Per-passage frame cost.** The motes add one small draw and the palette work
-  reuses existing uniforms, but the seven worlds have not been benchmarked
-  separately. `p4-atelier.json` and `p4-hand-camera.json` describe the base
-  clearing, not each passage.
+- **Per-passage frame cost on physical devices.** The P7 readiness benchmark
+  measured each separate stage on the reference desktop (p95 `16.8–17 ms` at the
+  60 Hz cap, `111–159` draw calls); mobile, low-end and thermal behaviour remain
+  unmeasured and are listed in [`DEVICE-MATRIX.md`](DEVICE-MATRIX.md).
 - **A real-webcam session.** Hand tracking evidence remains synthetic; see
   [`HAND-CAMERA.md`](HAND-CAMERA.md).
 - **Subjective pacing on low-end phones.** The timings are authored, not

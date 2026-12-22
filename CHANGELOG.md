@@ -6,26 +6,55 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
-A post-P6 improvement that starts P7 (Official Edition) and upgrades the gift
-passages. Each of the seven gifts now opens onto its own authored stage on a
-ring around the clearing instead of sharing the backdrop behind the gift row,
-so opening a gift feels like stepping into a separate spatial world. The P7
-readiness pass adds a bundle-byte budget, live GPU memory reporting, and
-automated context-loss and resource-stability journeys. Procedural fallback, the
-asset budget, the local-only privacy surface and every input path are unchanged;
-no new asset, dependency or runtime request is added.
+## [7.0.0] — 2026-12-22
+
+**P7 — Official Edition.** Seven gifts now open into seven spatial worlds on
+their own stages, the journey has a completion loop and a finale, sound gains a
+procedural room per world, and a same-origin service worker makes the built app
+work offline. The source is released under the MIT licence. No runtime
+third-party request, microphone capture, analytics or new runtime dependency is
+added; procedural fallback, the 16 MiB scenery budget, the local-only privacy
+surface and every input path are preserved.
 
 ### Added
 
-- **P7 release readiness.** `npm run check:bundle` (run inside
-  `npm run verify`) enforces raw/gzip budgets for initial JS/CSS and keeps the
-  MediaPipe vision bundle a separate lazy chunk. `snapshot().memory` reports
-  live `renderer.info.memory` counts.
-- **Recovery and stability coverage.** Playwright journeys lose and restore the
-  WebGL context through `WEBGL_lose_context` without reloading, and visit all
-  seven worlds while asserting GPU geometry/texture counts stay flat.
-- **P7 gate.** `docs/P7-GATE.md` records the audit, acceptance criteria, owner
-  decisions and what remains unmeasured.
+- **World depth.** Each gift passage carries an authored `PassageBeat`
+  (`push`, `rise`, `bloom`, `motes`, `seconds`); `passageBeatAt` raises a single
+  `sin²` breath after arrival (disabled under reduced motion). A foreground
+  parallax shifts the arrived camera with pointer movement, and
+  `passageArrivalPose` lifts the camera and aim on portrait frames so the set
+  reads above the stacked message card.
+- **Completion loop.** `src/core/visit-store.ts` keeps opened worlds and the
+  star in a separate `localStorage` key, `noel.visits.v1` (canonical order,
+  defensive parsing, quota-safe). Settings gains a **World atlas** with visited
+  state and quick return to any world, plus a progress line in the scene; opening
+  all seven unlocks the star's finale card and announces `Đã mở đủ bảy thế giới.`
+- **Shareable links.** `?gift=ember` … `?gift=star` (or a matching hash) opens
+  that world directly, and the open world is mirrored into the address bar with
+  `history.replaceState` without touching `?debug` or other parameters.
+- **Audio depth.** `REVERB_PROFILES` gives every gift, the star and the intro its
+  own generated convolution room (noise impulse built from a deterministic seed,
+  no sample file); the pad ducks under each chime and the context fades and
+  suspends while the tab is hidden, resuming in the same room on return. The
+  debug snapshot now exposes `reverb` and `pageSuspended`.
+- **Platform.** A webserver manifest (`public/manifest.webmanifest`) with
+  generated 192/512/maskable icons and Apple touch icon, refreshed Open Graph /
+  Twitter / canonical metadata and a 1280×640 `public/social-preview.png`. A
+  versioned same-origin service worker (`public/sw.js`, cache `noel-shell-7.0.0`)
+  is registered only in production builds; navigation is network-first and
+  static assets cache-first, with older `noel-*` caches removed on activation.
+  `npm run icons:generate` redraws every brand raster with Node's built-in zlib.
+- **Brand and documentation.** Credits and licences section in Settings, an MIT
+  `LICENSE` and `"license": "MIT"`, and the P7 gate document
+  (`docs/P7-GATE.md`) with audit, acceptance criteria, owner decisions and the
+  not-measured list.
+- **P7 release readiness.** `npm run check:bundle` (run inside `npm run verify`)
+  enforces raw/gzip budgets for initial JS/CSS and keeps the MediaPipe vision
+  bundle a separate lazy chunk. `snapshot().memory` reports live
+  `renderer.info.memory` counts and `snapshot().frames` counts completed
+  renders. Playwright journeys lose and restore the WebGL context through
+  `WEBGL_lose_context` without reloading, and visit all seven worlds twice while
+  asserting GPU geometry/texture counts stay flat.
 
 ### Changed
 
@@ -35,28 +64,36 @@ no new asset, dependency or runtime request is added.
   `passageStageYaw(stage)` faces the set's open side toward the clearing;
   stages are placed once at scene start and never moved on resize. `hearth.ts`
   and `worlds.ts` drop the old near-gift placement helpers.
-- **Arrival camera.** `passageArrivalPose(stage, camera, aspect)` puts the
-  camera on the clearing side looking outward at the stage, pulling back on
-  narrow frames and, on wide frames, aiming `1.15` units to the stage's right so
-  the centrepiece sits clear of the message card. Depth-of-field focus still
-  targets the stage centre.
-- **Orbit flight path.** The camera travels on a polar arc around the clearing
-  with a slight lift instead of a straight chord, and a direct gift-to-gift
-  switch starts from the captured live camera pose so the move never cuts
-  through the tree. Closing the card orbits back to the clearing.
+- **Arrival camera and orbit.** `passageArrivalPose` puts the camera on the
+  clearing side looking outward at the stage, pulling back on narrow frames and
+  lifting on portrait frames; wide frames aim `1.15` units to the stage's right
+  so the centrepiece sits clear of the message card. The camera travels on a
+  polar arc around the clearing, direct gift-to-gift switches start from the
+  live camera pose, and closing the card orbits back to the clearing.
 - **Stage atmosphere.** Mote emission, the snowfall field, the ground snow
   detail/warm pool (`atmosphere.setCenter`) and the dimmed gift row follow the
-  active stage; the distant silhouette pines fade while a world is on screen.
-- **Quieter arrival frame.** While a message card is open the scene caption
-  fades out completely and the gift row dims behind the active world.
+  active stage; distant silhouette pines fade while a world is on screen and
+  the scene caption fades out while a card is open.
+- **Copy and onboarding.** Vietnamese and English intro/scene copy introduces
+  the seven worlds; the intro phase reads Official Edition · Seven worlds.
+- **Service-worker cache version.** `public/sw.js` `CACHE_VERSION` must equal
+  `package.json`, enforced by `scripts/check-project.mjs`.
 
 ### Tests
 
-- Unit coverage for stage ring placement, yaw orientation, wide/narrow arrival
-  framing and the simplified world/hearth builders.
-- `npm run verify` (typecheck, lint, format, 260 unit tests, 21 integrity
-  checks, build) and `npm run test:browser` (40 journeys including axe checks)
-  pass. No frame-rate, device or thermal claim is made.
+- New unit coverage: `tests/unit/visit-store.test.ts` (visits persistence,
+  filtering and quota safety), per-world reverb profiles in
+  `tests/unit/audio-harmony.test.ts`, arrival beat bounds and portrait framing in
+  `tests/unit/passages.test.ts`. 275 unit tests pass.
+- New browser journeys: deep-link open plus URL sync, seven-world atlas and
+  star finale with axe, and the production-preview offline reload. 45 Playwright
+  journeys pass locally, including context-loss recovery and two-cycle resource
+  stability.
+- `npm run verify` passes with 23 integrity checks covering the completion
+  loop, audio contract and PWA/offline contract, and bundle budget
+  (`initial JS 996,272 B raw / 263,942 B gzip, CSS 36,338 B / 7,960 B, lazy
+  vision 154,074 B / 44,950 B`). No frame-rate, physical-device, thermal or
+  real-webcam claim is made.
 
 ## [6.2.0] — 2026-12-18
 

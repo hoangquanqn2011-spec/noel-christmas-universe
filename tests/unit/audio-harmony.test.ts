@@ -7,6 +7,8 @@ import {
   chordFrequencies,
   GIFT_CHORDS,
   midiToFrequency,
+  REVERB_PROFILES,
+  reverbProfile,
 } from '@/features/audio/harmony';
 
 describe('audio harmony', () => {
@@ -69,5 +71,25 @@ describe('audio harmony', () => {
     const partials = bellFrequencies(440);
     expect(partials[0]).toBe(440);
     for (const frequency of partials.slice(1)) expect(frequency).toBeGreaterThan(440);
+  });
+
+  it('gives every scene its own room within quiet bounds', () => {
+    for (const scene of AUDIO_SCENE_IDS) {
+      const profile = REVERB_PROFILES[scene];
+      expect(profile.scene).toBe(scene);
+      expect(profile.decay).toBeGreaterThanOrEqual(1);
+      expect(profile.decay).toBeLessThanOrEqual(5);
+      expect(profile.damping).toBeGreaterThanOrEqual(0);
+      expect(profile.damping).toBeLessThanOrEqual(1);
+      expect(profile.mix).toBeGreaterThan(0.1);
+      expect(profile.mix).toBeLessThanOrEqual(0.4);
+    }
+  });
+
+  it('uses the clearing room for the neutral scene', () => {
+    expect(reverbProfile(null)).toBe(REVERB_PROFILES.intro);
+    expect(REVERB_PROFILES.frost.decay).toBeGreaterThan(REVERB_PROFILES.ember.decay);
+    expect(REVERB_PROFILES.star.decay).toBeGreaterThan(REVERB_PROFILES.frost.decay);
+    expect(REVERB_PROFILES.frost.damping).toBeLessThan(REVERB_PROFILES.ember.damping);
   });
 });

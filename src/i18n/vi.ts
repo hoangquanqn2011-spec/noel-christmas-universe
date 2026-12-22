@@ -5,15 +5,15 @@ export const vi = {
   'intro.eyebrow': 'NOËL · VŨ TRỤ GIÁNG SINH',
   'intro.title': 'Một vũ trụ Giáng sinh',
   'intro.subtitle':
-    'Ánh sáng, hạt và chuyển động — một trải nghiệm Giáng sinh điện ảnh, được tạo nên từ chính bạn.',
+    'Ánh sáng, hạt và chuyển động — một khoảng rừng Giáng sinh điện ảnh, nơi bảy món quà mở ra bảy thế giới.',
   'intro.enter': 'Bước vào vũ trụ',
   'intro.hint': 'Không cần camera. Chuột, bàn phím và chạm đều hoạt động.',
   'intro.privacy': 'Không ghi âm. Không tải lên. Không phân tích.',
-  'intro.phase': 'Bản xem trước P2 · Bốn thế giới',
+  'intro.phase': 'Bản chính thức · Bảy thế giới',
   'intro.language': 'Ngôn ngữ',
 
   'stage.title': 'Bảy trạng thái ánh sáng',
-  'stage.phase': 'GIAI ĐOẠN 2 · {environment}',
+  'stage.phase': 'GIAI ĐOẠN 7 · {environment}',
   'stage.status': 'WebGL2 · {tier}',
   'stage.pointerHint': 'Di chuyển chuột hoặc chạm để cảm nhận không gian.',
 
@@ -85,6 +85,17 @@ export const vi = {
   'settings.privacyTitle': 'Quyền riêng tư',
   'settings.privacyBody':
     'Camera là tùy chọn và chỉ bật khi bạn bấm. Khung hình được xử lý trên thiết bị, không ghi và không tải lên. Cài đặt cùng thế giới đã chọn chỉ lưu trên máy.',
+  'settings.atlasTitle': 'Bản đồ thế giới',
+  'settings.atlasProgress': 'Đã mở {count}/7 thế giới.',
+  'settings.atlasComplete': 'Bạn đã mở đủ bảy thế giới. Ngôi sao đang chờ.',
+  'settings.atlasVisited': 'Đã mở',
+  'settings.atlasUnvisited': 'Chưa mở',
+  'settings.atlasStar': 'Ngôi sao',
+  'settings.atlasHint': 'Chọn một thế giới để quay lại. Tiến trình chỉ lưu trên máy này.',
+  'settings.creditsTitle': 'Ghi công và giấy phép',
+  'settings.creditsBody':
+    'NOËL được làm từ mã nguồn mở, âm thanh thủ tục và tài nguyên CC0. Khi chạy, ứng dụng không gửi yêu cầu nào tới bên thứ ba.',
+  'settings.creditsNote': 'Mã nguồn và tác phẩm thủ tục của NOËL theo giấy phép MIT.',
   'settings.version': 'Phiên bản {version}',
   'settings.languageChanged': 'Đã chuyển sang Tiếng Việt.',
 
@@ -158,20 +169,23 @@ export const vi = {
     'Thiết bị này không hỗ trợ render target số thực, nên các hạt ánh sáng sẽ không hiển thị.',
   'toast.contextLost': 'Kết nối đồ họa bị gián đoạn. Đang thử khôi phục…',
   'toast.contextRestored': 'Đã khôi phục kết nối đồ họa.',
+  'toast.atlasComplete': 'Đã mở đủ bảy thế giới. Ngôi sao đang chờ bạn.',
 
   'a11y.canvas': 'Không gian ánh sáng Giáng sinh tương tác',
 
   'atelier.intro.eyebrow': 'NOËL · ĐÊM GIÁNG SINH',
-  'atelier.intro.title': 'Một cây thông,\nbảy món quà.',
+  'atelier.intro.title': 'Một cây thông,\nbảy thế giới.',
   'atelier.intro.subtitle':
-    'Một khoảng lặng được làm bằng ánh sáng. Chạm vào từng món quà để mở một lời nhắn dành riêng cho đêm nay.',
+    'Một khoảng lặng được làm bằng ánh sáng. Mở từng món quà để bước vào thế giới riêng của nó, rồi trở lại với điều ước cuối cùng.',
   'atelier.intro.enter': 'Bước vào ánh sáng',
   'atelier.intro.hint': 'Chuột, bàn phím hoặc chạm — không cần camera.',
   'atelier.intro.privacy': 'Không ghi âm. Không ghi hình. Không tải lên.',
   'atelier.intro.language': 'Ngôn ngữ',
   'atelier.scene.eyebrow': 'ĐÊM GIÁNG SINH · 2026',
-  'atelier.scene.title': 'Một cây thông, bảy món quà',
-  'atelier.scene.subtitle': 'Chạm vào một món quà. Mỗi món giữ một lời nhắn.',
+  'atelier.scene.title': 'Một cây thông, bảy thế giới',
+  'atelier.scene.subtitle': 'Chạm vào một món quà để mở thế giới của nó.',
+  'atelier.scene.progress': '{count}/7 thế giới đã mở',
+  'atelier.scene.progressComplete': 'Đủ bảy thế giới · chạm ngôi sao',
   'atelier.targets.label': 'Bảy món quà và ngôi sao',
   'atelier.target.gift': 'Mở món quà {index}: {name}',
   'atelier.target.star': 'Chạm vào ngôi sao',
@@ -180,6 +194,7 @@ export const vi = {
   'atelier.card.close': 'Đóng lời nhắn',
   'atelier.card.hint': 'Chọn món quà khác hoặc nhấn 1–7.',
   'atelier.card.starHint': 'Nhấn Esc để trở lại không gian.',
+  'atelier.card.finaleHint': 'Nhấn Esc để trở lại không gian. Bảy thế giới vẫn ở đó.',
   'atelier.card.signature': '— NOËL',
   'atelier.passage.label': 'Hành trình món quà',
   'atelier.passage.eyebrow': 'MÓN QUÀ {index} · {world}',
@@ -251,6 +266,10 @@ export const vi = {
   'atelier.star.title': 'Điều ước không cần đúng chỗ.',
   'atelier.star.body':
     'Chạm vào ngôi sao, nhắm mắt, và giữ điều ước ấy thêm một nhịp. Có những điều chỉ đến khi ta không còn cố kiểm soát ánh sáng của mình nữa.',
+  'atelier.star.finaleKicker': 'MÓN QUÀ ★ · TRỌN VẸN',
+  'atelier.star.finaleTitle': 'Bảy thế giới, một điều ước.',
+  'atelier.star.finaleBody':
+    'Bạn đã đi qua cả bảy món quà. Điều ước cuối cùng không còn là một món quà nữa — đó là điều bạn mang theo khi trở lại khoảng rừng.',
 } as const;
 
 export type TranslationKey = keyof typeof vi;

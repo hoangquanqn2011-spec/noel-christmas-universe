@@ -13,6 +13,7 @@ export default tseslint.config(
       'public/mediapipe/**',
       'public/models/**',
       'public/wasm/**',
+      'public/sw.js',
     ],
   },
   js.configs.recommended,

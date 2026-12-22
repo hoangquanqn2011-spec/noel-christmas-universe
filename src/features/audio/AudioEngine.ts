@@ -1,5 +1,11 @@
 import type { AudioContextState, AudioSnapshot } from '@/contracts';
-import { chordFrequencies, GIFT_CHORDS, type AudioSceneId } from './harmony';
+import {
+  chordFrequencies,
+  GIFT_CHORDS,
+  reverbProfile,
+  type AudioSceneId,
+  type ReverbProfile,
+} from './harmony';
 
 export type ChimeKind = 'enter' | 'select' | 'passage' | 'arrive' | 'close' | 'star';
 
@@ -20,6 +26,20 @@ const AIR_LEVEL = 0.02;
 const FADE_IN_SECONDS = 1.6;
 const FADE_OUT_SECONDS = 0.7;
 const SUSPEND_DELAY_MS = 900;
+const REVERB_SEND_LEVEL = 0.9;
+const REVERB_FADE_SECONDS = 0.6;
+const PAGE_FADE_SECONDS = 0.18;
+const PAGE_SUSPEND_DELAY_MS = 260;
+
+/** How far each transient pushes the pad down, and for how long. */
+const DUCK: Record<ChimeKind, { readonly amount: number; readonly hold: number }> = {
+  enter: { amount: 0.7, hold: 0.5 },
+  select: { amount: 0.8, hold: 0.25 },
+  passage: { amount: 0.45, hold: 0.5 },
+  arrive: { amount: 0.55, hold: 0.6 },
+  close: { amount: 0.75, hold: 0.3 },
+  star: { amount: 0.6, hold: 0.8 },
+};
 
 const clamp01 = (value: number): number =>
   Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
@@ -44,10 +64,17 @@ export class AudioEngine {
   private lfo: OscillatorNode | null = null;
   private air: AudioBufferSourceNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private reverbSend: GainNode | null = null;
+  private convolver: ConvolverNode | null = null;
+  private reverbGain: GainNode | null = null;
+  private reverbScene: AudioSceneId | null = null;
+  private readonly impulses = new Map<AudioSceneId, AudioBuffer>();
   private enabled: boolean;
   private volume: number;
   private scene: AudioSceneId | null = null;
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
+  private pageTimer: ReturnType<typeof setTimeout> | null = null;
+  private pageSuspended = false;
   private disposed = false;
 
   constructor(options: AudioEngineOptions = {}) {
@@ -61,6 +88,8 @@ export class AudioEngine {
       context: this.contextState(),
       volume: this.volume,
       scene: this.scene,
+      reverb: this.reverbScene,
+      pageSuspended: this.pageSuspended,
     };
   }
 
@@ -70,7 +99,7 @@ export class AudioEngine {
    * no AudioContext exists unless the user asked for audio.
    */
   unlock(): void {
-    if (this.disposed || !this.enabled) return;
+    if (this.disposed || !this.enabled || this.pageSuspended) return;
 
     const context = this.ensureContext();
     if (!context) return;
@@ -87,6 +116,8 @@ export class AudioEngine {
 
     if (enabled) {
       this.clearSuspendTimer();
+      // A hidden tab stays silent: the context resumes with the page.
+      if (this.pageSuspended) return;
       this.unlock();
       this.rampMaster(this.targetLevel(), FADE_IN_SECONDS);
       return;
@@ -94,6 +125,35 @@ export class AudioEngine {
 
     this.rampMaster(0, FADE_OUT_SECONDS);
     this.scheduleSuspend();
+  }
+
+  /**
+   * Follows the page's visibility. Hidden tabs fade out and suspend the
+   * context after a short beat, so a background NOËL neither plays sound nor
+   * keeps the audio graph running; becoming visible resumes the same room.
+   */
+  setPageVisible(visible: boolean): void {
+    if (this.disposed) return;
+
+    if (visible) {
+      this.clearPageTimer();
+      if (!this.pageSuspended) return;
+      this.pageSuspended = false;
+      if (!this.enabled) return;
+      this.unlock();
+      this.rampMaster(this.targetLevel(), FADE_IN_SECONDS);
+      return;
+    }
+
+    if (!this.enabled || !this.context || this.pageSuspended) return;
+    this.pageSuspended = true;
+    this.rampMaster(0, PAGE_FADE_SECONDS);
+    this.pageTimer = setTimeout(() => {
+      this.pageTimer = null;
+      const context = this.context;
+      if (!context || !this.pageSuspended || context.state !== 'running') return;
+      void context.suspend();
+    }, PAGE_SUSPEND_DELAY_MS);
   }
 
   setVolume(volume: number): void {
@@ -110,6 +170,7 @@ export class AudioEngine {
     if (this.scene === scene) return;
     this.scene = scene;
     this.applyChord();
+    this.applyReverb();
   }
 
   /** Short bell or whoosh layered over the pad. */
@@ -148,12 +209,16 @@ export class AudioEngine {
         this.bell(rootFrequency * 5, 0.5, 0.02, 0.18);
         break;
     }
+
+    const duck = DUCK[kind];
+    this.duckAmbient(duck.amount, duck.hold);
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.clearSuspendTimer();
+    this.clearPageTimer();
 
     for (const voice of this.voices) {
       voice.onended = null;
@@ -174,6 +239,14 @@ export class AudioEngine {
     this.filter = null;
     this.ambient?.disconnect();
     this.ambient = null;
+    this.reverbSend?.disconnect();
+    this.reverbSend = null;
+    this.convolver?.disconnect();
+    this.convolver = null;
+    this.reverbGain?.disconnect();
+    this.reverbGain = null;
+    this.reverbScene = null;
+    this.impulses.clear();
     this.master?.disconnect();
     this.master = null;
 
@@ -225,7 +298,20 @@ export class AudioEngine {
     filter.frequency.value = 1100;
     filter.Q.value = 0.6;
     filter.connect(ambient);
+
+    // The room: one generated impulse, a wet gain that follows the scene and
+    // a send every voice shares. The dry path stays untouched so the pad keeps
+    // its body and only gains air.
+    const reverbSend = context.createGain();
+    reverbSend.gain.value = REVERB_SEND_LEVEL;
+    const convolver = context.createConvolver();
+    convolver.normalize = true;
+    const reverbGain = context.createGain();
+    reverbGain.gain.value = 0;
+    reverbSend.connect(convolver).connect(reverbGain).connect(master);
+
     ambient.connect(master);
+    ambient.connect(reverbSend);
 
     const frequencies = chordFrequencies(this.scene).slice(0, 4);
     for (const frequency of frequencies) {
@@ -276,7 +362,11 @@ export class AudioEngine {
 
     this.ambient = ambient;
     this.filter = filter;
+    this.reverbSend = reverbSend;
+    this.convolver = convolver;
+    this.reverbGain = reverbGain;
     this.applyChord();
+    this.applyReverb();
     this.rampMaster(this.targetLevel(), FADE_IN_SECONDS);
   }
 
@@ -294,6 +384,75 @@ export class AudioEngine {
       sine?.frequency.setTargetAtTime(frequency, now, 0.35);
       shimmer?.frequency.setTargetAtTime(frequency * 1.005, now, 0.35);
     }
+  }
+
+  /**
+   * Loads the room for the current scene. Impulses are generated once per
+   * scene and cached; the wet gain glides between profiles so a gift change
+   * hears the space move rather than jump.
+   */
+  private applyReverb(): void {
+    const context = this.context;
+    const convolver = this.convolver;
+    const wet = this.reverbGain;
+    if (!context || !convolver || !wet) return;
+
+    const scene = this.scene ?? 'intro';
+    let impulse = this.impulses.get(scene);
+    if (!impulse) {
+      impulse = this.createImpulse(context, reverbProfile(scene));
+      this.impulses.set(scene, impulse);
+    }
+
+    convolver.buffer = impulse;
+    this.reverbScene = scene;
+
+    const now = context.currentTime;
+    const level = reverbProfile(scene).mix;
+    wet.gain.cancelScheduledValues(now);
+    wet.gain.setValueAtTime(wet.gain.value, now);
+    wet.gain.linearRampToValueAtTime(level, now + REVERB_FADE_SECONDS);
+  }
+
+  /**
+   * Deterministic decaying noise. The one-pole filter darkens the tail by the
+   * profile's damping, and the squared envelope keeps the room from ringing.
+   */
+  private createImpulse(context: AudioContext, profile: ReverbProfile): AudioBuffer {
+    const seconds = Math.min(6, Math.max(0.3, profile.decay));
+    const length = Math.max(1, Math.floor(context.sampleRate * seconds));
+    const buffer = context.createBuffer(2, length, context.sampleRate);
+    const damping = clamp01(profile.damping);
+    const coefficient = 1 - damping * 0.92;
+
+    for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+      const data = buffer.getChannelData(channel);
+      let seed = (0x51f3a7 + channel * 0x9e3779) >>> 0;
+      let value = 0;
+      for (let index = 0; index < length; index += 1) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const white = (seed / 0xffffffff) * 2 - 1;
+        value += (white - value) * coefficient;
+        const t = index / length;
+        data[index] = value * (1 - t) ** 2.4;
+      }
+    }
+
+    return buffer;
+  }
+
+  /** Dips the pad under a transient and lets it swell back. */
+  private duckAmbient(amount: number, hold: number): void {
+    const context = this.context;
+    const ambient = this.ambient;
+    if (!context || !ambient) return;
+
+    const now = context.currentTime;
+    const target = AMBIENT_LEVEL * clamp01(amount);
+    ambient.gain.cancelScheduledValues(now);
+    ambient.gain.setValueAtTime(ambient.gain.value, now);
+    ambient.gain.linearRampToValueAtTime(target, now + 0.08);
+    ambient.gain.setTargetAtTime(AMBIENT_LEVEL, now + hold, 0.22);
   }
 
   private rampMaster(level: number, seconds: number): void {
@@ -323,6 +482,12 @@ export class AudioEngine {
     this.suspendTimer = null;
   }
 
+  private clearPageTimer(): void {
+    if (this.pageTimer === null) return;
+    clearTimeout(this.pageTimer);
+    this.pageTimer = null;
+  }
+
   private bell(fundamental: number, decay: number, level: number, delay = 0): void {
     const context = this.context;
     const master = this.master;
@@ -346,6 +511,7 @@ export class AudioEngine {
       envelope.gain.exponentialRampToValueAtTime(0.0001, start + decay);
 
       oscillator.connect(envelope).connect(master);
+      if (this.reverbSend) envelope.connect(this.reverbSend);
       oscillator.start(start);
       oscillator.stop(start + decay + 0.05);
       oscillator.onended = () => {
@@ -376,6 +542,7 @@ export class AudioEngine {
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.85);
 
     source.connect(band).connect(envelope).connect(master);
+    if (this.reverbSend) envelope.connect(this.reverbSend);
     source.start(start);
     source.stop(start + 0.9);
     source.onended = () => {

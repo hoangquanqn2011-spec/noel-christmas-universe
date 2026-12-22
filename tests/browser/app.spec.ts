@@ -64,7 +64,7 @@ test('enters the clearing and exposes a WebGL2 scene', async ({ page }) => {
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await enterClearing(page);
-  await expect(page.getByRole('heading', { name: 'Một cây thông, bảy món quà' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Một cây thông, bảy thế giới' })).toBeVisible();
   await expect(page.locator('canvas#scene')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-webgl', 'on');
 
@@ -462,7 +462,7 @@ test('switches to English and persists the choice', async ({ page }) => {
   await page.locator('[data-action="language"]').click();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'One tree, seven gifts' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'One tree, seven worlds' })).toBeVisible();
   await expect(page.locator('[data-action="language"]')).toHaveText('VI');
 
   await page.reload();
@@ -727,6 +727,76 @@ test('keeps the projected targets reachable on mobile', async ({ page }) => {
   expect((await readSnapshot(page)).selected).toBe('star');
 
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const serious = results.violations.filter(
+    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+  );
+  expect(serious).toEqual([]);
+});
+
+test('opens a shared gift link directly and mirrors the world in the URL', async ({ page }) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await page.goto('/?gift=ivory');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('[data-ui="intro"]')).toBeHidden();
+
+  await expect.poll(async () => (await readSnapshot(page)).selected).toBe('ivory');
+  await skipPassage(page);
+  await expect(
+    messageCard(page).getByRole('heading', { name: 'Những gì còn nguyên vẹn.' }),
+  ).toBeVisible();
+  expect(page.url()).toContain('gift=ivory');
+
+  await page.keyboard.press('Escape');
+  await expect(messageCard(page)).toBeHidden();
+  expect(page.url()).not.toContain('gift=');
+});
+
+test('fills the world atlas and opens the star finale after all seven worlds', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  await enterClearing(page);
+
+  for (let index = 0; index < 7; index += 1) {
+    await page.keyboard.press(String(index + 1));
+    await expect.poll(async () => (await readSnapshot(page)).visits.worlds.length).toBe(index + 1);
+    await page.keyboard.press('Escape');
+    await expect(messageCard(page)).toBeHidden();
+  }
+
+  const record = await page.evaluate(() => window.localStorage.getItem('noel.visits.v1'));
+  expect(record).toBeTruthy();
+  const parsed = JSON.parse(record!) as { worlds?: string[] };
+  expect(parsed.worlds).toHaveLength(7);
+
+  await page.locator('[data-action="settings"]').click();
+  const dialog = page.locator('[data-ui="settings"]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-atlas-progress]')).toHaveText(
+    'Bạn đã mở đủ bảy thế giới. Ngôi sao đang chờ.',
+  );
+  const giftRows = dialog.locator('.atlas-row:not([data-atlas="star"])');
+  await expect(giftRows).toHaveCount(7);
+  await expect(dialog.locator('.atlas-row[data-visited="true"]')).toHaveCount(7);
+
+  await dialog.locator('[data-settings-close]').click();
+  await expect(dialog).toBeHidden();
+
+  await page.keyboard.press('0');
+  const card = messageCard(page);
+  await expect(card).toHaveAttribute('data-finale', 'true');
+  await expect(card.getByRole('heading', { name: 'Bảy thế giới, một điều ước.' })).toBeVisible();
+  expect((await readSnapshot(page)).visits.star).toBe(true);
+
+  const results = await new AxeBuilder({ page })
+    .include('[data-message-card]')
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
   const serious = results.violations.filter(
     (violation) => violation.impact === 'serious' || violation.impact === 'critical',
   );

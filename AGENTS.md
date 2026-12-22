@@ -25,7 +25,8 @@ Hard boundaries:
 
 The project shipped in seven gated phases (P0–P6). A phase is done only when
 its acceptance document is updated with evidence and the version tag exists.
-P7 is an owner-approved follow-on phase opened on 2026-12-21.
+P7 was an owner-approved follow-on phase opened on 2026-12-21 and shipped as
+`7.0.0` on 2026-12-22.
 
 | Phase | Owns                                                                      |
 | ----- | ------------------------------------------------------------------------- |
@@ -41,7 +42,9 @@ P7 is an owner-approved follow-on phase opened on 2026-12-21.
 Do not start the next phase while the current gate is red. P6 closed the
 seven-phase programme at `6.0.0`; after that the repository is in maintenance
 mode and a new phase needs explicit owner approval. The owner opened P7 on
-2026-12-21 with release readiness first; its gate is `docs/P7-GATE.md`.
+2026-12-21 and it shipped as `7.0.0` on 2026-12-22; its gate is
+`docs/P7-GATE.md`. After P7 the repository returns to maintenance mode until a
+new phase is approved.
 
 ## 3. Branch, commit and PR rules
 
@@ -100,12 +103,18 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 8. Privacy rules
 
-- P1 surface: `localStorage` only, no network, no camera, no audio capture.
+- Local surface: `localStorage` (`noel.settings.v1` and, since `7.0.0`,
+  `noel.visits.v1`) plus a same-origin, versioned Cache Storage offline shell.
+  No network requests to third parties, no microphone capture, no analytics.
 - Particle targets are generated locally in a worker; the worker receives only
   a state id and a particle count.
-- Future camera access requires an explicit user action, an on-screen
-  explanation, local-only processing and an immediate stop control. Never
-  auto-start the camera.
+- Camera access requires an explicit user action, an on-screen explanation,
+  local-only processing and an immediate stop control. Never auto-start the
+  camera.
+- The service worker (`public/sw.js`) caches same-origin GET responses only,
+  has no push or background sync, deletes older `noel-*` caches on activation,
+  and its `CACHE_VERSION` must equal `package.json`. It registers in production
+  builds only.
 - Do not add telemetry, session replay, fingerprinting or third-party fonts at
   runtime. Fonts are bundled.
 - Update `docs/PRIVACY.md` in the same PR that changes the data surface.
@@ -137,7 +146,7 @@ A change is not ready when any of these fail, even if the feature "works".
   GitHub Release with notes, reproducible `noel-vX.Y.Z-dist.zip` and its
   `.sha256`. Follow [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md); the
   release workflow also checks tag provenance. Signing keys are not configured
-  as of `v6.0.0`, so tags are annotated unsigned and the workflow warns — never
+  as of `v7.0.0`, so tags are annotated unsigned and the workflow warns — never
   describe them as signed without a verified signature.
 - Rollback: re-run **Deploy GitHub Pages** on the previous tag (`workflow_dispatch`
   input `ref`), or revert the merge commit. Never delete the failed release tag;
@@ -161,11 +170,13 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `6.2.0` (post-P6 maintenance release, 2026-12-18; P6 closed at
-  `6.0.0` on 2026-12-17). P7 — Official Edition is open by owner approval since
-  2026-12-21 (release readiness first; 7.0.0 not tagged yet). Evidence:
-  [`docs/P6-GATE.md`](docs/P6-GATE.md), [`docs/P7-GATE.md`](docs/P7-GATE.md),
-  [`docs/HANDOVER.md`](docs/HANDOVER.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- Version: `7.0.0` — P7 **Official Edition**, shipped 2026-12-22 (P6 closed at
+  `6.0.0` on 2026-12-17; maintenance `6.1.0` audio and `6.2.0` scenery).
+  Source and procedural artwork are MIT licensed (`LICENSE`). The repository
+  returns to maintenance mode; a new phase needs explicit owner approval.
+  Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
+  [`docs/P7-GATE.md`](docs/P7-GATE.md), [`docs/HANDOVER.md`](docs/HANDOVER.md)
+  and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
   Since `5.0.0` it is lit by a pinned CC0 HDRI through a PMREM environment,
@@ -191,15 +202,26 @@ A change is not ready when any of these fail, even if the feature "works".
   a lid grabs it and an upward pull opens the gift, with the passage inheriting
   the lid aperture. See `docs/HAND-CAMERA.md`. Real-webcam threshold calibration
   remains unmeasured; the protocol is `docs/GESTURE-CALIBRATION.md`.
-- Passages: since `4.2.0`, opening a gift plays a 2.2 s skippable journey into
-  that gift's palette, motes and camera move; the message card waits for
-  arrival. Since `5.2.0`, the ember gift raises the Ember Hearth; since `5.3.0`,
-  every gift raises its own procedural set from `src/features/atelier/worlds.ts`
-  — pines, an ivory arch, a telescope, a candelabra, a plum tree and an ice door
-  — built at scene start on a separate stage ring around the clearing and
-  blended by the passage. The arrival camera sits on each stage's clearing side
-  looking outward, so the tree and gift row leave the frame. Only one set is
-  visible at a time. See `docs/GIFT-PASSAGES.md` and `docs/ARCHITECTURE.md`.
+- Passages and worlds: since `4.2.0`, opening a gift plays a 2.2 s skippable
+  journey into that gift's palette, motes and camera move; the message card waits
+  for arrival. Since `5.2.0`, the ember gift raises the Ember Hearth; since
+  `5.3.0`, every gift raises its own procedural set from
+  `src/features/atelier/worlds.ts` — pines, an ivory arch, a telescope, a
+  candelabra, a plum tree and an ice door — built at scene start on a separate
+  stage ring around the clearing and blended by the passage. Since `7.0.0`, each
+  arrival has a one-shot `PassageBeat`, foreground parallax and portrait-aware
+  framing. The arrival camera sits on each stage's clearing side looking outward,
+  so the tree and gift row leave the frame. Only one set is visible at a time.
+  See `docs/GIFT-PASSAGES.md` and `docs/ARCHITECTURE.md`.
+- Completion, audio and offline: since `7.0.0`, opened worlds and the star are
+  recorded under `noel.visits.v1`; Settings has a world atlas with visited state
+  and quick return, the scene shows progress, the star swaps to its finale card
+  when all seven worlds are open, and `?gift=<id>` deep links open directly.
+  Audio adds per-world generated convolution reverb, pad ducking under chimes
+  and suspend while the tab is hidden (still output-only, default off and
+  gesture-gated). A production-only service worker (`public/sw.js`, cache
+  `noel-shell-<version>`) caches same-origin responses for offline use; manifest,
+  icons and social preview are generated with `npm run icons:generate`.
 - Release: `npm run package:release` deterministically zips `dist/` and writes a
   sibling `.sha256`; Release publishes both assets. Rollback/incident flows were
   drilled live; templates live in `docs/templates/`, the runbook in
@@ -215,6 +237,5 @@ A change is not ready when any of these fail, even if the feature "works".
   battery behaviour, high-DPR desktop cost, real-webcam accuracy/latency and
   real gesture thresholds. See `docs/DEVICE-MATRIX.md` and
   `docs/GESTURE-CALIBRATION.md` before touching any related claim.
-- Next gate: P7 — Official Edition. Release readiness is in progress in
-  [`docs/P7-GATE.md`](docs/P7-GATE.md); do not start world-depth, completion or
-  platform work until the readiness gate is green or the owner reprioritises.
+- Next gate: none open. P7 is shipped in [`docs/P7-GATE.md`](docs/P7-GATE.md);
+  a new phase needs explicit owner approval before work begins.

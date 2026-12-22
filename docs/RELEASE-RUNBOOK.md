@@ -100,8 +100,10 @@ shipped artifact.
 The fastest live rollback is redeploying a previous tag through a
 `workflow_dispatch` of the existing Pages workflow. It rebuilds that tag from
 source with its pinned assets; nothing is copied between branches and
-`localStorage` schema `noel.settings.v1` is unchanged across P4–P6, so no data
-migration is needed.
+`localStorage` schema `noel.settings.v1` is unchanged across P4–P7, so no data
+migration is needed. `v7.0.0` adds the additive `noel.visits.v1` key and the
+`noel-shell-7.0.0` cache: an older build ignores the extra key, and the older
+service worker replaces the newer cache on the next visit.
 
 ```bash
 # 1. Open an incident record from docs/templates/INCIDENT.md.
@@ -137,7 +139,8 @@ Rollback acceptance checklist:
       expected `APP_VERSION`
 - [ ] `mediapipe/wasm/vision_wasm_internal.js`,
       `mediapipe/models/hand_landmarker.task`, the HDRI and snow/bark textures
-      return `200` with non-HTML content types
+      return `200` with non-HTML content types; `manifest.webmanifest`, `sw.js`
+      and the icons also return `200` same-origin (v7.0.0+)
 - [ ] Smoke journey: enter, open gift `1`, press `Escape`, open Settings, no
       console errors
 - [ ] Rollback record completed from `docs/templates/ROLLBACK.md`
@@ -145,12 +148,12 @@ Rollback acceptance checklist:
 
 ## 4. Tag signing status and runbook
 
-**Current status (v6.0.0):** release tags are annotated (`git tag -a`) but not
+**Current status (v7.0.0):** release tags are annotated (`git tag -a`) but not
 cryptographically signed. No signing key is configured for this repository and
-the maintainer token available during P6 could not manage or read signing keys.
-The release workflow prints a warning when a tag has no `gpgsig` block; it does
-not hide the gap or fail the release. No signed-tag claim is made in the README,
-changelog or gate documents.
+the maintainer token available during P6/P7 could not manage or read signing
+keys. The release workflow prints a warning when a tag has no `gpgsig` block; it
+does not hide the gap or fail the release. No signed-tag claim is made in the
+README, changelog or gate documents.
 
 To enable signing later:
 
@@ -167,7 +170,7 @@ To enable signing later:
    them, and verify locally with `git tag -v vX.Y.Z`.
 3. Confirm the release workflow log reports "carries a GPG signature" and that
    GitHub shows the tag as Verified. Update this section and
-   `docs/P6-GATE.md` with the first verified tag before claiming signed releases.
+   `docs/P7-GATE.md` with the first verified tag before claiming signed releases.
 
 ## 5. Incident response
 

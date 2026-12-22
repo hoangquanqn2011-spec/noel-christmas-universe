@@ -1,11 +1,11 @@
 # Handover checklist
 
-For the next maintainer, reviewer or AI agent taking over NOËL at `v6.2.0`
-(P6 closed at `v6.0.0`; post-P6 maintenance release). P7 — Official Edition is
-open by owner approval since 2026-12-21; the release-readiness track is
-implemented and its gates are green locally in [`P7-GATE.md`](P7-GATE.md), with
-owner decisions (license, tag signing) still open. The repository otherwise
-remains in maintenance mode until P7 ships.
+For the next maintainer, reviewer or AI agent taking over NOËL at `v7.0.0`.
+P7 — Official Edition shipped on 2026-12-22 (P6 closed at `v6.0.0`;
+maintenance `6.1.0` audio and `6.2.0` scenery). The source and procedural
+artwork are MIT licensed; tags remain annotated unsigned. The repository is back
+in maintenance mode: a new phase needs explicit owner approval. Evidence is in
+[`P7-GATE.md`](P7-GATE.md).
 
 ## 1. Read first (30 minutes)
 
@@ -16,8 +16,8 @@ remains in maintenance mode until P7 ships.
       governor (§7.1), events and failure modes.
 - [ ] [`docs/P6-GATE.md`](P6-GATE.md) — what shipped, evidence, explicit
       not-measured list and the live rollback drill.
-- [ ] [`docs/P7-GATE.md`](P7-GATE.md) — open P7 gate, release-readiness audit,
-      implemented evidence and owner decisions still pending.
+- [ ] [`docs/P7-GATE.md`](P7-GATE.md) — shipped P7 gate, the six workstreams,
+      release evidence and the not-measured list.
 - [ ] [`docs/RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md) — release, rollback,
       incident flow and tag-signing status.
 - [ ] [`docs/DEVICE-MATRIX.md`](DEVICE-MATRIX.md) and
@@ -40,12 +40,12 @@ npx playwright install chromium   # if Chrome is not installed locally
 npm run test:browser      # Playwright journeys + axe; slow under software GL
 ```
 
-Expected at `v6.2.0` (and since `v6.0.0`): `npm run verify` passes with zero
-warnings, `npm run
+Expected at `v7.0.0` (and since `v6.0.0`): `npm run verify` passes with zero
+warnings (23 integrity checks, 275 unit tests, bundle budget), `npm run
 package:release` packages `dist/` twice, confirms identical bytes, writes
-`release/noel-v6.2.0-dist.zip` plus `.sha256` and prints the checksum; browser
-tests cover the clearing, seven worlds, settings, governor, camera consent and
-axe checks. A clean clone
+`release/noel-v7.0.0-dist.zip` plus `.sha256` and prints the checksum; browser
+tests cover the clearing, seven worlds, offline reload, completion loop,
+settings, governor, camera consent and axe checks (45 journeys). A clean clone
 without `public/scenery/` or `public/mediapipe/` still passes `verify`: scenery
 falls back to procedural and the camera cannot start until the assets are
 prepared.
@@ -60,17 +60,29 @@ npm run benchmark:atelier -- --out=local-atelier.json
 
 ## 3. State of the system
 
-- **One runtime scene:** `AtelierScene` with seven authored gift worlds, CC0
-  scenery (optional, same-origin), PCF shadows, AgX, bloom, DOF and film grade.
+- **One runtime scene:** `AtelierScene` with seven authored gift worlds on
+  separate stages, arrival beats, parallax and portrait framing; CC0 scenery
+  (optional, same-origin), PCF shadows, AgX, bloom, DOF and film grade.
+- **Completion loop:** `VisitStore` in `src/core/visit-store.ts` writes opened
+  worlds and the star to `noel.visits.v1`; the Settings atlas lists visited
+  state and jumps back to a world; `?gift=<id>` deep links open directly; the
+  star switches to its finale card once all seven worlds are visited.
 - **Quality governor:** `QualityGovernor` adapts render scale in every mode and
   tiers only in `auto`; capped at the starting tier and `ULTRA`; `CINEMATIC` is
   manual only and carries a visible warning.
 - **Inputs:** pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and projected
   buttons are the required paths. Camera gestures are optional, consent-gated,
   local-only and never auto-start.
-- **Storage:** one `localStorage` key `noel.settings.v1`, unchanged since P4.
-  The governor writes nothing. No analytics, cookies or runtime third-party
-  requests.
+- **Audio:** output-only Web Audio (`AudioEngine`, `harmony.ts`), default off and
+  gesture-gated, with per-world generated convolution reverb, pad ducking under
+  chimes and suspend while the tab is hidden. No microphone.
+- **Storage:** `localStorage` keys `noel.settings.v1` and (since v7.0.0)
+  `noel.visits.v1`, plus a same-origin versioned Cache Storage offline shell
+  (`noel-shell-<version>`). The governor writes nothing. No analytics, cookies
+  or runtime third-party requests.
+- **PWA/offline:** `public/sw.js` (production builds only), manifest, generated
+  icons and social preview; regenerate raster art with `npm run icons:generate`.
+  `CACHE_VERSION` must match `package.json`.
 - **Build assets:** `public/mediapipe/` and `public/scenery/` are generated,
   gitignored and pinned; Deploy and Release provision them with `--strict`.
 - **Release artifacts:** deterministic `noel-vX.Y.Z-dist.zip` + `.sha256`;
@@ -109,13 +121,13 @@ Follow [`docs/RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md):
 4. Open incident/rollback/postmortem records from `docs/templates/` for any real
    incident. The 2026-12-17 drill is the worked example.
 
-## 6. Open follow-ups (not blockers for P6)
+## 6. Open follow-ups (not blockers for P7)
 
-These were explicitly carried out of P6 because they need physical hardware or
+These were explicitly carried out of P6/P7 because they need physical hardware or
 infrastructure not available in the repository environment:
 
 - [ ] **Tag signing:** configure an SSH/GPG signing key, sign the next tag, verify
-      the workflow reports it, update `RELEASE-RUNBOOK.md` and `P6-GATE.md`.
+      the workflow reports it, update `RELEASE-RUNBOOK.md` and `P7-GATE.md`.
 - [ ] **Physical device matrix:** run the 15-minute protocol in
       `DEVICE-MATRIX.md` on at least one Android phone, one iPhone/iPad and one
       low-end laptop; commit the numeric evidence and update the matrix rows.
@@ -124,10 +136,11 @@ infrastructure not available in the repository environment:
 - [ ] **Real-webcam calibration:** run `measure:camera` plus targeted
       pinch/openness/push/grab passes per `GESTURE-CALIBRATION.md`, commit the
       numeric output, then adjust thresholds with unit and browser tests.
-- [ ] **License decision:** still open; see `README.md`.
-- [x] **Audio:** procedural output-only engine shipped in `6.1.0` with owner
-      approval; richer audio (samples, spatial mix, sequencer) would still need
-      a new approved phase.
+- [x] **License decision:** MIT chosen by the owner and shipped in `v7.0.0`
+      (`LICENSE`, `"license": "MIT"`).
+- [x] **Audio:** procedural output-only engine shipped in `6.1.0`, extended with
+      per-world reverb, ducking and tab-hidden suspend in `7.0.0`; samples,
+      spatial audio or a sequencer would still need a new approved phase.
 
 ## 7. Escalation and evidence rules
 

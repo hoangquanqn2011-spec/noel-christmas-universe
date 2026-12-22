@@ -295,6 +295,21 @@ a {
   line-height: 1.7;
 }
 
+.scene-progress {
+  margin: 1.15rem 0 0;
+  color: var(--gold);
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+.scene-progress[data-complete='true'] {
+  color: var(--gold-bright);
+  text-shadow: 0 0 18px rgba(216, 179, 106, 0.4);
+}
+
 /* --------------------------------------------------------------------------
    Gift targets
    -------------------------------------------------------------------------- */
@@ -785,6 +800,17 @@ a {
 .message-card.is-open {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+.message-card[data-finale='true'] {
+  border-color: rgba(216, 179, 106, 0.48);
+  box-shadow:
+    var(--shadow-card),
+    0 0 60px rgba(216, 179, 106, 0.14);
+}
+
+.message-card[data-finale='true']::before {
+  opacity: 0.95;
 }
 
 .card-close {
@@ -1582,6 +1608,135 @@ select option {
   font-size: 0.74rem;
   font-weight: 300;
   line-height: 1.7;
+}
+
+.atlas-section,
+.credits-section {
+  padding-bottom: 1.4rem;
+  margin-bottom: 1.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.atlas-section h3,
+.credits-section h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.atlas-progress {
+  margin: 0 0 0.9rem;
+  color: var(--text-faint);
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+
+.atlas-progress[data-complete='true'] {
+  color: var(--gold-bright);
+}
+
+.atlas-list {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0 0 0.9rem;
+  list-style: none;
+}
+
+.atlas-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--ease),
+    background 200ms var(--ease);
+}
+
+.atlas-row:hover,
+.atlas-row:focus-visible {
+  border-color: var(--line-gold);
+  background: rgba(216, 179, 106, 0.06);
+}
+
+.atlas-index {
+  flex: none;
+  width: 1.8rem;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.atlas-copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.atlas-name {
+  color: var(--text);
+  font-size: 0.78rem;
+}
+
+.atlas-world {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-status {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.atlas-row[data-visited='true'] .atlas-status {
+  color: var(--gold-bright);
+}
+
+.atlas-row[data-visited='true'] .atlas-index {
+  text-shadow: 0 0 12px rgba(216, 179, 106, 0.6);
+}
+
+.credits-list {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0.7rem 0;
+  list-style: none;
+}
+
+.credits-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--text-faint);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.credits-licence {
+  flex: none;
+  color: var(--gold);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .camera-status {

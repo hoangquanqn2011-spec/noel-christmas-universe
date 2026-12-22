@@ -1,7 +1,8 @@
 {
   "name": "noel-christmas-universe",
-  "version": "6.2.0",
+  "version": "7.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "NOËL — a cinematic Christmas clearing with a procedural tree, seven gifts and bilingual messages.",
   "engines": {
@@ -15,6 +16,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "icons:generate": "node scripts/generate-icons.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browser": "playwright test",

@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "name": "NOËL — Christmas Interactive Universe",
+  "short_name": "NOËL",
+  "description": "Một khoảng rừng Giáng sinh điện ảnh: cây thông thủ tục, bảy món quà và bảy thế giới. A cinematic Christmas clearing with seven gift worlds.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04050a",
+  "theme_color": "#04050a",
+  "categories": ["entertainment", "art"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

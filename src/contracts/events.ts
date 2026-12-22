@@ -23,6 +23,12 @@ export interface EnvironmentSnapshot {
   readonly progress: number;
 }
 
+/** The visitor's local completion record, mirrored for debug and QA. */
+export interface VisitSnapshot {
+  readonly worlds: readonly GiftId[];
+  readonly star: boolean;
+}
+
 export interface AppEventMap {
   'app:ready': void;
   'capabilities:detected': Capabilities;
@@ -66,6 +72,7 @@ export interface DebugSnapshot {
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
   readonly audio: AudioSnapshot;
+  readonly visits: VisitSnapshot;
 }
 
 export type { QualityTier };

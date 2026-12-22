@@ -58,3 +58,44 @@ export const BELL_PARTIALS = [1, 2.01, 2.99] as const;
 /** Frequencies of the bell partials above a fundamental. */
 export const bellFrequencies = (fundamental: number): number[] =>
   BELL_PARTIALS.map((ratio) => fundamental * ratio);
+
+/**
+ * The room each world is heard in. The engine synthesizes a decaying noise
+ * impulse from these numbers, so the reverb follows the stage without shipping
+ * an impulse response file. Values are intentionally small: the room is a
+ * quiet concert hall, never a cathedral plugin.
+ */
+export interface ReverbProfile {
+  readonly scene: AudioSceneId;
+  /** Length of the generated impulse in seconds. */
+  readonly decay: number;
+  /** One-pole low-pass on the tail, 0 = bright, 1 = fully dark. */
+  readonly damping: number;
+  /** Wet send level in [0, 1]. */
+  readonly mix: number;
+}
+
+export const REVERB_PROFILES: Record<AudioSceneId, ReverbProfile> = {
+  // Close, warm and dry: the hearth absorbs the high end.
+  ember: { scene: 'ember', decay: 1.5, damping: 0.82, mix: 0.14 },
+  // Open air between the pines.
+  pine: { scene: 'pine', decay: 2.6, damping: 0.55, mix: 0.24 },
+  // A plastered parlour with a short, bright reflection.
+  ivory: { scene: 'ivory', decay: 1.1, damping: 0.35, mix: 0.16 },
+  // The widest, darkest room of the seven.
+  midnight: { scene: 'midnight', decay: 4.2, damping: 0.68, mix: 0.34 },
+  // Gilded wood and glass, medium and warm.
+  gilded: { scene: 'gilded', decay: 1.9, damping: 0.6, mix: 0.2 },
+  // A garden: soft, damped, a little longer than the hearth.
+  plum: { scene: 'plum', decay: 2.3, damping: 0.72, mix: 0.22 },
+  // Ice: long, glassy and bright.
+  frost: { scene: 'frost', decay: 3.4, damping: 0.28, mix: 0.3 },
+  // The finale hangs in the longest air.
+  star: { scene: 'star', decay: 4.6, damping: 0.4, mix: 0.38 },
+  // The neutral clearing sits between the hearth and the pines.
+  intro: { scene: 'intro', decay: 2.4, damping: 0.5, mix: 0.2 },
+};
+
+/** The reverb profile for a scene, or the clearing's profile for null. */
+export const reverbProfile = (scene: AudioSceneId | null): ReverbProfile =>
+  REVERB_PROFILES[scene ?? 'intro'];

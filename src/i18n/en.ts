@@ -6,15 +6,16 @@ export const en: Record<TranslationKey, string> = {
 
   'intro.eyebrow': 'NOËL · CHRISTMAS UNIVERSE',
   'intro.title': 'A Christmas universe',
-  'intro.subtitle': 'Light, particles and motion — a cinematic Christmas experience shaped by you.',
+  'intro.subtitle':
+    'Light, particles and motion — a cinematic Christmas clearing where seven gifts open into seven worlds.',
   'intro.enter': 'Enter the universe',
   'intro.hint': 'No camera needed. Mouse, keyboard and touch all work.',
   'intro.privacy': 'No recording. No uploads. No analytics.',
-  'intro.phase': 'P2 preview · Four worlds',
+  'intro.phase': 'Official Edition · Seven worlds',
   'intro.language': 'Language',
 
   'stage.title': 'Seven states of light',
-  'stage.phase': 'PHASE 2 · {environment}',
+  'stage.phase': 'PHASE 7 · {environment}',
   'stage.status': 'WebGL2 · {tier}',
   'stage.pointerHint': 'Move the mouse or touch to feel the space.',
 
@@ -86,6 +87,17 @@ export const en: Record<TranslationKey, string> = {
   'settings.privacyTitle': 'Privacy',
   'settings.privacyBody':
     'The camera is optional and starts only when you click. Frames are processed on this device, never recorded or uploaded. Your settings and chosen world stay on this machine.',
+  'settings.atlasTitle': 'World atlas',
+  'settings.atlasProgress': '{count}/7 worlds opened.',
+  'settings.atlasComplete': 'All seven worlds are open. The star is waiting.',
+  'settings.atlasVisited': 'Opened',
+  'settings.atlasUnvisited': 'Not yet',
+  'settings.atlasStar': 'Star',
+  'settings.atlasHint': 'Choose a world to return to. Progress stays on this device.',
+  'settings.creditsTitle': 'Credits and licences',
+  'settings.creditsBody':
+    'NOËL is built from open-source code, procedural sound and CC0 scenery. Nothing contacts a third party at runtime.',
+  'settings.creditsNote': 'NOËL source and procedural artwork are released under the MIT licence.',
   'settings.version': 'Version {version}',
   'settings.languageChanged': 'Language changed to English.',
 
@@ -159,20 +171,23 @@ export const en: Record<TranslationKey, string> = {
     'This device does not support float render targets, so the particle light stays hidden.',
   'toast.contextLost': 'Graphics connection lost. Trying to restore…',
   'toast.contextRestored': 'Graphics connection restored.',
+  'toast.atlasComplete': 'All seven worlds are open. The star is waiting.',
 
   'a11y.canvas': 'Interactive Christmas light space',
 
   'atelier.intro.eyebrow': 'NOËL · CHRISTMAS NIGHT',
-  'atelier.intro.title': 'One tree,\nseven gifts.',
+  'atelier.intro.title': 'One tree,\nseven worlds.',
   'atelier.intro.subtitle':
-    'A quiet clearing made of light. Touch each gift to open a message written for tonight.',
+    'A quiet clearing made of light. Open each gift to step into its own world, then return for the last wish.',
   'atelier.intro.enter': 'Step into the light',
   'atelier.intro.hint': 'Mouse, keyboard or touch — no camera required.',
   'atelier.intro.privacy': 'No recording. No webcam. No uploads.',
   'atelier.intro.language': 'Language',
   'atelier.scene.eyebrow': 'CHRISTMAS NIGHT · 2026',
-  'atelier.scene.title': 'One tree, seven gifts',
-  'atelier.scene.subtitle': 'Touch a gift. Each one holds a message.',
+  'atelier.scene.title': 'One tree, seven worlds',
+  'atelier.scene.subtitle': 'Touch a gift to open its world.',
+  'atelier.scene.progress': '{count}/7 worlds opened',
+  'atelier.scene.progressComplete': 'All seven worlds · touch the star',
   'atelier.targets.label': 'Seven gifts and the star',
   'atelier.target.gift': 'Open gift {index}: {name}',
   'atelier.target.star': 'Touch the star',
@@ -181,6 +196,7 @@ export const en: Record<TranslationKey, string> = {
   'atelier.card.close': 'Close message',
   'atelier.card.hint': 'Choose another gift or press 1–7.',
   'atelier.card.starHint': 'Press Esc to return to the clearing.',
+  'atelier.card.finaleHint': 'Press Esc to return. All seven worlds remain.',
   'atelier.card.signature': '— NOËL',
   'atelier.passage.label': 'Gift passage',
   'atelier.passage.eyebrow': 'GIFT {index} · {world}',
@@ -252,4 +268,8 @@ export const en: Record<TranslationKey, string> = {
   'atelier.star.title': 'A wish does not need the right place.',
   'atelier.star.body':
     'Touch the star, close your eyes, and hold the wish for one more beat. Some things arrive only when we stop trying to control our own light.',
+  'atelier.star.finaleKicker': 'GIFT ★ · COMPLETE',
+  'atelier.star.finaleTitle': 'Seven worlds, one wish.',
+  'atelier.star.finaleBody':
+    'You have walked through all seven gifts. The last wish is no longer a gift — it is what you carry back into the clearing.',
 };

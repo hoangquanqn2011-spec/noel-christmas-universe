@@ -21,6 +21,7 @@ import { getAtelierDetail } from '@/features/atelier/detail';
 import { getMessage } from '@/features/atelier/messages';
 import { GIFT_PASSAGES } from '@/features/atelier/passages';
 import { APP_VERSION } from '@/config/app';
+import { isWorldComplete, visitedWorlds, type VisitState } from '@/core/visit-store';
 import { formatNumber, getLocaleActionLabel, t } from '@/i18n';
 import { clamp } from '@/shared/math';
 
@@ -56,6 +57,7 @@ export interface UIState {
   readonly passage: PassageSnapshot;
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
+  readonly visits: VisitState;
 }
 
 export interface UIActions {
@@ -72,6 +74,7 @@ export interface UIActions {
   readonly onCameraCancel: () => void;
   readonly onCameraStop: () => void;
   readonly onGiftSelect: (target: AtelierTargetId) => void;
+  readonly onAtlasSelect: (target: AtelierTargetId) => void;
   readonly onPassageSkip: () => void;
   readonly onMessageClose: () => void;
 }
@@ -80,6 +83,19 @@ const MOTION_OPTIONS: readonly { id: MotionPreference; key: Parameters<typeof t>
   { id: 'system', key: 'settings.motionSystem' },
   { id: 'reduce', key: 'settings.motionReduce' },
   { id: 'full', key: 'settings.motionFull' },
+];
+
+/**
+ * Attribution rows for the settings sheet. Names stay untranslated (they are
+ * proper nouns); the licence identifiers are the canonical SPDX-style short
+ * forms. The body and the project note are translated.
+ */
+const CREDITS: readonly { readonly name: string; readonly licence: string }[] = [
+  { name: 'three.js', licence: 'MIT' },
+  { name: 'MediaPipe Tasks Vision', licence: 'Apache-2.0' },
+  { name: 'Poly Haven · scenery & textures', licence: 'CC0 1.0' },
+  { name: 'Playfair Display & Be Vietnam Pro', licence: 'OFL 1.1' },
+  { name: 'NOËL source & procedural artwork', licence: 'MIT' },
 ];
 
 const CAMERA_ERROR_KEYS: Record<CameraErrorCode, Parameters<typeof t>[1]> = {
@@ -125,6 +141,7 @@ const template = `
         <p class="scene-eyebrow" data-scene-eyebrow></p>
         <h1 class="scene-title" data-scene-title></h1>
         <p class="scene-subtitle" data-scene-subtitle></p>
+        <p class="scene-progress" data-scene-progress hidden></p>
       </div>
 
       <div class="target-layer" data-target-layer role="group" aria-label="">
@@ -282,6 +299,20 @@ const template = `
             <p data-privacy-body></p>
           </section>
 
+          <section class="atlas-section" aria-labelledby="atlas-title">
+            <h3 id="atlas-title" data-atlas-title></h3>
+            <p class="atlas-progress" data-atlas-progress></p>
+            <ol class="atlas-list" data-atlas-list></ol>
+            <p class="field-hint" data-atlas-hint></p>
+          </section>
+
+          <section class="credits-section" aria-labelledby="credits-title">
+            <h3 id="credits-title" data-credits-title></h3>
+            <p class="field-hint" data-credits-body></p>
+            <ul class="credits-list" data-credits-list></ul>
+            <p class="field-hint" data-credits-note></p>
+          </section>
+
           <p class="version" data-version></p>
         </div>
       </div>
@@ -352,6 +383,11 @@ export class UI {
   private readonly passageRail: HTMLElement;
   private readonly passageSkip: HTMLButtonElement;
   private readonly passageStatus: HTMLElement;
+  private readonly sceneProgress: HTMLElement;
+  private readonly atlasProgress: HTMLElement;
+  private readonly atlasList: HTMLElement;
+  private readonly atlasButtons = new Map<AtelierTargetId, HTMLButtonElement>();
+  private readonly creditsList: HTMLElement;
   private readonly intro: HTMLElement;
   private readonly settingsDialog: HTMLDialogElement;
   private readonly consentDialog: HTMLDialogElement;
@@ -402,6 +438,10 @@ export class UI {
     this.passageRail = requireElement<HTMLElement>(root, '[data-passage-rail]');
     this.passageSkip = requireElement<HTMLButtonElement>(root, '[data-passage-skip]');
     this.passageStatus = requireElement<HTMLElement>(root, '[data-passage-status]');
+    this.sceneProgress = requireElement<HTMLElement>(root, '[data-scene-progress]');
+    this.atlasProgress = requireElement<HTMLElement>(root, '[data-atlas-progress]');
+    this.atlasList = requireElement<HTMLElement>(root, '[data-atlas-list]');
+    this.creditsList = requireElement<HTMLElement>(root, '[data-credits-list]');
     this.intro = requireElement<HTMLElement>(root, '.intro');
     this.settingsDialog = requireElement<HTMLDialogElement>(root, '[data-settings]');
     this.consentDialog = requireElement<HTMLDialogElement>(root, '[data-consent]');
@@ -423,6 +463,8 @@ export class UI {
 
     this.buildTargets();
     this.buildPassageRail();
+    this.buildAtlas();
+    this.buildCredits();
     this.bind();
     this.update(state);
   }
@@ -492,6 +534,11 @@ export class UI {
     this.setText('[data-camera-hint]', t(locale, 'atelier.settings.cameraHint'));
     this.setText('[data-privacy-title]', t(locale, 'settings.privacyTitle'));
     this.setText('[data-privacy-body]', t(locale, 'settings.privacyBody'));
+    this.setText('[data-atlas-title]', t(locale, 'settings.atlasTitle'));
+    this.setText('[data-atlas-hint]', t(locale, 'settings.atlasHint'));
+    this.setText('[data-credits-title]', t(locale, 'settings.creditsTitle'));
+    this.setText('[data-credits-body]', t(locale, 'settings.creditsBody'));
+    this.setText('[data-credits-note]', t(locale, 'settings.creditsNote'));
     this.setText('[data-version]', t(locale, 'settings.version', { version: APP_VERSION }));
     this.setText('[data-camera-stop]', t(locale, 'camera.stop'));
     this.setText('[data-camera-dock-stop]', t(locale, 'camera.stop'));
@@ -519,6 +566,8 @@ export class UI {
     this.renderQualityOptions(locale);
     this.renderTargets(locale);
     this.renderHandLabels(locale);
+    this.renderAtlas(locale);
+    this.renderSceneProgress(locale);
     this.perfToggle.checked = state.settings.showPerf;
     this.soundToggle.checked = state.settings.sound;
     this.volumeRow.hidden = !state.settings.sound;
@@ -830,6 +879,96 @@ export class UI {
     }
   }
 
+  private buildAtlas(): void {
+    for (const id of ATELIER_TARGET_IDS) {
+      const message = getMessage(id);
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'atlas-row';
+      button.dataset.atlas = id;
+      button.innerHTML = `
+        <span class="atlas-index" aria-hidden="true">${message.index}</span>
+        <span class="atlas-copy">
+          <span class="atlas-name"></span>
+          <span class="atlas-world"></span>
+        </span>
+        <span class="atlas-status" data-atlas-status></span>
+      `;
+      button.addEventListener('click', () => {
+        this.closeSettings();
+        this.actions.onAtlasSelect(id);
+      });
+      item.append(button);
+      this.atlasList.append(item);
+      this.atlasButtons.set(id, button);
+    }
+  }
+
+  private buildCredits(): void {
+    for (const credit of CREDITS) {
+      const item = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = credit.name;
+      const licence = document.createElement('span');
+      licence.className = 'credits-licence';
+      licence.textContent = credit.licence;
+      item.append(name, licence);
+      this.creditsList.append(item);
+    }
+  }
+
+  private renderAtlas(locale: Locale): void {
+    const visits = this.state.visits;
+    const count = visitedWorlds(visits);
+    const complete = isWorldComplete(visits);
+
+    this.atlasProgress.textContent = complete
+      ? t(locale, 'settings.atlasComplete')
+      : t(locale, 'settings.atlasProgress', { count });
+    this.atlasProgress.dataset.complete = String(complete);
+
+    for (const [id, button] of this.atlasButtons) {
+      const message = getMessage(id);
+      const name = t(locale, message.nameKey);
+      const world =
+        id === 'star'
+          ? t(locale, 'atelier.star.title')
+          : t(locale, `atelier.${id}.world` as Parameters<typeof t>[1]);
+      const visited = id === 'star' ? visits.star : visits.worlds.includes(id);
+      const status = visited
+        ? t(locale, 'settings.atlasVisited')
+        : t(locale, 'settings.atlasUnvisited');
+
+      const nameElement = button.querySelector<HTMLElement>('.atlas-name');
+      if (nameElement) nameElement.textContent = name;
+      const worldElement = button.querySelector<HTMLElement>('.atlas-world');
+      if (worldElement) worldElement.textContent = world;
+      const statusElement = button.querySelector<HTMLElement>('[data-atlas-status]');
+      if (statusElement) statusElement.textContent = status;
+
+      button.dataset.visited = String(visited);
+      button.setAttribute(
+        'aria-label',
+        id === 'star'
+          ? `${t(locale, 'atelier.target.star')} · ${status}`
+          : `${t(locale, 'atelier.target.gift', { index: message.index, name })} · ${status}`,
+      );
+    }
+  }
+
+  private renderSceneProgress(locale: Locale): void {
+    const visits = this.state.visits;
+    const count = visitedWorlds(visits);
+    const complete = isWorldComplete(visits);
+
+    this.sceneProgress.hidden = count === 0;
+    this.sceneProgress.textContent = complete
+      ? t(locale, 'atelier.scene.progressComplete')
+      : t(locale, 'atelier.scene.progress', { count });
+    this.sceneProgress.dataset.complete = String(complete);
+  }
+
   private buildTargets(): void {
     for (const id of ATELIER_TARGET_IDS) {
       const message = getMessage(id);
@@ -1074,13 +1213,25 @@ export class UI {
 
   private renderMessage(id: AtelierTargetId, locale: Locale): void {
     const message = getMessage(id);
+    const finale = id === 'star' && isWorldComplete(this.state.visits);
     this.messageTarget = id;
-    this.messageKicker.textContent = t(locale, message.kickerKey);
-    this.messageTitle.textContent = t(locale, message.titleKey);
-    this.messageBody.textContent = t(locale, message.bodyKey);
+    this.messageCard.dataset.finale = String(finale);
+    this.messageKicker.textContent = t(
+      locale,
+      finale ? 'atelier.star.finaleKicker' : message.kickerKey,
+    );
+    this.messageTitle.textContent = t(
+      locale,
+      finale ? 'atelier.star.finaleTitle' : message.titleKey,
+    );
+    this.messageBody.textContent = t(locale, finale ? 'atelier.star.finaleBody' : message.bodyKey);
     this.messageHint.textContent = t(
       locale,
-      id === 'star' ? 'atelier.card.starHint' : 'atelier.card.hint',
+      finale
+        ? 'atelier.card.finaleHint'
+        : id === 'star'
+          ? 'atelier.card.starHint'
+          : 'atelier.card.hint',
     );
     this.setText('[data-message-signature]', t(locale, 'atelier.card.signature'));
     this.setAttribute('[data-message-card]', 'aria-label', t(locale, 'atelier.card.label'));
