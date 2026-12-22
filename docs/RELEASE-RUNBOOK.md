@@ -108,10 +108,10 @@ service worker replaces the newer cache on the next visit.
 ```bash
 # 1. Open an incident record from docs/templates/INCIDENT.md.
 # 2. Redeploy the last known-good tag:
-gh workflow run deploy-pages.yml --ref main -f ref=v5.3.0
+gh workflow run deploy-pages.yml --ref main -f ref=v6.2.0
 gh run list --workflow=deploy-pages.yml --limit 3
 gh run watch <run-id>
-# After success, confirm the live bundle reports 5.3.0. If it is stale,
+# After success, confirm the live bundle reports 6.2.0. If it is stale,
 # re-dispatch once before changing anything else.
 # 3. Verify the live bundle reports the rolled-back version, and the same-origin
 #    MediaPipe and scenery assets answer non-HTML content types.
@@ -120,7 +120,7 @@ gh run watch <run-id>
 #    (main), and the 2026-12-17 drill observed one dispatch report success
 #    without updating the live HTML until it was re-dispatched.
 # 4. Restore forward with a fixed tag (or main once the fix is merged):
-gh workflow run deploy-pages.yml --ref main -f ref=v6.0.0
+gh workflow run deploy-pages.yml --ref main -f ref=v7.0.0
 ```
 
 If the problem is in a merged commit and a new tag is required, revert the merge
