@@ -1,77 +1,92 @@
 # P7 gate — Official Edition
 
-Status: **open — release readiness passing; owner decisions and `7.0.0`
-release pending (2026-12-21)**. The owner opened P7 after the `v6.2.0`
-maintenance line and chose release readiness first. The phase target is
-`7.0.0`; `package.json`, `src/config/app.ts`, `CHANGELOG.md` and the git tag
-stay at `6.2.0` until the release PR.
+Status: **shipped as `v7.0.0` (2026-12-22)**. The owner opened P7 after the
+`v6.2.0` maintenance line, approved the MIT licence, accepted annotated unsigned
+tags with the existing workflow warning, and set `7.0.0` as the Official
+Edition. This document records what shipped, what was measured and what is
+explicitly **Not measured**.
 
 P6 closed the original seven-phase programme. P7 is the owner-approved
 follow-on phase that turns the maintained instrument into an official release:
-measured reliability first, then world depth, completion and platform work.
+release readiness first, then world depth, completion, audio, platform and brand
+work. `package.json`, `package-lock.json`, `src/config/app.ts`,
+`public/sw.js`, `CHANGELOG.md`, the tag and this document agree on `7.0.0`.
 
 ## 1. Scope and workstreams
 
-| Workstream                 | Scope                                                              | State                                         |
-| -------------------------- | ------------------------------------------------------------------ | --------------------------------------------- |
-| 1. Release readiness       | Bundle budget, leak and context-loss evidence, audit, release gate | **Implemented; verification green locally**   |
-| 2. World depth             | Arrival beats, foreground parallax, aspect-specific composition    | Planned for 7.0.0                             |
-| 3. Completion loop         | World atlas, visited state, star finale, deep links                | Planned for 7.0.0                             |
-| 4. Audio                   | Per-world procedural reverb, ducking, tab-hidden suspend           | Planned for 7.0.0                             |
-| 5. Platform                | Lazy vision audit, context recovery UX, PWA/offline, landing page  | Lazy vision and recovery shipped; PWA planned |
-| 6. Brand and documentation | Credits/licences panel, onboarding, README/OG refresh              | Planned                                       |
+| Workstream                 | Scope                                                              | State       |
+| -------------------------- | ------------------------------------------------------------------ | ----------- |
+| 1. Release readiness       | Bundle budget, leak and context-loss evidence, audit, release gate | **Shipped** |
+| 2. World depth             | Arrival beats, foreground parallax, portrait composition           | **Shipped** |
+| 3. Completion loop         | World atlas, visited state, star finale, deep links                | **Shipped** |
+| 4. Audio                   | Per-world procedural reverb, ducking, tab-hidden suspend           | **Shipped** |
+| 5. Platform                | PWA/offline shell, brand icons, OG/title refresh, lazy vision      | **Shipped** |
+| 6. Brand and documentation | Credits/licences panel, MIT licence, onboarding, README/OG refresh | **Shipped** |
 
 The `v6.2.0` scenery and the separate gift-stage ring remain the baseline. No
-workstream may add a runtime third-party request, camera/microphone capture,
-analytics or an unmeasured performance claim.
+workstream adds a runtime third-party request, microphone capture, analytics or
+an unmeasured performance claim. No new runtime dependency is added; the PWA
+icons and social preview are generated with Node's built-in `zlib`.
 
 ## 2. Release-readiness audit
 
-| Item                         | Status                     | Evidence or gap                                                                                                                                                                                   |
-| ---------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Verify and browser gates     | Passing                    | `npm run verify` and `npm run test:browser` pass on 2026-12-21; axe checks in `app.spec.ts`, `camera.spec.ts`, `hand-camera.spec.ts`                                                              |
-| Bundle budget                | Passing                    | `npm run check:bundle` runs inside `verify`: initial JS `983,241 B` raw / `260,470 B` gzip (`2` files), CSS `34,174 B` / `7,607 B`, lazy vision `154,074 B` / `44,950 B`                          |
-| Lazy MediaPipe load          | Shipped                    | `HandTracker` dynamically imports `@mediapipe/tasks-vision` only after camera consent; integrity check                                                                                            |
-| Google Fonts and runtime I/O | Bundled / none             | `@fontsource/*` bundled; no runtime third-party request; `PRIVACY.md`                                                                                                                             |
-| Context loss recovery        | Passing                    | `Runtime` pauses on `webglcontextlost`, rebuilds the environment and resumes on `webglcontextrestored`; browser journey loses/restores via `WEBGL_lose_context` and asserts `frames` advance      |
-| GPU resource stability       | Passing                    | `renderer.info.memory` and `frames` exposed in `snapshot()`; two full reduced-motion visits render every stage and keep geometry and texture counts identical on the second seven-world cycle     |
-| Live deployment (d75123e)    | Verified                   | Deploy GitHub Pages succeeded for merge `d75123e`; live index references `assets/index-NawQhEO3.js`, matching the separate-stage build                                                            |
-| Reference benchmark          | Measured on reference host | `docs/benchmarks/p7-atelier-readiness.json`: Windows 11, i7-13650HX, RTX 5060 Laptop, 1440×900 DPR 1, Chrome 159.0.8154.108; p95 `16.9–17.1 ms` capped at 60 Hz across tiers and all seven stages |
-| Accessibility                | Browser coverage passing   | Axe WCAG 2A/AA journeys in intro, stage, passage overlay, message card, settings and camera consent                                                                                               |
-| Vietnamese / English parity  | Enforced                   | Integrity key-parity check; Vietnamese remains the default locale                                                                                                                                 |
-| Scenery asset budget         | Within budget              | 18 CC0 files, 16,196,671 bytes (15.45 MiB) inside 16 MiB; strict setup and post-build validation                                                                                                  |
-| License                      | **Owner decision open**    | Repository currently has no reuse grant; choose before the official release                                                                                                                       |
-| Tag signing                  | **Owner decision open**    | Annotated tags are unsigned; no signing key is configured                                                                                                                                         |
-| Physical device matrix       | **Not measured**           | Android, iPhone/iPad, low-end laptop, 4K/high-DPR rows remain unmeasured; protocol in `DEVICE-MATRIX.md`                                                                                          |
-| Thermal and battery          | **Not measured**           | 15-minute protocol in `DEVICE-MATRIX.md`; no inference from desktop runs                                                                                                                          |
-| Real-webcam calibration      | **Not measured**           | `GESTURE-CALIBRATION.md`; synthetic coverage only                                                                                                                                                 |
+| Item                         | Status                       | Evidence or gap                                                                                                                                                                                   |
+| ---------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Verify and browser gates     | Passing                      | `npm run verify` (23 checks, 275 unit tests, build, bundle budget) and `npm run test:browser` (45 journeys) pass locally on 2026-12-22                                                            |
+| Bundle budget                | Passing                      | `npm run check:bundle` runs inside `verify`: initial JS `996,272 B` raw / `263,942 B` gzip (`2` files), CSS `36,338 B` / `7,960 B`, lazy vision `154,074 B` / `44,950 B`                          |
+| Lazy MediaPipe load          | Shipped                      | `HandTracker` dynamically imports `@mediapipe/tasks-vision` only after camera consent; integrity check                                                                                            |
+| Google Fonts and runtime I/O | Bundled / none               | `@fontsource/*` bundled; no runtime third-party request; `PRIVACY.md`                                                                                                                             |
+| Context loss recovery        | Passing                      | `Runtime` pauses on `webglcontextlost`, rebuilds the environment and resumes on `webglcontextrestored`; browser journey loses/restores via `WEBGL_lose_context` and asserts `frames` advance      |
+| GPU resource stability       | Passing                      | `renderer.info.memory` and `frames` exposed in `snapshot()`; two full reduced-motion visits render every stage and keep geometry and texture counts identical on the second seven-world cycle     |
+| Reference benchmark          | Measured on reference host   | `docs/benchmarks/p7-atelier-readiness.json`: Windows 11, i7-13650HX, RTX 5060 Laptop, 1440×900 DPR 1, Chrome 159.0.8154.108; p95 `16.9–17.1 ms` capped at 60 Hz across tiers and all seven stages |
+| Accessibility                | Browser coverage passing     | Axe WCAG 2A/AA journeys in intro, stage, passage overlay, message card, settings (atlas/credits included), camera consent and the star finale                                                     |
+| Vietnamese / English parity  | Enforced                     | Integrity key-parity check; Vietnamese remains the default locale; intro and scene copy introduce the seven worlds in both languages                                                              |
+| Scenery asset budget         | Within budget                | 18 CC0 files, 16,196,671 bytes (15.45 MiB) inside 16 MiB; strict setup and post-build validation                                                                                                  |
+| Offline shell                | Passing                      | Production preview builds register `public/sw.js`; Playwright proves the app reloads with `context.setOffline(true)`; cache version equals `package.json` (checked)                               |
+| License                      | **Owner decision: MIT**      | `LICENSE` and `"license": "MIT"` committed; third-party licences listed in `README.md`, `docs/ASSETS.md` and Settings → Credits                                                                   |
+| Tag signing                  | **Owner decision: unsigned** | Annotated tags are unsigned; no signing key is configured and the Release workflow warning stays                                                                                                  |
+| Physical device matrix       | **Not measured**             | Android, iPhone/iPad, low-end laptop, 4K/high-DPR rows remain unmeasured; protocol in `DEVICE-MATRIX.md`                                                                                          |
+| Thermal and battery          | **Not measured**             | 15-minute protocol in `DEVICE-MATRIX.md`; no inference from desktop runs                                                                                                                          |
+| Real-webcam calibration      | **Not measured**             | `GESTURE-CALIBRATION.md`; synthetic coverage only                                                                                                                                                 |
 
-## 3. What ships in the readiness pass
+## 3. What ships in the Official Edition
 
-- **Gate document.** This file is part of the required project files and is
-  checked by `scripts/check-project.mjs`.
-- **Bundle budget.** `scripts/check-bundle.mjs` reads `dist/index.html`, sums the
-  raw and gzip bytes of initial JavaScript and CSS, and asserts that the lazy
-  MediaPipe vision chunk is present but neither referenced by the document nor
-  bloated past its budget. It runs after `build` inside `npm run verify`.
-- **Resource observability.** `snapshot().memory` reports the live
-  `renderer.info.memory` geometry and texture counts and `snapshot().frames`
-  counts completed renders, both through `DebugSnapshot`.
-- **Context-loss journey.** A Playwright test arrives at the Ember Hearth, loses
-  the WebGL context through `WEBGL_lose_context`, restores it without reloading,
-  and asserts the context is live again, `frames` keeps advancing, and the card
-  and world state survive.
-- **Leak journey.** A second Playwright test forces the procedural fallback with
-  reduced motion, visits all seven worlds, waits for each stage to render in a
-  new frame, and repeats the cycle: geometry and texture counts must be
-  identical after the second visit to every world.
+- **World depth.** `PassageBeat` per gift drives a single `sin²` arrival breath
+  (`push`, `rise`, `bloom`, `motes`, `seconds`), skipped under reduced motion.
+  Foreground parallax moves the arrived camera with pointer input, and portrait
+  frames lift the camera and aim above the stacked card. See
+  [`GIFT-PASSAGES.md`](GIFT-PASSAGES.md) §3.3.
+- **Completion loop.** `src/core/visit-store.ts` records opened worlds and the
+  star in `noel.visits.v1`, separate from settings. A world counts only when its
+  passage arrives. Settings lists the seven worlds plus the star with visited
+  state and quick return; the scene shows progress; the toast announces the
+  completed atlas and the star card switches to its finale copy. Shared links
+  `?gift=<id>` (or hash) open directly, and the open world is mirrored into the
+  URL.
+- **Audio.** `REVERB_PROFILES` in `harmony.ts` gives each gift, the star and the
+  intro its own convolution room built from a deterministic generated noise
+  impulse (no file fetched). The pad ducks under every chime and fades/suspends
+  while the tab is hidden, resuming in the same room. `snapshot().audio` adds
+  `reverb` and `pageSuspended`.
+- **Platform.** `public/manifest.webmanifest` with generated 192/512/maskable
+  and Apple touch icons, refreshed Open Graph/Twitter/canonical metadata and a
+  1280×640 social preview. `public/sw.js` is a versioned same-origin worker:
+  network-first navigation, cache-first static assets, older `noel-*` cache
+  cleanup, no push or background sync; it registers only in production builds.
+- **Brand.** Credits and licences panel in Settings, MIT licence, refreshed
+  README badges/status/licence sections and `docs/ASSETS.md` entries for the
+  generated brand files.
+- **Readiness foundation.** `scripts/check-bundle.mjs` inside `verify`,
+  `snapshot().memory`/`frames`, context-loss recovery and two-cycle seven-world
+  resource stability journeys, and `WEBGL_lose_context` coverage.
 
 ## 4. Acceptance criteria for 7.0.0
 
 1. `npm run verify` passes, including typecheck, lint, format, unit tests,
    integrity checks, build, bundle budget and release packaging.
 2. `npm run test:browser` passes all journeys, including context-loss recovery,
-   resource stability and axe checks with no serious or critical violations.
+   resource stability, the offline reload and axe checks with no serious or
+   critical violations.
 3. `snapshot().memory` and the context-loss toasts remain covered by automated
    tests; no GPU resource leak is observed in the browser journey.
 4. Physical-device, thermal/battery and real-webcam rows are either measured
@@ -85,44 +100,63 @@ analytics or an unmeasured performance claim.
 
 ## 5. Evidence
 
-Recorded locally on 2026-12-21 from this branch:
+Local verification on 2026-12-22 from `feat/p7-official-edition`:
 
-- `npm run verify` — passing (typecheck, lint, Prettier, unit tests, integrity
-  checks, production build, bundle budget). Build output: `index` JS
-  `288.25 kB` (`88.31 kB` gzip), `three` `694.98 kB` (`174.99 kB` gzip),
-  `vision_bundle` `154.07 kB` (`45.41 kB` gzip), CSS `34.17 kB` (`7.66 kB` gzip).
-- `npm run test:browser` — passing (`42` Playwright journeys, including axe,
-  context recovery and seven-world resource stability). Headless Chromium uses
-  software WebGL here; its timings are not treated as performance evidence.
-- `npm run benchmark:atelier -- --no-build --out=p7-atelier-readiness.json` —
-  measured on the reference desktop: Windows 11 Home, i7-13650HX, 20 logical
-  cores, 15.7 GB RAM, NVIDIA RTX 5060 Laptop via ANGLE/D3D11, Chrome
+- `npm run verify` — passing: typecheck, lint, Prettier, 29 test files / 275
+  unit tests, 23 integrity checks, production build and bundle budget
+  (`initial JS 996,272 B raw / 263,942 B gzip`, CSS `36,338 B / 7,960 B`,
+  lazy vision `154,074 B / 44,950 B`).
+- `npm run test:browser` — 45 Playwright journeys passing locally (app,
+  camera, gestures, hand-camera and offline specs), including axe, context
+  recovery, seven-world resource stability, deep link, atlas/finale and the
+  offline reload against the production preview on port 4174. Headless
+  Chromium uses software WebGL in CI; its timings are not treated as
+  performance evidence.
+- `npm run package:release` — deterministic ZIP packaged twice with identical
+  bytes and a sibling `.sha256` (recorded in the `v7.0.0` release notes).
+- Prior readiness benchmark (unchanged by P7 feature work):
+  `docs/benchmarks/p7-atelier-readiness.json` — Windows 11 Home, i7-13650HX,
+  20 logical cores, 15.7 GB RAM, NVIDIA RTX 5060 Laptop via ANGLE/D3D11, Chrome
   `159.0.8154.108`, headless, `1440×900`, DPR `1`, HDRI loaded. At the 60 Hz
   display cap: tiers `auto`/`high` p95 `17 ms`, `ultra` `16.9 ms`, `cinematic`
   `17.1 ms`; the seven separate stages p95 `16.8–17 ms` with `111–159` draw
   calls. Full data, environment, focus pull and console-error check are in
   [`docs/benchmarks/p7-atelier-readiness.json`](benchmarks/p7-atelier-readiness.json).
-- Prior merge `d75123e`: Deploy GitHub Pages `success`; live index references
-  `assets/index-NawQhEO3.js` and serves the separate-stage build.
 
 The benchmark numbers describe that host only; the 60 Hz cap masks smaller
 per-frame costs. Reference-machine runs are archived under `docs/benchmarks/`
 with device, browser, viewport, tier and command fields.
 
+Release evidence (filled from the live deployment, tag, Release workflow,
+downloaded asset verification and rollback re-verification):
+
+- Release PR and merge commit: pending final release PR.
+- Live Pages deployment and bundle: pending final deployment.
+- Annotated tag `v7.0.0`: pending final tag.
+- Release workflow, ZIP + `.sha256`: pending final workflow.
+- Rollback re-verification: pending final dispatch.
+
 ## 6. Owner decisions and not-measured list
 
-- **License:** still open. Do not copy code or assets from this repository into
-  another project until the owner chooses a grant.
+- **License:** MIT. The owner chose MIT for the source and procedural artwork;
+  `LICENSE` and `"license": "MIT"` ship with `v7.0.0`. Third-party assets keep
+  their own licences (Three.js MIT, MediaPipe Tasks Vision Apache-2.0, Poly
+  Haven CC0 1.0, Fontsource fonts SIL OFL 1.1).
 - **Tag signing:** no key configured. Tags are annotated and unsigned; the
   release workflow warns. Never describe a tag as signed without verification.
-- **Physical devices, thermal and battery:** not measured.
-- **Real-webcam thresholds and latency:** not measured; synthetic gestures only.
-- **PWA/offline and landing page:** planned after the readiness gate; any cache
-  work must keep versioned invalidation and same-origin rules.
+- **Release content:** the six workstreams above; no new runtime dependency,
+  no microphone/audio capture, no analytics, no runtime third-party request.
+- **Physical devices, thermal and battery:** **Not measured**.
+- **Real-webcam thresholds and latency:** **Not measured**; synthetic gestures
+  only.
+- **PWA/offline:** same-origin cache only, versioned invalidation enforced by
+  `scripts/check-project.mjs`; no push, background sync or periodic fetch.
 
 ## 7. Rollback
 
-Revert the readiness PRs with `git revert` on a follow-up branch. No storage
-schema, asset manifest, version or dependency is changed by the readiness pass.
-If a release candidate fails after merge, follow `docs/RELEASE-RUNBOOK.md` and
-redeploy the previous tag with `gh workflow run deploy-pages.yml`.
+Follow [`docs/RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md). The additive
+`noel.visits.v1` key and the `noel-shell-7.0.0` cache require no migration: a
+rollback to `v6.2.0` ignores the extra local key and the older worker is
+replaced on the next visit. If a release candidate fails after merge, revert the
+release merge commit on a fix branch or dispatch `deploy-pages.yml` with
+`-f ref=<last-good-tag>`, then verify the live bundle version and assets.

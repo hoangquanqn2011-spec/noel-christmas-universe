@@ -213,30 +213,48 @@ the owner-approved P7 phase) change the project.
   and post-build.
   Retuned tree, paper and film grade; no runtime network, camera or audio
   capture change. See [`ASSETS.md`](ASSETS.md).
+- **`v7.0.0` (2026-12-22) — P7 Official Edition.** Separate stages, arrival
+  beats, parallax and portrait framing; completion loop with atlas, `noel.visits.v1`,
+  star finale and `?gift=` links; per-world procedural reverb, ducking and
+  tab-hidden suspend; PWA manifest, icons, social preview and versioned
+  same-origin offline shell; MIT licence and credits panel. See
+  [`P7-GATE.md`](P7-GATE.md).
 
-## P7 — Official Edition (opened 2026-12-21, in progress)
+## P7 — Official Edition (shipped, v7.0.0, 2026-12-22)
 
-Owner-approved follow-on phase after the P6 maintenance line. Release readiness
-comes first; the target release is `7.0.0`. The gate document is
-[`P7-GATE.md`](P7-GATE.md).
+Owner-approved follow-on phase after the P6 maintenance line. The gate document
+is [`P7-GATE.md`](P7-GATE.md); all six workstreams shipped in `7.0.0`.
 
-- **Release readiness (implemented; gates green locally).** Bundle budget inside
-  `verify`, live GPU memory and frame-count snapshot, context-loss recovery
-  journey, two-cycle seven-world resource stability, reference benchmark archive,
-  accessibility/i18n/privacy audit, and honestly labelled device, thermal and
-  real-webcam gaps. See [`P7-GATE.md`](P7-GATE.md).
-- **World depth (planned).** Authored arrival beats, parallax silhouettes, and
-  aspect-specific composition checks for the seven separate stages.
-- **Completion (planned).** World atlas with visited state, star finale, deep
-  links and optional keepsake capture, all local-only.
-- **Platform (planned).** Per-world procedural reverb, PWA/offline shell,
-  context-recovery UX and a refreshed landing/OG presentation.
-- **Brand and handover (planned).** Credits/licences panel, onboarding, README
-  and release documentation refresh.
+- **Release readiness.** _(shipped)_ Bundle budget inside `verify` (`check:bundle`
+  for initial JS/CSS and the lazy vision chunk), live GPU memory and frame-count
+  snapshot, context-loss recovery journey, two-cycle seven-world resource
+  stability, reference benchmark archive, accessibility/i18n/privacy audit, and
+  honestly labelled device, thermal and real-webcam gaps.
+- **World depth.** _(shipped)_ Per-gift `PassageBeat` arrival breath (`push`,
+  `rise`, `bloom`, `motes`, `seconds`), foreground parallax while the passage
+  blurs to the stage, and portrait-aware arrival framing above the stacked card.
+  See [`GIFT-PASSAGES.md`](GIFT-PASSAGES.md).
+- **Completion.** _(shipped)_ `VisitStore` in `noel.visits.v1`, a world atlas in
+  Settings with visited state and quick return, scene progress, star finale copy
+  and toast when all seven worlds are open, and `?gift=<id>` deep links mirrored
+  into the address bar.
+- **Audio.** _(shipped)_ Per-world procedural convolution reverb from a
+  deterministic generated impulse (`REVERB_PROFILES`), pad ducking under chimes
+  and fade/suspend while the tab is hidden.
+- **Platform and brand.** _(shipped)_ Versioned same-origin service worker
+  (cache-first assets, network-first navigation, offline reload proven in
+  Playwright), web manifest, generated PWA icons and 1280×640 social preview,
+  refreshed OG/Twitter/canonical metadata, credits and licences in Settings,
+  refreshed README and refreshed onboarding copy in Vietnamese and English.
+- **License.** _(owner decision)_ MIT for source and procedural artwork;
+  third-party assets keep Three.js MIT, MediaPipe Apache-2.0, Poly Haven CC0 1.0
+  and Fontsource SIL OFL 1.1. Tags remain annotated **unsigned** with the
+  existing workflow warning.
 
 **Gate:** `docs/P7-GATE.md` acceptance criteria met with evidence; owner
-decisions (license, tag signing and release content) recorded; release tag and
-live URL verified.
+decisions recorded; release ZIP + SHA-256 published; live URL verified and
+rollback path re-checked. **Not measured** rows stay explicit in the gate
+document, README and release notes.
 
 ## Standing constraints
 

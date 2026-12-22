@@ -11,4 +11,8 @@ export interface AudioSnapshot {
   readonly volume: number;
   /** Current harmonic scene, or null for the neutral clearing pad. */
   readonly scene: string | null;
+  /** Reverb profile currently loaded into the convolver, or null before audio starts. */
+  readonly reverb: string | null;
+  /** True while the tab is hidden and the context is intentionally suspended. */
+  readonly pageSuspended: boolean;
 }

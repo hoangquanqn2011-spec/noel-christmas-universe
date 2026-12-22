@@ -63,6 +63,24 @@ export interface PassageCamera {
 }
 
 /**
+ * A slow breath after the camera lands. The beat peaks once, mid-window, and
+ * returns to rest, so the arrival feels inhabited instead of frozen. Values are
+ * multipliers or scene units, never time-critical, and reduced motion skips it.
+ */
+export interface PassageBeat {
+  /** Metres the camera drifts toward the stage at the peak. */
+  readonly push: number;
+  /** Metres the camera rises at the peak. */
+  readonly rise: number;
+  /** Bloom multiplier at the peak. */
+  readonly bloom: number;
+  /** Passage-mote intensity multiplier at the peak. */
+  readonly motes: number;
+  /** Seconds from arrival to the end of the beat. */
+  readonly seconds: number;
+}
+
+/**
  * A separate world stage, placed on a ring away from the clearing. The camera
  * flies from the gift row into this stage and looks at its centrepiece, so the
  * tree and the other gifts are no longer part of the view.
@@ -96,6 +114,8 @@ export interface GiftPassageSpec {
   /** The separate stage this gift opens into. */
   readonly stage: PassageStage;
   readonly camera: PassageCamera;
+  /** The slow breath after arrival. */
+  readonly beat: PassageBeat;
 }
 
 export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
@@ -134,6 +154,7 @@ export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
     snowfall: 0xffc89a,
     stage: { x: -7.2, z: -19.7, scale: 1, distance: 8.4, height: 2.35, lookHeight: 1.15 },
     camera: { dolly: -2.35, height: -0.22, azimuth: 0.18, targetLift: 0.42, roll: 0.006 },
+    beat: { push: 0.42, rise: 0.05, bloom: 1.16, motes: 1.2, seconds: 4.6 },
   },
   pine: {
     id: 'pine',
@@ -170,6 +191,7 @@ export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
     snowfall: 0xd8f2e6,
     stage: { x: 7.2, z: -19.7, scale: 0.95, distance: 8.2, height: 2.2, lookHeight: 1.35 },
     camera: { dolly: -2.1, height: 0.28, azimuth: -0.2, targetLift: 0.4, roll: -0.002 },
+    beat: { push: 0.34, rise: 0.07, bloom: 1.1, motes: 1.12, seconds: 5.2 },
   },
   ivory: {
     id: 'ivory',
@@ -206,6 +228,7 @@ export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
     snowfall: 0xfff6ea,
     stage: { x: -17.2, z: -12.0, scale: 0.86, distance: 8.4, height: 2.3, lookHeight: 1.5 },
     camera: { dolly: -2.45, height: 0.08, azimuth: 0.12, targetLift: 0.62, roll: 0 },
+    beat: { push: 0.3, rise: 0.04, bloom: 1.12, motes: 1.1, seconds: 4.2 },
   },
   midnight: {
     id: 'midnight',
@@ -242,6 +265,7 @@ export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
     snowfall: 0xd8e8ff,
     stage: { x: -21.0, z: 0, scale: 1, distance: 8.6, height: 2.6, lookHeight: 1.2 },
     camera: { dolly: -1.8, height: 0.62, azimuth: 0.24, targetLift: 1.35, roll: -0.006 },
+    beat: { push: 0.5, rise: 0.12, bloom: 1.18, motes: 1.25, seconds: 5.8 },
   },
   gilded: {
     id: 'gilded',
@@ -278,6 +302,7 @@ export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
     snowfall: 0xffe8be,
     stage: { x: -17.2, z: 12.0, scale: 1.05, distance: 8.3, height: 2.25, lookHeight: 1.4 },
     camera: { dolly: -2.2, height: 0.36, azimuth: -0.14, targetLift: 0.52, roll: 0.002 },
+    beat: { push: 0.36, rise: 0.05, bloom: 1.14, motes: 1.15, seconds: 4.8 },
   },
   plum: {
     id: 'plum',
@@ -314,6 +339,7 @@ export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
     snowfall: 0xf4d0e4,
     stage: { x: 17.2, z: -12.0, scale: 1, distance: 8.2, height: 2.2, lookHeight: 1.3 },
     camera: { dolly: -2.0, height: 0.24, azimuth: 0.16, targetLift: 0.38, roll: -0.002 },
+    beat: { push: 0.4, rise: 0.06, bloom: 1.12, motes: 1.18, seconds: 5.0 },
   },
   frost: {
     id: 'frost',
@@ -350,6 +376,7 @@ export const GIFT_PASSAGES: Readonly<Record<GiftId, GiftPassageSpec>> = {
     snowfall: 0xe6f8ff,
     stage: { x: 21.0, z: 0, scale: 0.82, distance: 8.4, height: 2.4, lookHeight: 1.5 },
     camera: { dolly: -2.25, height: 0.18, azimuth: -0.18, targetLift: 0.58, roll: 0.003 },
+    beat: { push: 0.32, rise: 0.05, bloom: 1.12, motes: 1.12, seconds: 5.4 },
   },
 };
 
@@ -385,8 +412,9 @@ export interface PassageArrivalPose {
  * stage's open side (between the clearing and the stage) and looks toward the
  * centrepiece, so the tree and the gift row are behind the camera. Narrow
  * frames pull the camera back so the authored set stays in the horizontal
- * field of view; wide frames aim past the set toward the right so the message
- * card does not cover it.
+ * field of view and lift it slightly so a portrait screen still reads the set
+ * above the stacked message card; wide frames aim past the set toward the
+ * right so the card does not cover it.
  */
 export const passageArrivalPose = (
   stage: PassageStage,
@@ -398,14 +426,15 @@ export const passageArrivalPose = (
   const distance = Math.max(3, (stage.distance + camera.dolly) * aspectScale);
   const yaw = passageStageYaw(stage) + camera.azimuth;
   const wide = clamp((safeAspect - 1.1) / 0.35, 0, 1);
+  const portrait = clamp((0.92 - safeAspect) / 0.42, 0, 1);
   const aimShift = 1.15 * wide;
   const lookY = stage.lookHeight + camera.targetLift * 0.25;
   return {
     x: stage.x + Math.sin(yaw) * distance,
-    y: stage.height + camera.height,
+    y: stage.height + camera.height + portrait * 0.32,
     z: stage.z + Math.cos(yaw) * distance,
     aimX: stage.x + Math.cos(yaw) * aimShift,
-    aimY: lookY,
+    aimY: lookY + portrait * 0.1,
     aimZ: stage.z - Math.sin(yaw) * aimShift,
     focusX: stage.x,
     focusY: lookY,
@@ -436,6 +465,18 @@ export const passageWorldAt = (progress: number): number => {
 export const passageCameraAt = (progress: number): number => {
   const t = clamp(progress, 0, 1);
   return t * t * (3 - 2 * t);
+};
+
+/**
+ * The arrival beat: zero until the camera lands, a single smooth peak in the
+ * middle of the window, then rest. `sin²` keeps both ends gentle, and a
+ * non-positive window degrades to no beat instead of NaN.
+ */
+export const passageBeatAt = (elapsedMs: number, seconds: number): number => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
+
+  const t = clamp((elapsedMs - PASSAGE_ARRIVAL_MS) / (seconds * 1000), 0, 1);
+  return Math.sin(Math.PI * t) ** 2;
 };
 
 export const passagePhaseAt = (elapsedMs: number): PassagePhase => {

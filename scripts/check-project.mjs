@@ -49,6 +49,7 @@ const REQUIRED_FILES = [
   'AGENTS.md',
   'CHANGELOG.md',
   'CONTRIBUTING.md',
+  'LICENSE',
   'README.md',
   'SECURITY.md',
   'docs/ARCHITECTURE.md',
@@ -89,12 +90,19 @@ const REQUIRED_FILES = [
   'package.json',
   'playwright.config.ts',
   'public/favicon.svg',
+  'public/icons/apple-touch-icon.png',
+  'public/icons/icon-192.png',
+  'public/icons/icon-512.png',
+  'public/icons/maskable-512.png',
+  'public/manifest.webmanifest',
+  'public/sw.js',
   'scripts/benchmark-particles.mjs',
   'scripts/benchmark-environments.mjs',
   'scripts/benchmark-gestures.mjs',
   'scripts/benchmark-atelier.mjs',
   'scripts/benchmark-hand-camera.mjs',
   'scripts/measure-camera.mjs',
+  'scripts/generate-icons.mjs',
   'scripts/package-release.mjs',
   'scripts/check-release.mjs',
   'scripts/scenery-manifest.mjs',
@@ -102,6 +110,7 @@ const REQUIRED_FILES = [
   'scripts/setup-scenery.mjs',
   'scripts/check-scenery.mjs',
   'src/app/App.ts',
+  'src/app/register-sw.ts',
   'src/config/app.ts',
   'src/config/environments.ts',
   'src/config/quality.ts',
@@ -137,11 +146,13 @@ const REQUIRED_FILES = [
   'src/render/Runtime.ts',
   'src/features/audio/harmony.ts',
   'src/features/audio/AudioEngine.ts',
+  'src/core/visit-store.ts',
   'src/ui/UI.ts',
   'src/ui/styles.css',
   'tests/browser/app.spec.ts',
   'tests/browser/gestures.spec.ts',
   'tests/browser/hand-camera.spec.ts',
+  'tests/browser/offline.spec.ts',
   'tests/fixtures/hands.ts',
   'tests/unit/environments.test.ts',
   'tests/unit/grab.test.ts',
@@ -155,6 +166,7 @@ const REQUIRED_FILES = [
   'tests/unit/quality-governor.test.ts',
   'tests/unit/release-package.test.ts',
   'tests/unit/audio-harmony.test.ts',
+  'tests/unit/visit-store.test.ts',
   'tests/unit/gesture-state-machine.test.ts',
   'tests/unit/hand-tracker.test.ts',
   'tsconfig.json',
@@ -178,6 +190,7 @@ const REQUIRED_SCRIPTS = [
   'dev',
   'docs:screenshots',
   'format:check',
+  'icons:generate',
   'lint',
   'package:release',
   'preview',
@@ -235,6 +248,14 @@ await check('version consistency', async () => {
   const indexHtml = await read('index.html');
   assert(indexHtml.includes('NOËL'), 'index.html is missing the NOËL title.');
   assert(indexHtml.includes('lang="vi"'), 'index.html must default to Vietnamese.');
+
+  const swSource = await read('public/sw.js');
+  const swVersion = swSource.match(/CACHE_VERSION\s*=\s*'([^']+)'/);
+  assert(swVersion, 'public/sw.js has no CACHE_VERSION.');
+  assert(
+    swVersion[1] === packageJson.version,
+    `Service worker cache ${swVersion[1]} does not match package.json ${packageJson.version}.`,
+  );
 });
 
 await check('quality budgets', async () => {
@@ -830,6 +851,10 @@ await check('audio contract', async () => {
     'new window.AudioContext',
     'createOscillator',
     'createBiquadFilter',
+    'createConvolver',
+    'createImpulse',
+    'duckAmbient',
+    'setPageVisible',
     'suspend',
     'dispose',
   ]) {
@@ -848,8 +873,22 @@ await check('audio contract', async () => {
   }
 
   const harmony = await read('src/features/audio/harmony.ts');
-  for (const token of ['AUDIO_SCENE_IDS', 'GIFT_CHORDS', 'midiToFrequency', 'BELL_PARTIALS']) {
+  for (const token of [
+    'AUDIO_SCENE_IDS',
+    'GIFT_CHORDS',
+    'midiToFrequency',
+    'BELL_PARTIALS',
+    'REVERB_PROFILES',
+    'reverbProfile',
+  ]) {
     assert(harmony.includes(token), `harmony.ts is missing ${token}.`);
+  }
+  const profiles = [...harmony.matchAll(/^\s{2}\w+: \{ scene: '[^']+', decay:/gm)].length;
+  assert(profiles === 9, `Expected 9 reverb profiles (7 gifts, star, intro), found ${profiles}.`);
+
+  const audioContract = await read('src/contracts/audio.ts');
+  for (const field of ['reverb', 'pageSuspended']) {
+    assert(audioContract.includes(field), `AudioSnapshot is missing ${field}.`);
   }
 
   const settings = await read('src/config/settings.ts');
@@ -876,8 +915,149 @@ await check('audio contract', async () => {
 
   const app = await read('src/app/App.ts');
   assert(
-    app.includes('new AudioEngine') && app.includes("this.bus.on('passage:changed'"),
-    'App must own the audio engine and react to passages.',
+    app.includes('new AudioEngine') &&
+      app.includes("this.bus.on('passage:changed'") &&
+      app.includes("addEventListener('visibilitychange'") &&
+      app.includes('setPageVisible'),
+    'App must own the audio engine, react to passages and follow page visibility.',
+  );
+});
+
+await check('completion loop contract', async () => {
+  const appConfig = await read('src/config/app.ts');
+  assert(
+    appConfig.includes("VISITS_STORAGE_KEY = 'noel.visits.v1'"),
+    'Visits must live under their own noel.visits.v1 key.',
+  );
+
+  const store = await read('src/core/visit-store.ts');
+  for (const token of [
+    'VISITS_STORAGE_KEY',
+    'recordVisit',
+    'recordStar',
+    'isWorldComplete',
+    'visitedWorlds',
+    'VisitStore',
+  ]) {
+    assert(store.includes(token), `visit-store.ts is missing ${token}.`);
+  }
+  assert(
+    !store.includes('noel.settings.v1'),
+    'The visit record must never share the settings key.',
+  );
+
+  const app = await read('src/app/App.ts');
+  for (const token of [
+    'readDeepLink',
+    'new VisitStore',
+    'this.visits.visit',
+    'syncUrl',
+    'history.replaceState',
+    'isWorldComplete',
+  ]) {
+    assert(app.includes(token), `App is missing the completion-loop token ${token}.`);
+  }
+
+  const ui = await read('src/ui/UI.ts');
+  for (const token of [
+    'data-atlas-list',
+    'onAtlasSelect',
+    'data-scene-progress',
+    'renderAtlas',
+    'finale',
+  ]) {
+    assert(ui.includes(token), `UI is missing the completion-loop token ${token}.`);
+  }
+
+  for (const locale of ['vi', 'en']) {
+    const source = await read(`src/i18n/${locale}.ts`);
+    for (const key of [
+      'settings.atlasTitle',
+      'settings.atlasProgress',
+      'settings.creditsTitle',
+      'atelier.star.finaleTitle',
+      'atelier.scene.progress',
+      'toast.atlasComplete',
+    ]) {
+      assert(source.includes(`'${key}'`), `src/i18n/${locale}.ts is missing ${key}.`);
+    }
+  }
+});
+
+await check('PWA and offline contract', async () => {
+  const manifest = JSON.parse(await read('public/manifest.webmanifest'));
+  assert(manifest.name?.includes('NOËL'), 'The manifest needs the NOËL name.');
+  assert(manifest.short_name === 'NOËL', 'The manifest needs the NOËL short name.');
+  assert(
+    manifest.start_url === './' && manifest.scope === './',
+    'The manifest must stay relative.',
+  );
+  assert(manifest.display === 'standalone', 'The manifest must declare a standalone display.');
+  assert(manifest.lang === 'vi', 'The manifest must default to Vietnamese.');
+  assert(
+    manifest.background_color === '#04050a' && manifest.theme_color === '#04050a',
+    'The manifest colours must match the app backdrop.',
+  );
+  assert(
+    !JSON.stringify(manifest).includes('http'),
+    'The manifest must not reference a remote URL.',
+  );
+
+  const sizes = new Set((manifest.icons ?? []).map((icon) => icon.sizes));
+  assert(sizes.has('192x192') && sizes.has('512x512'), 'The manifest needs 192 and 512 icons.');
+  assert(
+    (manifest.icons ?? []).some((icon) => icon.purpose === 'maskable'),
+    'The manifest needs a maskable icon.',
+  );
+
+  const sw = await read('public/sw.js');
+  for (const token of [
+    "CACHE_PREFIX = 'noel-'",
+    'skipWaiting',
+    'clients.claim',
+    'self.location.origin',
+    "request.method !== 'GET'",
+    "'./index.html'",
+  ]) {
+    assert(sw.includes(token), `public/sw.js is missing ${token}.`);
+  }
+  assert(!/https?:\/\//.test(sw), 'The service worker must not contain a remote URL.');
+
+  const register = await read('src/app/register-sw.ts');
+  for (const token of ['import.meta.env.PROD', "'serviceWorker' in navigator", 'updateViaCache']) {
+    assert(register.includes(token), `register-sw.ts is missing ${token}.`);
+  }
+  const main = await read('src/main.ts');
+  assert(main.includes('registerServiceWorker'), 'main.ts must register the offline shell.');
+
+  const html = await read('index.html');
+  assert(html.includes('rel="manifest"'), 'index.html must link the web manifest.');
+  assert(html.includes('apple-touch-icon'), 'index.html must link the Apple touch icon.');
+
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const icon of [
+    'public/icons/icon-192.png',
+    'public/icons/icon-512.png',
+    'public/icons/maskable-512.png',
+    'public/icons/apple-touch-icon.png',
+  ]) {
+    const bytes = await readFile(path.join(root, icon));
+    assert(bytes.subarray(0, 8).equals(PNG), `${icon} is not a PNG.`);
+    const width = bytes.readUInt32BE(16);
+    const height = bytes.readUInt32BE(20);
+    const expected = icon.includes('192') ? 192 : icon.includes('apple') ? 180 : 512;
+    assert(width === expected && height === expected, `${icon} is ${width}×${height}.`);
+  }
+
+  const offline = await read('tests/browser/offline.spec.ts');
+  assert(
+    offline.includes('setOffline(true)') && offline.includes('serviceWorker.ready'),
+    'The offline journey must wait for the worker and then go offline.',
+  );
+  const playwright = await read('playwright.config.ts');
+  assert(
+    playwright.includes('4174') && playwright.includes('npm run build && npm run preview'),
+    'Playwright must serve the production preview for the offline journey.',
   );
 });
 

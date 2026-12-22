@@ -30,10 +30,20 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
-  webServer: {
-    command: 'npm run dev -- --port 4173',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !isCi,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'npm run dev -- --port 4173',
+      url: 'http://127.0.0.1:4173',
+      reuseExistingServer: !isCi,
+      timeout: 120_000,
+    },
+    {
+      // A production preview for the offline journey: the service worker only
+      // registers in a real build, never on the Vite dev server.
+      command: 'npm run build && npm run preview -- --port 4174 --strictPort',
+      url: 'http://127.0.0.1:4174',
+      reuseExistingServer: !isCi,
+      timeout: 240_000,
+    },
+  ],
 });

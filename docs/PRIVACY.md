@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-18 · Version: 6.2.0
+Effective: 2026-12-22 · Version: 7.0.0
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -8,11 +8,13 @@ remains gated behind explicit consent.
 
 ## 1. What NOËL collects
 
-| Data                                                                                 | Where                                 | Why                                                             | Retention                       |
-| ------------------------------------------------------------------------------------ | ------------------------------------- | --------------------------------------------------------------- | ------------------------------- |
-| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1` | Remember the user's choices on this device                      | Until the user clears site data |
-| Camera frames, only after the user enables gestures (P3)                             | In-memory video element               | Locate hands on this device                                     | Discarded when the stream stops |
-| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                     | Drive the pointer, gesture state, constellation and hand camera | Discarded when tracking stops   |
+| Data                                                                                 | Where                                  | Why                                                                 | Retention                                                 |
+| ------------------------------------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
+| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1`  | Remember the user's choices on this device                          | Until the user clears site data                           |
+| Opened gift worlds and whether the star was opened (v7.0.0)                          | `localStorage` key `noel.visits.v1`    | Show the local world atlas and unlock the star finale when complete | Until the user clears site data                           |
+| Camera frames, only after the user enables gestures (P3)                             | In-memory video element                | Locate hands on this device                                         | Discarded when the stream stops                           |
+| Offline-cached app shell and same-origin assets (v7.0.0)                             | Browser Cache Storage (`noel-shell-*`) | Open the built app without a network after the first visit          | Replaced on the next version or when site data is cleared |
+| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                      | Drive the pointer, gesture state, constellation and hand camera     | Discarded when tracking stops                             |
 
 That is the complete list. No value is sent to a server. Camera frames are never
 recorded, stored, uploaded or turned into an image file; only derived hand
@@ -113,7 +115,7 @@ the browser's capture, stops inference and releases the device.
 
 ## 4. Local storage
 
-The settings store writes one JSON object:
+The settings store writes one JSON object to `noel.settings.v1`:
 
 ```json
 {
@@ -132,6 +134,22 @@ A missing `environment` field falls back to `golden`, so payloads written by
 `v0.2.0` remain valid. If storage is blocked or throws, the app continues with
 in-memory defaults and does not retry aggressively. There is no server-side
 copy.
+
+The journey record lives under its own key, so a settings reset can never erase
+the worlds a visitor has opened:
+
+```json
+{
+  "version": 1,
+  "worlds": ["ember", "pine"],
+  "star": false
+}
+```
+
+`worlds` holds visited gift ids in canonical order and is filtered defensively
+when read (unknown or duplicate ids are dropped, corrupt payloads reset to
+empty). The record carries no timestamp, device identifier or message content.
+It is written when a gift passage arrives and when the star card is opened.
 
 ## 5. Hosting
 
@@ -207,30 +225,57 @@ buffer. It is output only. The app never opens the microphone, never creates a
   engine is persisted.
 - No audio data leaves the device; no audio asset is downloaded. The harmonic
   chord tables and the noise seed are compiled into the bundle.
-- The debug API reports only `enabled`, the context state, `volume` and the
-  current harmonic scene name — no waveform or audio buffer.
+- The debug API reports only `enabled`, the context state, `volume`, the current
+  harmonic scene name, the active reverb profile name and whether the page is
+  suspended while hidden — no waveform or audio buffer.
 
-## 8. Children and sensitive data
+Since `v7.0.0` the engine also synthesizes a short room response per world from
+a deterministic noise seed (no file is fetched), ducks the pad under chimes and
+suspends the context while the tab is hidden. These stay entirely in memory.
+
+## 8. Offline shell and deep links (v7.0.0)
+
+A same-origin service worker (`public/sw.js`) provides the optional offline
+shell. It is registered only in production builds on a secure context.
+
+- Its Cache Storage holds the static app shell and any same-origin GET response
+  the page already requested (hashed JS/CSS, bundled fonts, icons, the manifest,
+  and scenery or vision assets after they are used). It never stores camera
+  frames, hand landmarks, audio, form input or anything from another origin.
+- Requests from another origin are left untouched; the worker performs no
+  background sync, push messaging or periodic fetch.
+- The cache name is versioned (`noel-shell-<version>`); activation deletes older
+  `noel-*` caches and the version must match `package.json`, enforced by
+  `scripts/check-project.mjs`.
+- Navigation is network-first so a fresh deploy wins while online and the cached
+  shell is served only when offline. Users can clear it with site data.
+
+Shareable links use the query parameter `?gift=<id>` (or a matching hash). The
+selected world is mirrored into the address bar with `history.replaceState`, so
+it never leaves the device by itself; nothing else in the URL is stored.
+
+## 9. Children and sensitive data
 
 The experience is family-friendly and does not ask for a name, email, account,
 location or any sensitive attribute. There is no chat or user-generated content.
 
-## 9. User controls
+## 10. User controls
 
 - Change or clear preferences in **Settings**.
 - Stop the camera with the **Stop** control or **Settings → Camera gestures**;
   the device is released and hand inference stops immediately.
-- Clear the site's storage in the browser to remove all local data.
+- Clear the site's storage in the browser to remove all local data, including
+  the visit record and the offline cache.
 - Deny camera permission; the experience remains usable with pointer, keyboard
   and touch.
 
-## 10. Changes to this policy
+## 11. Changes to this policy
 
 Material changes are recorded in `CHANGELOG.md` and require a version bump. A
 change that adds a new data surface cannot merge without updating this document
 and the project integrity checks.
 
-## 11. Contact
+## 12. Contact
 
 Open an issue at
 <https://github.com/hoangquanqn2011-spec/noel-christmas-universe/issues>.

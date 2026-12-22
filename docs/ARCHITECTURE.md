@@ -1,6 +1,6 @@
 # Architecture — the Atelier
 
-Status: **6.2.0** (P6 closed; post-P6 maintenance release). This document
+Status: **7.0.0** (P7 Official Edition shipped; P6 closed at 6.0.0). This document
 describes what ships today, which modules are legacy, and which decisions are
 intentionally deferred. It is updated at every phase gate.
 
@@ -101,22 +101,24 @@ repository but are not constructed by the shipped runtime.
 
 | Path                                   | Responsibility                                                                         |
 | -------------------------------------- | -------------------------------------------------------------------------------------- |
-| `src/main.ts`                          | Bootstrap, DOM mount, debug API registration                                           |
-| `src/app/App.ts`                       | State ownership, actions, runtime lifecycle, context-loss handling                     |
+| `src/main.ts`                          | Bootstrap, DOM mount, debug API registration, SW registration                          |
+| `src/app/App.ts`                       | State ownership, actions, runtime lifecycle, context-loss, deep links, visits, audio   |
 | `src/app/debug.ts`                     | `window.__NOEL__` snapshot/actions for tests                                           |
+| `src/app/register-sw.ts`               | Production-only same-origin service-worker registration                                |
 | `src/contracts/atelier.ts`             | Gift ids, target ids, anchors, scene snapshot                                          |
 | `src/contracts/audio.ts`               | Output-only audio engine snapshot                                                      |
 | `src/contracts/governor.ts`            | Governor decision, reason and snapshot contract                                        |
-| `src/contracts/`                       | Shared capabilities, settings, perf, gesture, camera and event types                   |
-| `src/config/app.ts`                    | App name, version, storage key, debug query flag                                       |
+| `src/contracts/`                       | Shared capabilities, settings, perf, gesture, camera, visits and event types           |
+| `src/config/app.ts`                    | App name, version, storage keys, debug query flag                                      |
 | `src/config/quality.ts`                | Tier specs, labels, AUTO cap, recommendation, support checks                           |
 | `src/config/settings.ts`               | Zod schema, defaults, parse/serialize                                                  |
 | `src/config/vision.ts`                 | Capture profile, gesture thresholds, tier FPS and asset paths                          |
 | `src/core/capabilities.ts`             | One-shot WebGL2 and device probe                                                       |
 | `src/core/settings-store.ts`           | Persistence, subscriptions, resolved motion                                            |
+| `src/core/visit-store.ts`              | Pure completion record in `noel.visits.v1` (canonical, defensive, quota-safe)          |
 | `src/features/atelier/AtelierScene.ts` | Scene, camera, composer, raycasting, anchors, focus spring, passage blending, disposal |
 | `src/features/atelier/handCamera.ts`   | Pure hand → orbit/height/shift/dolly/aperture mapping                                  |
-| `src/features/atelier/passages.ts`     | Pure seven-world passage data, timing, phase and easing helpers                        |
+| `src/features/atelier/passages.ts`     | Pure seven-world passage data, timing, phases, easing, beats and arrival framing       |
 | `src/features/atelier/motes.ts`        | Reusable additive passage mote cloud and shader uniforms                               |
 | `src/features/atelier/scenery.ts`      | Optional CC0 HDRI/texture probe, PMREM environment and texture sets                    |
 | `src/features/atelier/tree.ts`         | Procedural fir, needle tufts, baubles, fairy lights, star, skirt                       |
@@ -127,8 +129,8 @@ repository but are not constructed by the shipped runtime.
 | `src/features/atelier/detail.ts`       | Per-tier geometry budgets and tree dimensions                                          |
 | `src/features/atelier/messages.ts`     | Typed gift/star message ids shared with the dictionaries                               |
 | `src/features/atelier/textures.ts`     | Procedural canvas textures for snow, bark and grain                                    |
-| `src/features/audio/harmony.ts`        | Pure chord tables per gift/star/intro, MIDI tuning and bell partials                   |
-| `src/features/audio/AudioEngine.ts`    | Lazy Web Audio pad, per-world chord glide, chimes, whoosh, fade/suspend, disposal      |
+| `src/features/audio/harmony.ts`        | Pure chord tables, MIDI tuning, bell partials and per-world reverb profiles            |
+| `src/features/audio/AudioEngine.ts`    | Lazy Web Audio pad, chord glide, chimes, reverb, ducking, visibility suspend           |
 | `src/features/camera/CameraManager.ts` | Consent-gated stream lifecycle, error mapping and release                              |
 | `src/features/gestures/`               | Feature extraction, one-euro filtering, hand identity, state machine                   |
 | `src/features/input/InputRouter.ts`    | Pointer/keyboard/touch arbitration and gesture lock/fade                               |
@@ -137,8 +139,11 @@ repository but are not constructed by the shipped runtime.
 | `src/render/QualityGovernor.ts`        | Pure frame-time governor: warm-up, hysteresis, scale steps, auto tier ceiling          |
 | `src/render/Runtime.ts`                | Renderer, composer host, resize, DPR cap, frame loop, perf, governor, context          |
 | `src/shared/`                          | EventBus, FrameMonitor, math, seeded RNG, disposable registry                          |
-| `src/ui/UI.ts`                         | DOM shell, projected targets, dialogs, settings, focus and toasts                      |
+| `src/ui/UI.ts`                         | DOM shell, projected targets, dialogs, settings, atlas, credits, focus and toasts      |
 | `src/ui/styles.css`                    | Design system, stage scrim, responsive layout, reduced-motion rules                    |
+| `public/sw.js`                         | Versioned same-origin offline shell (network-first navigation, cache-first assets)     |
+| `public/manifest.webmanifest`          | Installable PWA manifest with generated 192/512/maskable icons                         |
+| `scripts/generate-icons.mjs`           | Dependency-free PNG generator for icons and social preview                             |
 
 ### 4.2 Retained legacy modules
 
@@ -307,12 +312,20 @@ and light envelope above apply to it like the other six sets.
 
 The camera reaches a stage through `passageArrivalPose(stage, camera, aspect)`:
 it lands on the clearing-facing side looking outward, pulls back on narrow
-frames and shifts its aim along the stage's right on wide frames to clear the
-message card, while depth-of-field focus stays on the stage centre. The flight
+frames, lifts the camera and aim on portrait frames (portrait blend begins below
+aspect `0.92`) and shifts its aim along the stage's right on wide frames to clear
+the message card, while depth-of-field focus stays on the stage centre. The flight
 path is a polar arc around the clearing, and direct gift-to-gift switches start
 from the captured live pose. Mote emission, the snowfall field, the ground
 snow detail/warm pool (`atmosphere.setCenter`) and the dimmed gift row follow
 the active stage; distant silhouette pines fade out (`setPineFade`).
+
+Since `v7.0.0`, each arrived stage breathes once: `passageBeatAt(elapsedMs,
+seconds)` returns a `sin²` envelope after `PASSAGE_ARRIVAL_MS`, scaling the
+camera push/rise, bloom strength and passage-mote intensity from the gift's
+`PassageBeat`. Foreground parallax shifts the arrived camera slightly with
+pointer input (skipped under reduced motion). The beat never loops while the
+card stays open. See [`GIFT-PASSAGES.md`](GIFT-PASSAGES.md) §3.3.
 
 ### 5.2 Depth of field and the focus pull
 
@@ -375,6 +388,13 @@ dragging is reserved for parallax.
   that steer the camera offsets and rack focus. It is never required. Consent,
   a visible stop control and local-only processing are unchanged. Two
   `aria-hidden` frames follow the palms; they are decoration, not controls.
+- **Completion and sharing (v7.0.0):** `?gift=<id>` or a matching hash opens a
+  world directly at boot (dismissing the intro); every open/close mirrors the
+  selection into the address bar through `history.replaceState` without touching
+  other query parameters. The Settings atlas lists the seven worlds and the star
+  with visited state and calls the same `selectGift` path. Visits are recorded
+  when a passage reaches `arrived`, and the star card switches to its finale copy
+  when all seven are present. See [`PRIVACY.md`](PRIVACY.md) §4.
 
 ## 7. Quality model
 
@@ -476,11 +496,45 @@ Audio API. `src/features/audio/harmony.ts` is pure and holds the harmony tables.
 - **Transients.** Short bell tones (three inharmonic partials) mark enter,
   selection, arrival and close; a filtered noise sweep marks the passage. Every
   transient stops and disconnects its nodes on end.
+- **Reverb, ducking and visibility (v7.0.0).** `REVERB_PROFILES` maps every
+  `AudioSceneId` (seven gifts, star, intro) to `{ scene, decay, damping, mix }`.
+  On context creation the engine builds one shared `ConvolverNode` path from an
+  ambient send to the master; `applyReverb` generates a deterministic decaying
+  noise impulse per scene (cached, no asset fetched) and ramps the wet gain over
+  `0.6 s` when the harmonic scene changes. Every chime calls `duckAmbient` with
+  its `DUCK` amount/hold so the pad dips and swells back. `setPageVisible(false)`
+  fades the master over `0.18 s`, suspends the context after `260 ms`, and
+  resumes the same room when the tab returns.
 - **Settings.** `sound` and `volume` already existed in the settings contract;
   the settings sheet now exposes them. They persist in `noel.settings.v1` and
   are documented in [`PRIVACY.md`](PRIVACY.md) §7.
 - **Observability.** `window.__NOEL__.snapshot().audio` (and `audio()`) reports
-  `enabled`, `context`, `volume` and `scene` only.
+  `enabled`, `context`, `volume`, `scene`, `reverb` and `pageSuspended` only.
+
+### 7.3 Offline shell, manifest and generated brand assets (v7.0.0)
+
+`src/app/register-sw.ts` registers `public/sw.js` on window `load` only when
+`import.meta.env.PROD` and the context is secure; registration failure is
+swallowed so offline support stays optional. The worker:
+
+- precaches the shell (`./`, `./index.html`, favicon, manifest, four icons) on
+  install and calls `skipWaiting()`;
+- deletes any `noel-*` cache whose name differs from
+  `noel-shell-${CACHE_VERSION}` and calls `clients.claim()` on activate;
+- answers cross-origin and non-GET requests without intercepting them;
+- serves navigations network-first with a cached shell fallback (a fresh deploy
+  wins when online), and same-origin static assets cache-first with a background
+  refresh.
+
+`CACHE_VERSION` must equal `package.json`; `scripts/check-project.mjs` enforces
+it alongside manifest fields and the same-origin rule. `public/manifest.webmanifest`
+declares the NOËL name, `standalone` display, `lang: vi`, relative
+`start_url`/`scope`, backdrop colours and 192/512/maskable icons. Raster brand
+files (`icons/icon-192.png`, `icons/icon-512.png`, `icons/maskable-512.png`,
+`icons/apple-touch-icon.png`, `social-preview.png`) are generated by
+`scripts/generate-icons.mjs` using only Node's `zlib`, committed, and redrawn
+with `npm run icons:generate`. `index.html` links the manifest, Apple touch icon
+and refreshed Open Graph/Twitter/canonical metadata.
 
 ## 8. State and events
 
@@ -505,17 +559,20 @@ interface AppEventMap {
 ```
 
 - `SettingsStore` owns persistence and notifies subscribers; `App` is the only
-  subscriber that applies settings to the UI and runtime.
+  subscriber that applies settings to the UI and runtime. `VisitStore` owns the
+  separate completion record (`noel.visits.v1`) and is read through
+  `UIState.visits` and `snapshot().visits`.
 - `EventBus` is synchronous and untyped at runtime. Listeners added through
   `on()` return an unsubscribe function.
 - `window.__NOEL__.snapshot()` returns a serializable view used by Playwright
   and the benchmark: `ready`, `webglAvailable`, `locale`, `motion`, `quality`,
   `governor`, `perf`, `introVisible`, `capabilities`, `selected`, `hovered`,
-  `passage`, `grab`, `world`, `realis`, `memory`, `frames`, `camera`, `gesture` and
-  `audio`. `memory` is the live `renderer.info.memory` geometry/texture count
-  used to assert that repeated world visits and quality rebuilds do not leak
-  GPU resources; `frames` counts completed scene renders so tests can prove the
-  loop resumed after a context loss or that a world was actually drawn.
+  `passage`, `grab`, `world`, `realis`, `memory`, `frames`, `camera`, `gesture`,
+  `audio` and `visits`. `memory` is the live `renderer.info.memory`
+  geometry/texture count used to assert that repeated world visits and quality
+  rebuilds do not leak GPU resources; `frames` counts completed scene renders so
+  tests can prove the loop resumed after a context loss or that a world was
+  actually drawn. `visits` is the parsed `{ version, worlds, star }` record.
 - `window.__NOEL__.selectGift(id)` drives the same path as a click and the
   `1`–`7` / `0` keys. `setQuality`, `setLocale`, `setMotion`, `dismissIntro`,
   `openSettings`, `closeSettings`, `closeMessage`, `skipPassage`,
@@ -532,6 +589,12 @@ interface AppEventMap {
 - Settings are validated with Zod. Invalid or partial data merges over defaults
   field by field; unknown keys are stripped.
 - Storage failures are swallowed; the app continues with in-memory settings.
+- Completion data lives under a separate key, `noel.visits.v1`; parsing is
+  defensive (unknown/duplicate ids dropped, corrupt payload resets to empty) and
+  the two stores never rewrite each other.
+- A production build registers the same-origin service worker; Cache Storage
+  holds only same-origin responses the page requested, under a versioned
+  `noel-shell-<version>` cache.
 - Locale changes are immediate and persisted. Vietnamese is the default and the
   fallback.
 - Translation keys are flat strings. Interpolation uses `{name}` placeholders.
@@ -546,21 +609,25 @@ interface AppEventMap {
 
 ## 10. Failure modes
 
-| Failure                | Behavior                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| WebGL2 unavailable     | Intro still works; entering shows a fallback panel with settings                                                    |
-| Context lost           | Loop stops, toast appears; restoration rebuilds the environment and resumes; browser test uses `WEBGL_lose_context` |
-| Unsupported tier       | Falls back to the highest supported tier and shows a toast                                                          |
-| `localStorage` blocked | Defaults are used; updates remain in memory for the session                                                         |
-| Invalid stored JSON    | Defaults replace the corrupt payload                                                                                |
-| Reduced motion         | Camera drift, intro dolly, snowfall, passage travel and timed transitions stop                                      |
-| Camera denied          | Stays recoverable; pointer, keyboard and touch keep working                                                         |
-| MediaPipe unavailable  | Tracker error toast; camera stays active; fallback inputs work                                                      |
-| Hand lost              | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade                                                         |
-| Hand camera absent     | Authored framing, tree focus; offsets ease back as the hands decay                                                  |
-| Slow frames            | Governor lowers render scale; in `auto` only it may step the tier down                                              |
-| Manual tier + slow fps | Governor lowers render scale only; the stored tier and setting stay untouched                                       |
-| Unknown locale/quality | Zod rejects the payload; defaults are used                                                                          |
+| Failure                | Behavior                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| WebGL2 unavailable     | Intro still works; entering shows a fallback panel with settings                                                      |
+| Context lost           | Loop stops, toast appears; restoration rebuilds the environment and resumes; browser test uses `WEBGL_lose_context`   |
+| Unsupported tier       | Falls back to the highest supported tier and shows a toast                                                            |
+| `localStorage` blocked | Defaults are used; updates remain in memory for the session                                                           |
+| Visits storage blocked | In-memory visit record still drives the atlas and finale; nothing breaks                                              |
+| Invalid stored JSON    | Defaults replace the corrupt payload                                                                                  |
+| Service worker fails   | Registration failure is swallowed; the app runs online with no offline shell                                          |
+| Offline navigation     | Cached `index.html` shell is served network-first fallback; hashed assets come from the cache-first same-origin store |
+| Hidden tab             | Audio fades out and suspends; resumes the same room when visible                                                      |
+| Reduced motion         | Camera drift, intro dolly, snowfall, passage travel and timed transitions stop                                        |
+| Camera denied          | Stays recoverable; pointer, keyboard and touch keep working                                                           |
+| MediaPipe unavailable  | Tracker error toast; camera stays active; fallback inputs work                                                        |
+| Hand lost              | Id kept for 150 ms; router holds 120 ms, then a 200 ms fade                                                           |
+| Hand camera absent     | Authored framing, tree focus; offsets ease back as the hands decay                                                    |
+| Slow frames            | Governor lowers render scale; in `auto` only it may step the tier down                                                |
+| Manual tier + slow fps | Governor lowers render scale only; the stored tier and setting stay untouched                                         |
+| Unknown locale/quality | Zod rejects the payload; defaults are used                                                                            |
 
 ## 11. Test strategy
 
@@ -573,28 +640,32 @@ interface AppEventMap {
   input arbitration, tracker
   delegate/loop behavior, atelier detail budgets and gift layout invariants,
   the quality governor (warm-up, hysteresis, fixed scale steps, auto ceiling,
-  manual-tier preservation, passage veto, cooldown and reset) and deterministic
-  release packaging (sorted entries, fixed metadata, checksum, tamper and drift
-  rejection).
+  manual-tier preservation, passage veto, cooldown and reset), per-world chord
+  and reverb profile bounds, the completion record (canonical order, defensive
+  parsing, quota safety) and deterministic release packaging (sorted entries,
+  fixed metadata, checksum, tamper and drift rejection).
 - **Browser (Playwright):** intro copy and locale, entry into the clearing,
   WebGL2 status, language persistence across reload, settings changes, gift and
-  star selection from pointer and keyboard, projected target reachability,
-  message card focus, mobile layout, quality rebuild, the governor adapting
-  resolution from injected slow samples while preserving a manual tier,
-  reduced motion, camera consent/deny/stop/hide, synthetic gesture injection,
-  pinch and two-hand shaping, hand-camera focus/dolly/frame bounds/selection
-  priority/clearing, pinch-grab preview and passage handoff, tracker-failure
-  fallback, and axe checks for the intro, stage, message card, settings dialog
-  and camera consent.
+  star selection from pointer and keyboard, shared deep links with URL sync,
+  seven-world atlas and star finale, projected target reachability, message card
+  focus, mobile layout, quality rebuild, the governor adapting resolution from
+  injected slow samples while preserving a manual tier, reduced motion, camera
+  consent/deny/stop/hide, synthetic gesture injection, pinch and two-hand
+  shaping, hand-camera focus/dolly/frame bounds/selection priority/clearing,
+  pinch-grab preview and passage handoff, tracker-failure fallback, the offline
+  reload against the production preview, context-loss recovery, two-cycle
+  seven-world resource stability, and axe checks for the intro, stage, message
+  card, finale card, settings dialog (atlas/credits) and camera consent.
 - **Atelier benchmark (`npm run benchmark:atelier`):** production build, Chrome
   at 1440 × 900, per-tier rAF percentiles, draw calls, triangles, points and the
   focus-pull settle time. Writes `docs/benchmarks/p4-atelier.json`.
 - **Legacy benchmarks:** `benchmark:particles`, `benchmark:environments` and
   `benchmark:gestures` remain runnable for the retained modules.
-- **Integrity (`npm run check`):** required files, version consistency, tier
-  budgets, i18n parity, privacy surface, lazy MediaPipe import, atelier scene
-  contract, governor contract, benchmark evidence, workflow contract and P6
-  handover documents.
+- **Integrity (`npm run check`):** required files, version consistency
+  (including `CACHE_VERSION` in `public/sw.js`), tier budgets, i18n parity,
+  privacy surface, lazy MediaPipe import, atelier scene contract, governor
+  contract, audio contract, completion loop contract, PWA/offline contract,
+  benchmark evidence, workflow contract and P6/P7 handover documents.
 - **CI:** typecheck → lint → format → unit → integrity → build → reproducible
   packaging check, then browser tests in a separate job, then Pages deployment
   on `main`. Tag pushes run the Release workflow with tag provenance,
@@ -610,9 +681,13 @@ interface AppEventMap {
   [`DEVICE-MATRIX.md`](DEVICE-MATRIX.md).
 - Real two-hand webcam accuracy, end-to-end latency and threshold calibration —
   protocol in [`GESTURE-CALIBRATION.md`](GESTURE-CALIBRATION.md).
-- Cryptographic tag signing — annotated unsigned tags ship in v6.0.0; runbook in
+- Cryptographic tag signing — annotated unsigned tags ship through v7.0.0; runbook in
   [`RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md).
-- License.
+- Real-device PWA install prompts, physical mobile/offline storage quotas and
+  loudness of the procedural audio are not measured.
+
+License: MIT since `v7.0.0` (`LICENSE`).
 
 See [`DECISIONS.md`](DECISIONS.md) for accepted architectural decisions and
-[`P6-GATE.md`](P6-GATE.md) for the release-hardening evidence and handover.
+[`P7-GATE.md`](P7-GATE.md) for the Official Edition evidence and not-measured
+list.

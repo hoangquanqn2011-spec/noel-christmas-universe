@@ -826,15 +826,138 @@ The stage world was verified with unit tests, the 40 Playwright journeys and
 captured arrival screenshots for all seven gifts at desktop and mobile
 viewports.
 
+## ADR-040 — World depth is a one-shot arrival beat, parallax and portrait framing
+
+**Date:** 2026-12-22 · **Status:** accepted · **Phase:** P7 (v7.0.0)
+
+**Decision:** each `GiftPassageSpec` carries a `PassageBeat` (`push`, `rise`,
+`bloom`, `motes`, `seconds`). `passageBeatAt(elapsedMs, seconds)` returns a
+single `sin²` envelope after `PASSAGE_ARRIVAL_MS`; the scene adds the push/rise
+to the arrived camera and multiplies bloom and passage-mote intensity by the
+beat, once, never looping while the card is open. Foreground parallax shifts the
+arrived camera up to `0.34`/`0.12` units with pointer input while a passage is
+visible, and both effects are skipped under reduced motion.
+`passageArrivalPose(stage, camera, aspect)` adds a portrait blend below aspect
+`0.92` (camera lift `0.32`, aim lift `0.1`) so a narrow screen reads the set
+above the stacked message card; it is re-evaluated on resize without moving the
+stage.
+
+**Why:** the separate stage ring made each world a place, but the arrival frame
+was static and cropped awkwardly behind the card on phones. A single gentle
+breath and a little depth response add life without a timeline, asset or
+allocation, and keeping the beat in pure data makes it unit-testable.
+
+**Consequences:** the beat is wall-clock and pauses with the passage; no new
+GPU resource is created. The values are art choices, not measured motion
+preferences; unit tests bound every beat and check portrait framing. Capture
+remains a future idea and is not implemented.
+
+## ADR-041 — The completion record is local, separate and keyed by arrival
+
+**Date:** 2026-12-22 · **Status:** accepted · **Phase:** P7 (v7.0.0)
+
+**Decision:** `src/core/visit-store.ts` persists `{ version: 1, worlds, star }`
+under its own `localStorage` key, `noel.visits.v1`. A world is recorded when its
+passage reaches `arrived` (not on key press); the star is recorded when its card
+opens. Reads are defensive (unknown/duplicate ids dropped, canonical gift order,
+corrupt payload resets, storage errors fall back to memory) and writes are
+quota-safe. Settings gains a world atlas with visited state that jumps through
+the existing `selectGift` path; the scene shows `n/7` progress; opening the
+seventh world toasts and switches the star to finale copy. `?gift=<id>` (or a
+matching hash) opens a world directly at boot, and the app mirrors the open
+world into the address bar with `history.replaceState`, leaving other query
+parameters untouched.
+
+**Why:** completion gives the seven worlds a destination without a backend or
+account, and keying it to arrival prevents a quick key sweep from completing the
+journey. A separate key means resetting settings never erases the journey, and
+the same URL surface makes a world shareable with no server state.
+
+**Consequences:** two local keys now exist and both are documented in
+`PRIVACY.md`; existing settings payloads are untouched. The URL update uses
+`replaceState` so the Back button is not polluted; malformed or unsupported
+`gift` values are ignored. No timestamp, device id or message content is
+stored.
+
+## ADR-042 — Reverb is procedural, output-only and follows the tab
+
+**Date:** 2026-12-22 · **Status:** accepted · **Phase:** P7 (v7.0.0)
+
+**Decision:** `REVERB_PROFILES` in `harmony.ts` maps every `AudioSceneId` (the
+seven gifts, star and intro) to `{ scene, decay, damping, mix }`.
+`AudioEngine` builds one convolver path from an ambient send, generates a
+deterministic decaying-noise impulse per scene on demand (cached in memory, no
+asset fetched), and ramps the wet gain over `0.6 s` on scene changes. Each
+chime ducks the pad by a per-kind amount/hold. `setPageVisible(false)` fades and
+suspends the context after `260 ms`; returning fades in the same room.
+`AudioSnapshot` adds `reverb` and `pageSuspended`.
+
+**Why:** a fixed dry synth pad sounded the same in every world. A generated
+impulse gives each world a distinct room while keeping the output-only privacy
+surface, the zero-asset bundle and offline behaviour.
+
+**Consequences:** impulse generation costs a few milliseconds per scene on
+first use and is bounded to `6 s`; rooms are cached until disposal. Convolver
+CPU cost on physical devices is unmeasured; the engine remains default-off and
+gesture-gated, and no microphone or media-capture API is touched.
+
+## ADR-043 — The offline shell is same-origin, versioned and production-only
+
+**Date:** 2026-12-22 · **Status:** accepted · **Phase:** P7 (v7.0.0)
+
+**Decision:** `public/sw.js` precaches the app shell, uses network-first
+navigation with a cached shell fallback, cache-first static assets with a
+background refresh, ignores non-GET and cross-origin requests, calls
+`skipWaiting()`/`clients.claim()`, and deletes older `noel-*` caches. Its
+`CACHE_VERSION` must equal `package.json` (enforced by `scripts/check-project.mjs`).
+`src/app/register-sw.ts` registers it on `load`, only for production builds in a
+secure context, and swallows registration failures. `public/manifest.webmanifest`
+and generated PNG icons/social preview (drawn by `scripts/generate-icons.mjs` with
+Node `zlib`, committed) complete the installable surface. The offline journey
+runs against a second `vite preview` server (port 4174) because the dev server
+never registers a worker.
+
+**Why:** a Christmas clearing should reopen without a network after the first
+visit, and a built app served from GitHub Pages is a static same-origin site.
+Generating icons with built-ins avoids adding an image dependency or runtime
+request, and versioning the cache prevents a stale shell across deploys.
+
+**Consequences:** caching only same-origin GETs keeps the no-third-party rule
+intact; there is no push, background sync or periodic fetch. Users clear the
+cache through site data. Navigation is network-first so a fresh deploy wins
+online. A failed worker leaves the online app unaffected.
+
+## ADR-044 — Source is MIT; v7.0.0 tags remain annotated and unsigned
+
+**Date:** 2026-12-22 · **Status:** accepted · **Phase:** P7 (v7.0.0)
+
+**Decision:** the owner chose MIT for the NOËL source and procedural artwork:
+`LICENSE` and `"license": "MIT"` ship in `v7.0.0`, and the credits panel lists
+the project and its third-party licences (Three.js MIT, MediaPipe Tasks Vision
+Apache-2.0, Poly Haven CC0 1.0, Playfair Display and Be Vietnam Pro SIL OFL
+1.1). The owner accepted annotated unsigned tags with the existing release
+workflow warning; no signing key is configured.
+
+**Why:** a public repository without a reuse grant blocks reuse and is a release
+blocker; the owner settled the licence before tagging `7.0.0`. Signing
+infrastructure is outside the repository environment, so pretending it exists
+would violate the honesty rules.
+
+**Consequences:** MIT applies to project code and procedural artwork only;
+third-party assets keep their own terms recorded in `ASSETS.md` and the credits
+panel. Tags through `v7.0.0` are never described as signed; enabling signing
+remains an open follow-up in `RELEASE-RUNBOOK.md` and `HANDOVER.md`.
+
 ## Open decisions
 
-| Topic                   | Needed by   | Notes                                                                                          |
-| ----------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| License                 | before v1.0 | Public repo still has no reuse grant; `v6.0.0` shipped without one                             |
-| Tag signing key         | post-v6.0.0 | Annotated tags are unsigned; configure a signing key and verify one tag before claiming signed |
-| TypeScript 7            | post-v6.0.0 | Major toolchain change; run a compatibility spike                                              |
-| @types/node 26          | post-P6     | Keep aligned with the Node 22 LTS baseline for now                                             |
-| Mobile performance      | post-v6.0.0 | Protocol in `DEVICE-MATRIX.md`; physical devices, thermal and battery still unmeasured         |
-| Real webcam calibration | post-v6.0.0 | Protocol in `GESTURE-CALIBRATION.md`; pinch/openness/push/grab thresholds still provisional    |
-| Audio richness          | post-v6.1.0 | Procedural pad and chimes shipped in `6.1.0`; no samples, spatial audio or sequencer yet       |
-| Custom domain           | post-v6.0.0 | Default Pages URL is intentional for now                                                       |
+| Topic                   | Needed by   | Notes                                                                                                                    |
+| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| License                 | decided     | MIT chosen by the owner for `v7.0.0`; see ADR-044 and `LICENSE`                                                          |
+| Tag signing key         | post-v7.0.0 | Annotated tags are unsigned; configure a signing key and verify one tag before claiming signed                           |
+| TypeScript 7            | post-v7.0.0 | Major toolchain change; run a compatibility spike                                                                        |
+| @types/node 26          | post-P7     | Keep aligned with the Node 22 LTS baseline for now                                                                       |
+| Mobile performance      | post-v7.0.0 | Protocol in `DEVICE-MATRIX.md`; physical devices, thermal and battery still unmeasured                                   |
+| Real webcam calibration | post-v7.0.0 | Protocol in `GESTURE-CALIBRATION.md`; pinch/openness/push/grab thresholds still provisional                              |
+| Audio richness          | post-v7.0.0 | Procedural pad, chimes and per-world reverb shipped in `7.0.0`; samples, spatial mix or sequencer would need a new phase |
+| PWA install prompts     | post-v7.0.0 | Offline shell ships in `7.0.0`; install UI and physical-device storage quotas are unmeasured                             |
+| Custom domain           | post-v7.0.0 | Default Pages URL is intentional for now                                                                                 |

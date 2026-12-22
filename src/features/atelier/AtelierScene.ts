@@ -54,6 +54,7 @@ import {
   GIFT_PASSAGES,
   PASSAGE_ARRIVAL_MS,
   passageArrivalPose,
+  passageBeatAt,
   passageCameraAt,
   passageOpenAt,
   passagePhaseAt,
@@ -201,6 +202,7 @@ export class AtelierScene {
   private passageOpen = 0;
   private passageWorld = 0;
   private passageCamera = 0;
+  private arrivalBeat = 0;
   private flightFromCamera = false;
   private readonly flightStart = new THREE.Vector3();
   private readonly flightLook = new THREE.Vector3();
@@ -851,12 +853,21 @@ export class AtelierScene {
   }
 
   private updatePassage(now: number, delta: number): void {
+    const age = this.passageGift ? Math.max(0, now - this.passageStartedAt) : 0;
+
     if (this.passageGift && !this.passageHeld) {
-      const age = Math.max(0, now - this.passageStartedAt);
       this.passageProgress = this.reducedMotion ? 1 : passageProgressAt(age);
       this.passagePhase = this.reducedMotion ? 'arrived' : passagePhaseAt(age);
       this.passageOpen = this.reducedMotion ? 1 : passageOpenAt(age);
     }
+
+    // The arrival breath is wall-clock and one-shot: it only exists once the
+    // passage has arrived and never replays while the card stays open.
+    const beat = this.passageSpec?.beat;
+    this.arrivalBeat =
+      !this.reducedMotion && beat && this.passagePhase === 'arrived'
+        ? passageBeatAt(age, beat.seconds)
+        : 0;
 
     const worldTarget = this.passageGift
       ? this.reducedMotion
@@ -870,10 +881,12 @@ export class AtelierScene {
       ? worldTarget
       : damp(this.passageWorld, worldTarget, 2.8, delta);
     this.passageCamera = damp(this.passageCamera, cameraTarget, 3.4, delta);
+    const motesBeat = beat ? 1 + (beat.motes - 1) * this.arrivalBeat : 1;
     this.passageMotes.setIntensity(
       this.passageWorld *
         (this.passagePhase === 'arrived' ? 0.82 : 1) *
-        (this.reducedMotion ? 0.42 : 1),
+        (this.reducedMotion ? 0.42 : 1) *
+        motesBeat,
     );
 
     this.emitPassage();
@@ -1030,7 +1043,8 @@ export class AtelierScene {
       mix,
     );
     const bloomScale = lerp(1, spec?.bloom ?? 1, mix);
-    this.bloom.strength = this.detail.bloomStrength * bloomScale;
+    const bloomBeat = spec ? 1 + (spec.beat.bloom - 1) * this.arrivalBeat : 1;
+    this.bloom.strength = this.detail.bloomStrength * bloomScale * bloomBeat;
   }
 
   private selectedGiftId(): GiftId | null {
@@ -1121,14 +1135,25 @@ export class AtelierScene {
       const endAngle = Math.atan2(arrival.x, arrival.z);
       const sweep = Math.atan2(Math.sin(endAngle - startAngle), Math.cos(endAngle - startAngle));
       const angle = startAngle + sweep * t;
-      const radius = lerp(startRadius, endRadius, t) + Math.sin(Math.PI * t) * 1.2;
+      const beatPush = (passage?.beat.push ?? 0) * this.arrivalBeat;
+      const radius = lerp(startRadius, endRadius, t) + Math.sin(Math.PI * t) * 1.2 - beatPush;
       const arc = reduced ? 0 : Math.sin(Math.PI * t) * 1.1;
       desiredX = Math.sin(angle) * radius;
       desiredZ = Math.cos(angle) * radius;
-      desiredY = lerp(startY, arrival.y, t) + arc;
+      desiredY = lerp(startY, arrival.y, t) + arc + (passage?.beat.rise ?? 0) * this.arrivalBeat;
       desiredLookX = lerp(startLookX, arrival.aimX, t);
       desiredLookY = lerp(startLookY, arrival.aimY, t);
       desiredLookZ = lerp(startLookZ, arrival.aimZ, t);
+
+      // Foreground parallax: the camera leans with the pointer while the aim
+      // follows more slowly, so the authored set slides against the sky and
+      // the stage gains depth instead of behaving like a flat backdrop.
+      if (!reduced) {
+        desiredX += pointerX * 0.34 * t;
+        desiredY += pointerY * 0.12 * t;
+        desiredLookX += pointerX * 0.2 * t;
+        desiredLookY += pointerY * 0.06 * t;
+      }
     }
 
     const posRate = activeStage && !reduced ? 8 : 2.6;

@@ -8,6 +8,7 @@ import {
   PASSAGE_TRAVEL_MS,
   isPassageGift,
   passageArrivalPose,
+  passageBeatAt,
   passageCameraAt,
   passageOpenAt,
   passagePhaseAt,
@@ -128,6 +129,51 @@ describe('gift passages', () => {
       // Narrow frames stack the message card under the set, so it stays centred.
       expect(narrow.aimX).toBeCloseTo(stage.x, 4);
       expect(narrow.aimZ).toBeCloseTo(stage.z, 4);
+    }
+  });
+
+  it('lifts portrait arrivals above the stacked message card', () => {
+    for (const passage of Object.values(GIFT_PASSAGES)) {
+      const { stage, camera } = passage;
+      const landscape = passageArrivalPose(stage, camera, 1.6);
+      const portrait = passageArrivalPose(stage, camera, 0.46);
+
+      expect(portrait.y).toBeGreaterThan(landscape.y);
+      expect(portrait.aimY).toBeGreaterThan(landscape.aimY);
+      expect(Math.hypot(portrait.x - stage.x, portrait.z - stage.z)).toBeGreaterThan(
+        Math.hypot(landscape.x - stage.x, landscape.z - stage.z),
+      );
+    }
+  });
+
+  it('authors a gentle arrival beat for every world', () => {
+    for (const passage of Object.values(GIFT_PASSAGES)) {
+      const { beat } = passage;
+      expect(beat.push).toBeGreaterThan(0);
+      expect(beat.push).toBeLessThan(1);
+      expect(beat.rise).toBeGreaterThanOrEqual(0);
+      expect(beat.bloom).toBeGreaterThanOrEqual(1);
+      expect(beat.motes).toBeGreaterThanOrEqual(1);
+      expect(beat.seconds).toBeGreaterThanOrEqual(3);
+      expect(beat.seconds).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('breathes once after arrival and rests at both ends', () => {
+    expect(passageBeatAt(0, 4)).toBe(0);
+    expect(passageBeatAt(PASSAGE_ARRIVAL_MS - 1, 4)).toBe(0);
+    expect(passageBeatAt(PASSAGE_ARRIVAL_MS + 2000, 4)).toBeCloseTo(1, 6);
+    expect(passageBeatAt(PASSAGE_ARRIVAL_MS + 4000, 4)).toBeCloseTo(0, 6);
+    expect(passageBeatAt(PASSAGE_ARRIVAL_MS + 10_000, 4)).toBeCloseTo(0, 6);
+    expect(passageBeatAt(PASSAGE_ARRIVAL_MS + 1000, 0)).toBe(0);
+    expect(passageBeatAt(PASSAGE_ARRIVAL_MS + 1000, Number.NaN)).toBe(0);
+
+    let previous = -1;
+    for (let step = 0; step <= 20; step += 1) {
+      const value = passageBeatAt(PASSAGE_ARRIVAL_MS + (step / 20) * 4000, 4);
+      if (step <= 10) expect(value).toBeGreaterThanOrEqual(previous);
+      else expect(value).toBeLessThanOrEqual(previous);
+      previous = value;
     }
   });
 

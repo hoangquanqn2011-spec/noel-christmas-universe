@@ -37,7 +37,13 @@ export {
   isGiftId,
 } from './atelier';
 export type { Capabilities, QualitySnapshot, QualityTierSpec } from './capabilities';
-export type { AppEventMap, DebugSnapshot, EnvironmentSnapshot, Unsubscribe } from './events';
+export type {
+  AppEventMap,
+  DebugSnapshot,
+  EnvironmentSnapshot,
+  Unsubscribe,
+  VisitSnapshot,
+} from './events';
 export type {
   GovernorAction,
   GovernorDecision,

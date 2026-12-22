@@ -33,11 +33,13 @@ import {
   IDLE_WORLD_SNAPSHOT,
   NEUTRAL_GESTURE_CONTROL,
   PROCEDURAL_REALIS_SNAPSHOT,
+  isAtelierTarget,
 } from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
 import { VISION_FPS } from '@/config/vision';
 import { detectCapabilities } from '@/core/capabilities';
 import { createBrowserStorage, SettingsStore } from '@/core/settings-store';
+import { isWorldComplete, VisitStore } from '@/core/visit-store';
 import { AudioEngine } from '@/features/audio/AudioEngine';
 import { CameraManager } from '@/features/camera/CameraManager';
 import { FeatureExtractor } from '@/features/gestures/FeatureExtractor';
@@ -51,10 +53,29 @@ import { Runtime } from '@/render/Runtime';
 import { EventBus } from '@/shared/EventBus';
 import { UI, type UIState } from '@/ui/UI';
 
+/** Read `?gift=ember` or `#gift=ember` / `#ember` from a shared link. */
+const readDeepLink = (): AtelierTargetId | null => {
+  try {
+    const url = new URL(window.location.href);
+    const query = url.searchParams.get('gift');
+    const hash = url.hash.replace(/^#/, '');
+    const hashGift = hash.startsWith('gift=') ? hash.slice('gift='.length) : hash;
+
+    for (const candidate of [query, hashGift]) {
+      if (candidate && isAtelierTarget(candidate)) return candidate;
+    }
+  } catch {
+    // A malformed URL must never stop the app from booting.
+  }
+
+  return null;
+};
+
 export class App {
   private readonly bus = new EventBus<AppEventMap>();
   private readonly capabilities: Capabilities;
   private readonly store: SettingsStore;
+  private readonly visits: VisitStore;
   private readonly ui: UI;
   private readonly audio: AudioEngine;
   private readonly subscriptions: Unsubscribe[] = [];
@@ -82,10 +103,13 @@ export class App {
   private lastQualitySetting: QualityMode;
   private lastSound: boolean;
   private lastVolume: number;
+  private pendingTarget: AtelierTargetId | null = null;
 
   constructor(root: HTMLElement) {
     this.capabilities = detectCapabilities();
     this.store = new SettingsStore(createBrowserStorage(), this.capabilities.prefersReducedMotion);
+    this.visits = new VisitStore(createBrowserStorage());
+    this.pendingTarget = readDeepLink();
 
     const requested = this.store.get().quality;
     const initialQuality = resolveQuality(requested, this.capabilities);
@@ -132,6 +156,7 @@ export class App {
       onCameraCancel: () => this.cancelCamera(),
       onCameraStop: () => this.stopCamera(),
       onGiftSelect: (target) => this.selectGift(target),
+      onAtlasSelect: (target) => this.selectGift(target),
       onPassageSkip: () => this.skipPassage(),
       onMessageClose: () => this.closeMessage(),
     });
@@ -163,6 +188,7 @@ export class App {
     );
 
     window.addEventListener('pagehide', this.handlePageHide);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
   start(): void {
@@ -205,6 +231,16 @@ export class App {
     document.documentElement.dataset.webgl = this.capabilities.webgl2 ? 'on' : 'off';
     this.ui.setPerfVisible(this.store.get().showPerf);
     this.bus.emit('app:ready', undefined);
+
+    // A shared link opens its world directly: dismiss the intro (the message
+    // card needs the clearing behind it) and start the passage. The target is
+    // read once, so a later URL edit never re-triggers it.
+    const pending = this.pendingTarget;
+    this.pendingTarget = null;
+    if (pending) {
+      this.dismissIntro();
+      this.selectGift(pending);
+    }
   }
 
   dismissIntro(): void {
@@ -274,9 +310,11 @@ export class App {
       return;
     }
 
+    if (target === 'star') this.visits.seeStar();
     this.selected = target;
     this.runtime?.select(target, false);
     this.ui.update(this.uiState());
+    this.syncUrl();
     this.bus.emit('gift:selected', target);
   }
 
@@ -285,6 +323,7 @@ export class App {
     this.selected = null;
     this.runtime?.select(null, false);
     this.ui.update(this.uiState());
+    this.syncUrl();
     this.bus.emit('gift:selected', null);
   }
 
@@ -455,12 +494,14 @@ export class App {
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
       audio: this.getAudio(),
+      visits: this.visits.get(),
     };
   }
 
   dispose(): void {
     this.mediaQuery?.removeEventListener('change', this.handleSystemMotionChange);
     window.removeEventListener('pagehide', this.handlePageHide);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     for (const unsubscribe of this.subscriptions.splice(0)) unsubscribe();
     this.audio.dispose();
     this.runtime?.dispose();
@@ -673,6 +714,7 @@ export class App {
       passage: this.passage,
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
+      visits: this.visits.get(),
     };
   }
 
@@ -712,8 +754,10 @@ export class App {
 
   private readonly handleSceneSelect = (target: AtelierTargetId | null): void => {
     if (this.selected === target) return;
+    if (target === 'star') this.visits.seeStar();
     this.selected = target;
     this.ui.update(this.uiState());
+    this.syncUrl();
     this.bus.emit('gift:selected', target);
   };
 
@@ -726,6 +770,17 @@ export class App {
     this.passage = passage;
 
     if (previous.gift === passage.gift && previous.phase === passage.phase) return;
+
+    // A world counts as visited when its passage arrives, not when the key is
+    // pressed, so a quick key sweep cannot complete the atlas.
+    if (passage.phase === 'arrived' && passage.gift) {
+      const before = isWorldComplete(this.visits.get());
+      this.visits.visit(passage.gift);
+
+      if (!before && isWorldComplete(this.visits.get())) {
+        this.ui.toast(t(this.store.get().locale, 'toast.atlasComplete'), 'success');
+      }
+    }
 
     // The overlay and the message card only change on a phase or gift
     // boundary; per-frame progress stays inside the scene.
@@ -756,6 +811,35 @@ export class App {
     if (event.persisted) return;
     this.dispose();
   };
+
+  private readonly handleVisibilityChange = (): void => {
+    this.audio.setPageVisible(document.visibilityState === 'visible');
+  };
+
+  /**
+   * Mirrors the open world into the address bar so the current scene can be
+   * shared. Only the `gift` parameter and gift-shaped hashes are touched, so
+   * `?debug` and any other query state survive.
+   */
+  private syncUrl(): void {
+    try {
+      const url = new URL(window.location.href);
+
+      if (this.selected === null) url.searchParams.delete('gift');
+      else url.searchParams.set('gift', this.selected);
+
+      const hash = url.hash.replace(/^#/, '');
+      if (hash.startsWith('gift=') || isAtelierTarget(hash)) url.hash = '';
+
+      const next = `${url.pathname}${url.search}${url.hash}`;
+      const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (next !== current) {
+        window.history.replaceState(window.history.state, '', next);
+      }
+    } catch {
+      // History can be unavailable in sandboxed frames; sharing is optional.
+    }
+  }
 
   private sampleGesture(nowMs: number): GestureControl {
     return this.inputRouter.sample(nowMs);
