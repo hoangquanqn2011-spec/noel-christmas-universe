@@ -754,6 +754,9 @@ test('opens a shared gift link directly and mirrors the world in the URL', async
 });
 
 test('fills the world atlas and opens the star finale after all seven worlds', async ({ page }) => {
+  // Seven reduced-motion visits plus the finale axe scan need headroom on
+  // software WebGL in CI, where a single journey can take tens of seconds.
+  test.setTimeout(300_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
@@ -765,8 +768,11 @@ test('fills the world atlas and opens the star finale after all seven worlds', a
   for (let index = 0; index < 7; index += 1) {
     await page.keyboard.press(String(index + 1));
     await expect.poll(async () => (await readSnapshot(page)).visits.worlds.length).toBe(index + 1);
+    // Wait for the card before closing it: on a slow runner the visit can be
+    // recorded a beat before the card is painted, and Escape would be lost.
+    await expect(messageCard(page)).toBeVisible({ timeout: 15_000 });
     await page.keyboard.press('Escape');
-    await expect(messageCard(page)).toBeHidden();
+    await expect(messageCard(page)).toBeHidden({ timeout: 15_000 });
   }
 
   const record = await page.evaluate(() => window.localStorage.getItem('noel.visits.v1'));

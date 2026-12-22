@@ -127,14 +127,50 @@ The benchmark numbers describe that host only; the 60 Hz cap masks smaller
 per-frame costs. Reference-machine runs are archived under `docs/benchmarks/`
 with device, browser, viewport, tier and command fields.
 
-Release evidence (filled from the live deployment, tag, Release workflow,
-downloaded asset verification and rollback re-verification):
+Release evidence (live deployment, tag, Release workflow, downloaded asset
+verification and rollback re-verification, 2026-12-22 UTC):
 
-- Release PR and merge commit: pending final release PR.
-- Live Pages deployment and bundle: pending final deployment.
-- Annotated tag `v7.0.0`: pending final tag.
-- Release workflow, ZIP + `.sha256`: pending final workflow.
-- Rollback re-verification: pending final dispatch.
+- **Release PR and CI.** PR #51 (`feat: ship P7 Official Edition 7.0.0`)
+  passed CI run
+  [`50979143620`](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/50979143620):
+  Verify job success (`40 s`), Browser tests job success (`23m10s`). Merged to
+  `main` as merge commit
+  `ecfca44dd7e221620da48cfc784f81f104e2c2cc`.
+- **Live Pages deployment.** Push deploy run
+  [`50982756027`](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/50982756027)
+  succeeded (Build `39 s`, Deploy `10 s`). Live URL
+  <https://hoangquanqn2011-spec.github.io/noel-christmas-universe/> returns `200`
+  and serves `assets/index-CfsmxdPs.js`, which reports `APP_VERSION` `7.0.0`.
+  Same-origin checks passed for `manifest.webmanifest` (`application/manifest+json`,
+  3 icons), `sw.js`, all four PNG icons, `social-preview.png`, `favicon.svg`,
+  the MediaPipe wasm js/wasm and `hand_landmarker.task`, the HDRI and the
+  snow/bark texture sets; none returned HTML.
+- **Annotated tag `v7.0.0`.** Created on the merge commit `ecfca44` (type `tag`),
+  annotated, **unsigned** — no signing key is configured.
+- **Release workflow and assets.** Release run
+  [`50983016430`](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/50983016430)
+  succeeded (`1m1s`) and logged the expected warning that `v7.0.0` is annotated
+  but not signed. It published
+  [`NOËL v7.0.0 — Official Edition`](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/releases/tag/v7.0.0)
+  with `noel-v7.0.0-dist.zip` (`29,727,315` bytes, `64` files, SHA-256
+  `0ae6efbcd25487a6f45e50cf75d5af05e97f3c2d9abae88e75ab9b306e6c3911`,
+  identical to the local preflight digest) and
+  `noel-v7.0.0-dist.zip.sha256` (`87` bytes, GitHub asset digest
+  `940f8eea3c0aa939610449f803098a692b588da0038397b12b0f1efc6880b52b`). The
+  downloaded archive matched its `.sha256` file and GitHub's stored digest.
+  Release notes were authored with highlights, verification, SHA-256 and the
+  not-measured list.
+- **Rollback re-verification.** Dispatched `deploy-pages.yml` from `main` with
+  `-f ref=v6.2.0` (run
+  [`50983334989`](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/50983334989),
+  success): live bundle switched to `assets/index-D815GErq.js` reporting `6.2.0`,
+  and MediaPipe wasm/model, HDRI and snow texture returned `200` non-HTML.
+  Restored forward with `-f ref=v7.0.0` (run
+  [`50983800477`](https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/runs/50983800477),
+  success): live bundle returned to `assets/index-CfsmxdPs.js` reporting
+  `7.0.0` and the full live asset check passed again. No `localStorage`
+  migration was needed; `noel.visits.v1` and `noel-shell-7.0.0` are additive.
+  Details: [`incidents/2026-12-22-rollback-verification.md`](incidents/2026-12-22-rollback-verification.md).
 
 ## 6. Owner decisions and not-measured list
 
