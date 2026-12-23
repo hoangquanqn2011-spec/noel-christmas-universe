@@ -864,7 +864,11 @@ export class UI {
     this.perfPanel.hidden = !visible;
   }
 
-  toast(message: string, tone: 'neutral' | 'success' | 'warning' = 'neutral'): void {
+  toast(
+    message: string,
+    tone: 'neutral' | 'success' | 'warning' = 'neutral',
+    duration = 4200,
+  ): void {
     const element = document.createElement('div');
     element.className = `toast toast--${tone}`;
     element.dataset.toast = String(++this.toastId);
@@ -875,7 +879,7 @@ export class UI {
     window.setTimeout(() => {
       element.classList.remove('is-visible');
       window.setTimeout(() => element.remove(), 320);
-    }, 4200);
+    }, duration);
   }
 
   showFallback(): void {

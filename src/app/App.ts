@@ -542,7 +542,9 @@ export class App {
       this.ui.toast(t(this.store.get().locale, 'toast.pwaInstalled'), 'success');
     }
     if (!previous.updateReady && snapshot.updateReady) {
-      this.ui.toast(t(this.store.get().locale, 'toast.pwaUpdateReady'), 'neutral');
+      // The update notice points at Settings, so give the reader enough time
+      // to open the dialog even on a heavily loaded device.
+      this.ui.toast(t(this.store.get().locale, 'toast.pwaUpdateReady'), 'neutral', 9000);
     }
     this.bus.emit('pwa:changed', snapshot);
   }

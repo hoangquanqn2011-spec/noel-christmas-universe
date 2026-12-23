@@ -135,6 +135,9 @@ test('offers a reload when a newer worker takes control', async ({ page }) => {
     navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
   });
   await expect.poll(async () => (await readPwa(page)).updateReady).toBe(true);
+  await expect(
+    page.locator('[data-ui="toast"]').filter({ hasText: 'Đã có bản mới — mở Cài đặt để tải lại.' }),
+  ).toBeVisible();
 
   const dialog = await enterAndOpenSettings(page);
   const status = dialog.locator('[data-pwa-status]');
@@ -145,9 +148,6 @@ test('offers a reload when a newer worker takes control', async ({ page }) => {
   const reload = dialog.locator('[data-pwa-reload]');
   await expect(reload).toBeVisible();
   await expect(reload).toHaveText('Tải lại để cập nhật');
-  await expect(
-    page.locator('[data-ui="toast"]').filter({ hasText: 'Đã có bản mới — mở Cài đặt để tải lại.' }),
-  ).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 
   const reloaded = page.waitForEvent('load');
