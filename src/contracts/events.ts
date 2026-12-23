@@ -14,6 +14,7 @@ import type {
 import type { EnvironmentId, Locale, MotionPreference, ParticleStateId, QualityTier } from './ids';
 import type { PerfSample } from './perf';
 import type { GovernorSnapshot } from './governor';
+import type { PwaSnapshot } from './pwa';
 import type { ToastMessage } from './settings';
 
 export interface EnvironmentSnapshot {
@@ -46,6 +47,7 @@ export interface AppEventMap {
   'quality:changed': QualitySnapshot;
   'governor:changed': GovernorSnapshot;
   'settings:open': boolean;
+  'pwa:changed': PwaSnapshot;
   toast: ToastMessage;
 }
 
@@ -73,6 +75,7 @@ export interface DebugSnapshot {
   readonly gesture: GestureSnapshot;
   readonly audio: AudioSnapshot;
   readonly visits: VisitSnapshot;
+  readonly pwa: PwaSnapshot;
 }
 
 export type { QualityTier };

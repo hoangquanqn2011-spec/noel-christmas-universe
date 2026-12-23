@@ -948,16 +948,39 @@ third-party assets keep their own terms recorded in `ASSETS.md` and the credits
 panel. Tags through `v7.0.0` are never described as signed; enabling signing
 remains an open follow-up in `RELEASE-RUNBOOK.md` and `HANDOVER.md`.
 
+## ADR-045 — PWA lifecycle UI is explicit, in-memory and production-only
+
+**Date:** 2026-12-23 · **Status:** accepted · **Maintenance:** v7.1.0
+
+**Decision:** `PwaController` (`src/app/pwa.ts`) owns install/offline/update
+state for Settings. It subscribes to `beforeinstallprompt`, `appinstalled`,
+`online`, `offline` and standalone display mode, registers the existing
+same-origin service worker only in production secure contexts, and reports
+`PwaSnapshot` through `UIState.pwa`, `snapshot().pwa`, `window.__NOEL__.pwa()`
+and the `pwa:changed` event. Installation runs only from an explicit button
+click, consumes the deferred prompt once, and an available update shows a
+notice and reload button rather than swapping the scene automatically.
+
+**Why:** users asked for a clear way to install and to understand offline and
+update state, while the P7 shell already existed. Keeping the state in memory
+avoids a new storage key or privacy surface; making the update reload explicit
+protects a visitor who is mid-passage or mid-message.
+
+**Consequences:** no new permission, storage, network request or runtime
+dependency. Real-device install prompts and storage quotas remain explicitly
+unmeasured; browser coverage uses synthetic `beforeinstallprompt` and
+`controllerchange` events against the production preview.
+
 ## Open decisions
 
-| Topic                   | Needed by   | Notes                                                                                                                    |
-| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
-| License                 | decided     | MIT chosen by the owner for `v7.0.0`; see ADR-044 and `LICENSE`                                                          |
-| Tag signing key         | post-v7.0.0 | Annotated tags are unsigned; configure a signing key and verify one tag before claiming signed                           |
-| TypeScript 7            | post-v7.0.0 | Major toolchain change; run a compatibility spike                                                                        |
-| @types/node 26          | post-P7     | Keep aligned with the Node 22 LTS baseline for now                                                                       |
-| Mobile performance      | post-v7.0.0 | Protocol in `DEVICE-MATRIX.md`; physical devices, thermal and battery still unmeasured                                   |
-| Real webcam calibration | post-v7.0.0 | Protocol in `GESTURE-CALIBRATION.md`; pinch/openness/push/grab thresholds still provisional                              |
-| Audio richness          | post-v7.0.0 | Procedural pad, chimes and per-world reverb shipped in `7.0.0`; samples, spatial mix or sequencer would need a new phase |
-| PWA install prompts     | post-v7.0.0 | Offline shell ships in `7.0.0`; install UI and physical-device storage quotas are unmeasured                             |
-| Custom domain           | post-v7.0.0 | Default Pages URL is intentional for now                                                                                 |
+| Topic                   | Needed by   | Notes                                                                                                                      |
+| ----------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| License                 | decided     | MIT chosen by the owner for `v7.0.0`; see ADR-044 and `LICENSE`                                                            |
+| Tag signing key         | post-v7.0.0 | Annotated tags are unsigned; configure a signing key and verify one tag before claiming signed                             |
+| TypeScript 7            | post-v7.0.0 | Major toolchain change; run a compatibility spike                                                                          |
+| @types/node 26          | post-P7     | Keep aligned with the Node 22 LTS baseline for now                                                                         |
+| Mobile performance      | post-v7.0.0 | Protocol in `DEVICE-MATRIX.md`; physical devices, thermal and battery still unmeasured                                     |
+| Real webcam calibration | post-v7.0.0 | Protocol in `GESTURE-CALIBRATION.md`; pinch/openness/push/grab thresholds still provisional                                |
+| Audio richness          | post-v7.0.0 | Procedural pad, chimes and per-world reverb shipped in `7.0.0`; samples, spatial mix or sequencer would need a new phase   |
+| PWA install prompts     | decided     | Install/update/offline UI shipped in `7.1.0` (ADR-045); physical-device install flows and storage quotas remain unmeasured |
+| Custom domain           | post-v7.0.0 | Default Pages URL is intentional for now                                                                                   |

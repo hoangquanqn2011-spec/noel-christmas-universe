@@ -170,11 +170,13 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `7.0.0` — P7 **Official Edition**, shipped 2026-12-22 (P6 closed at
-  `6.0.0` on 2026-12-17; maintenance `6.1.0` audio and `6.2.0` scenery).
-  Source and procedural artwork are MIT licensed (`LICENSE`). The repository
-  returns to maintenance mode; a new phase needs explicit owner approval.
-  Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
+- Version: `7.1.0` — maintenance release on 2026-12-23 after P7 **Official
+  Edition** (`7.0.0`, 2026-12-22); P6 closed at `6.0.0` on 2026-12-17;
+  maintenance `6.1.0` audio and `6.2.0` scenery. `7.1.0` adds the Settings
+  PWA install/offline/update lifecycle (`PwaController`, `snapshot().pwa`) and
+  archives a high-DPR reference benchmark. Source and procedural artwork are MIT
+  licensed (`LICENSE`). The repository is in maintenance mode; a new phase needs
+  explicit owner approval. Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
   [`docs/P7-GATE.md`](docs/P7-GATE.md), [`docs/HANDOVER.md`](docs/HANDOVER.md)
   and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
@@ -221,7 +223,11 @@ A change is not ready when any of these fail, even if the feature "works".
   and suspend while the tab is hidden (still output-only, default off and
   gesture-gated). A production-only service worker (`public/sw.js`, cache
   `noel-shell-<version>`) caches same-origin responses for offline use; manifest,
-  icons and social preview are generated with `npm run icons:generate`.
+  icons and social preview are generated with `npm run icons:generate`. Since
+  `7.1.0`, Settings → App & offline shows online/offline and shell readiness,
+  offers **Install app** from `beforeinstallprompt` and **Reload to update** when
+  a newer worker takes control; all lifecycle state is in memory, exposed via
+  `snapshot().pwa` and `pwa:changed`, and never reloads automatically.
 - Release: `npm run package:release` deterministically zips `dist/` and writes a
   sibling `.sha256`; Release publishes both assets. Rollback/incident flows were
   drilled live; templates live in `docs/templates/`, the runbook in
@@ -234,8 +240,10 @@ A change is not ready when any of these fail, even if the feature "works".
 - Environments: Golden, Frozen, Classic and Cyber presets are retained in the
   repository and settings for a revert, but the Atelier does not render them.
 - Unmeasured: physical mobile/tablet/low-end GPU performance, thermal and
-  battery behaviour, high-DPR desktop cost, real-webcam accuracy/latency and
-  real gesture thresholds. See `docs/DEVICE-MATRIX.md` and
-  `docs/GESTURE-CALIBRATION.md` before touching any related claim.
+  battery behaviour, true 4K/integrated-GPU high-DPR cost (one `2560 × 1440`
+  DPR 2 run exists on the reference desktop), real-webcam accuracy/latency,
+  real gesture thresholds and real-device PWA install/storage behaviour. See
+  `docs/DEVICE-MATRIX.md` and `docs/GESTURE-CALIBRATION.md` before touching any
+  related claim.
 - Next gate: none open. P7 is shipped in [`docs/P7-GATE.md`](docs/P7-GATE.md);
   a new phase needs explicit owner approval before work begins.

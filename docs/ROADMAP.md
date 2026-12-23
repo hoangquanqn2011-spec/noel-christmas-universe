@@ -220,6 +220,14 @@ the owner-approved P7 phase) change the project.
   same-origin offline shell; MIT licence and credits panel. See
   [`P7-GATE.md`](P7-GATE.md).
 
+- **`v7.1.0` (2026-12-23) — PWA lifecycle and high-DPR evidence.** Settings →
+  App & offline shows online/offline and offline-shell readiness, offers install
+  from `beforeinstallprompt` and an explicit reload button after a newer worker
+  takes control; lifecycle state lives in `snapshot().pwa` and `pwa:changed`.
+  The `2560 × 1440` DPR `2` reference run is archived as
+  `docs/benchmarks/p7-atelier-hidpi.json` and indexed with its single-machine,
+  60 Hz-cap caveat. No new data surface, dependency or third-party request.
+
 ## P7 — Official Edition (shipped, v7.0.0, 2026-12-22)
 
 Owner-approved follow-on phase after the P6 maintenance line. The gate document

@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-22 · Version: 7.0.0
+Effective: 2026-12-23 · Version: 7.1.0
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -8,13 +8,14 @@ remains gated behind explicit consent.
 
 ## 1. What NOËL collects
 
-| Data                                                                                 | Where                                  | Why                                                                 | Retention                                                 |
-| ------------------------------------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
-| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1`  | Remember the user's choices on this device                          | Until the user clears site data                           |
-| Opened gift worlds and whether the star was opened (v7.0.0)                          | `localStorage` key `noel.visits.v1`    | Show the local world atlas and unlock the star finale when complete | Until the user clears site data                           |
-| Camera frames, only after the user enables gestures (P3)                             | In-memory video element                | Locate hands on this device                                         | Discarded when the stream stops                           |
-| Offline-cached app shell and same-origin assets (v7.0.0)                             | Browser Cache Storage (`noel-shell-*`) | Open the built app without a network after the first visit          | Replaced on the next version or when site data is cleared |
-| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                      | Drive the pointer, gesture state, constellation and hand camera     | Discarded when tracking stops                             |
+| Data                                                                                 | Where                                  | Why                                                                               | Retention                                                 |
+| ------------------------------------------------------------------------------------ | -------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1`  | Remember the user's choices on this device                                        | Until the user clears site data                           |
+| Opened gift worlds and whether the star was opened (v7.0.0)                          | `localStorage` key `noel.visits.v1`    | Show the local world atlas and unlock the star finale when complete               | Until the user clears site data                           |
+| Camera frames, only after the user enables gestures (P3)                             | In-memory video element                | Locate hands on this device                                                       | Discarded when the stream stops                           |
+| Offline-cached app shell and same-origin assets (v7.0.0)                             | Browser Cache Storage (`noel-shell-*`) | Open the built app without a network after the first visit                        | Replaced on the next version or when site data is cleared |
+| Install/offline/update lifecycle state (v7.1.0)                                      | In-memory DOM state only               | Show online/offline, installed, offline-ready and update-ready status in Settings | Discarded when the page unloads                           |
+| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                      | Drive the pointer, gesture state, constellation and hand camera                   | Discarded when tracking stops                             |
 
 That is the complete list. No value is sent to a server. Camera frames are never
 recorded, stored, uploaded or turned into an image file; only derived hand
@@ -250,6 +251,18 @@ shell. It is registered only in production builds on a secure context.
 - Navigation is network-first so a fresh deploy wins while online and the cached
   shell is served only when offline. Users can clear it with site data.
 
+### Install and update lifecycle (v7.1.0)
+
+`PwaController` (`src/app/pwa.ts`) keeps only in-memory state for the Settings
+section and `snapshot().pwa`: whether the page is running standalone or was
+installed in this session, `navigator.onLine`, whether the service worker is
+ready, whether the browser offered an install prompt, and whether a newer worker
+took control. The install prompt is shown only from an explicit button click
+(`prompt()`), is consumed once, and nothing about it is persisted or sent. The
+update flow shows a notice and reload button; no automatic reload replaces the
+scene. These state changes emit the local `pwa:changed` event and use no
+network request, cookie or analytics.
+
 Shareable links use the query parameter `?gift=<id>` (or a matching hash). The
 selected world is mirrored into the address bar with `history.replaceState`, so
 it never leaves the device by itself; nothing else in the URL is stored.
@@ -266,6 +279,9 @@ location or any sensitive attribute. There is no chat or user-generated content.
   the device is released and hand inference stops immediately.
 - Clear the site's storage in the browser to remove all local data, including
   the visit record and the offline cache.
+- Choose whether to install the app or reload for a newer version from
+  **Settings → App & offline**; a new worker waits until the reload button is
+  pressed.
 - Deny camera permission; the experience remains usable with pointer, keyboard
   and touch.
 

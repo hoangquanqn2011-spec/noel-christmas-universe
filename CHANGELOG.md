@@ -6,12 +6,45 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.1.0] — 2026-12-23
+
+Maintenance release focused on the installed/offline lifecycle, browser CI
+speed and performance evidence. No runtime third-party request, analytics,
+microphone capture, new dependency or stored key is added; `noel.settings.v1`,
+`noel.visits.v1` and the same-origin cache stay the only local data surfaces.
+
+### Added
+
+- **Install and offline lifecycle.** `src/app/pwa.ts` (`PwaController`) and the
+  `PwaSnapshot` contract expose `installed`, `online`, `offlineSupported`,
+  `offlineReady`, `installable` and `updateReady` in `snapshot().pwa`,
+  `window.__NOEL__.pwa()` and the `pwa:changed` app event. Settings gains an
+  **App & offline** section with live online/offline and offline-shell status,
+  an **Install app** button when the browser fires `beforeinstallprompt`, and a
+  **Reload to update** prompt when a newer service worker takes control after an
+  update. `register-sw.ts` reports ready/update lifecycle through callbacks
+  while keeping production-only registration and `updateViaCache: 'none'`.
+  New Vietnamese and English strings cover every state.
+- **High-DPR benchmark archive.** `docs/benchmarks/p7-atelier-hidpi.json`
+  records a `2560 × 1440`, DPR `2` run on the reference RTX 5060 Laptop host
+  with HDRI loaded: p95 `16.9 ms` for `auto`/`high`, `17 ms` for `ultra`,
+  `33.2 ms` for `cinematic` and `17–17.1 ms` across the seven separate stages,
+  with zero console errors. Indexed in `docs/benchmarks/README.md` and the
+  device matrix as one reference host at the 60 Hz cap, not a mobile/4K claim.
+- **PWA browser coverage.** `tests/browser/pwa.spec.ts` runs against the
+  production preview and proves the offline-ready/online-offline status, the
+  synthetic install prompt (dismissed then accepted, plus the installed toast)
+  and the update-reload prompt, with axe checks on the open Settings dialog.
+
 ### Changed
 
 - **Faster browser CI.** The Playwright suite runs as four isolated shards, each
   keeping one software-WebGL worker, behind a single required `Browser tests`
   gate. The four shards cut wall-clock time from the serial 23–27 minute job
   without changing the local two-worker command.
+- The `CINEMATIC` warning in Settings now points to
+  `docs/benchmarks/README.md` instead of the older `docs/P6-GATE.md` reference.
+- Service-worker cache version bumped to `noel-shell-7.1.0`.
 
 ## [7.0.0] — 2026-12-22
 

@@ -11,6 +11,7 @@ import type {
   PassageSnapshot,
   PerfSample,
   GovernorSnapshot,
+  PwaSnapshot,
   QualityMode,
   QualitySnapshot,
   Settings,
@@ -58,6 +59,7 @@ export interface UIState {
   readonly camera: CameraSnapshot;
   readonly gesture: GestureSnapshot;
   readonly visits: VisitState;
+  readonly pwa: PwaSnapshot;
 }
 
 export interface UIActions {
@@ -73,6 +75,8 @@ export interface UIActions {
   readonly onCameraToggle: () => void;
   readonly onCameraCancel: () => void;
   readonly onCameraStop: () => void;
+  readonly onInstallApp: () => void;
+  readonly onApplyUpdate: () => void;
   readonly onGiftSelect: (target: AtelierTargetId) => void;
   readonly onAtlasSelect: (target: AtelierTargetId) => void;
   readonly onPassageSkip: () => void;
@@ -294,6 +298,17 @@ const template = `
             </div>
           </section>
 
+          <section class="pwa-section" aria-labelledby="pwa-title">
+            <h3 id="pwa-title" data-pwa-title></h3>
+            <p class="field-hint" data-pwa-hint></p>
+            <p class="pwa-status" data-pwa-status aria-live="polite"></p>
+            <p class="field-warning" data-pwa-update aria-live="polite" hidden></p>
+            <div class="pwa-actions">
+              <button class="secondary-button" type="button" data-pwa-install data-action="pwa-install" hidden></button>
+              <button class="secondary-button" type="button" data-pwa-reload data-action="pwa-reload" hidden></button>
+            </div>
+          </section>
+
           <section class="privacy-section">
             <h3 data-privacy-title></h3>
             <p data-privacy-body></p>
@@ -404,6 +419,10 @@ export class UI {
   private readonly volumeRow: HTMLElement;
   private readonly cameraToggle: HTMLButtonElement;
   private readonly cameraStop: HTMLButtonElement;
+  private readonly pwaStatus: HTMLElement;
+  private readonly pwaUpdate: HTMLElement;
+  private readonly pwaInstall: HTMLButtonElement;
+  private readonly pwaReload: HTMLButtonElement;
   private readonly motionGroup: HTMLElement;
   private readonly localeButtons: HTMLButtonElement[];
   private state: UIState;
@@ -458,6 +477,10 @@ export class UI {
     this.volumeRow = requireElement<HTMLElement>(root, '[data-volume-row]');
     this.cameraToggle = requireElement<HTMLButtonElement>(root, '[data-camera-toggle]');
     this.cameraStop = requireElement<HTMLButtonElement>(root, '[data-camera-stop]');
+    this.pwaStatus = requireElement<HTMLElement>(root, '[data-pwa-status]');
+    this.pwaUpdate = requireElement<HTMLElement>(root, '[data-pwa-update]');
+    this.pwaInstall = requireElement<HTMLButtonElement>(root, '[data-pwa-install]');
+    this.pwaReload = requireElement<HTMLButtonElement>(root, '[data-pwa-reload]');
     this.motionGroup = requireElement<HTMLElement>(root, '[data-motion-group]');
     this.localeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-locale]'));
 
@@ -542,6 +565,10 @@ export class UI {
     this.setText('[data-version]', t(locale, 'settings.version', { version: APP_VERSION }));
     this.setText('[data-camera-stop]', t(locale, 'camera.stop'));
     this.setText('[data-camera-dock-stop]', t(locale, 'camera.stop'));
+    this.setText('[data-pwa-title]', t(locale, 'settings.pwaTitle'));
+    this.setText('[data-pwa-hint]', t(locale, 'settings.pwaHint'));
+    this.pwaInstall.textContent = t(locale, 'settings.pwaInstall');
+    this.pwaReload.textContent = t(locale, 'settings.pwaReload');
     this.setText('[data-fallback-title]', t(locale, 'fallback.title'));
     this.setText('[data-fallback-body]', t(locale, 'fallback.body'));
     this.setText('[data-fallback-settings]', t(locale, 'fallback.settings'));
@@ -576,6 +603,7 @@ export class UI {
     this.volumeInput.setAttribute('aria-valuetext', `${volumePercent}%`);
     this.setText('[data-volume-value]', `${volumePercent}%`);
     this.renderCamera(locale);
+    this.renderPwa(locale);
 
     // Mirror the in-app motion setting onto the document so CSS-only motion
     // honours it exactly like the OS `prefers-reduced-motion` query.
@@ -1032,6 +1060,8 @@ export class UI {
     );
     this.cameraToggle.addEventListener('click', () => this.actions.onCameraToggle());
     this.cameraStop.addEventListener('click', () => this.actions.onCameraStop());
+    this.pwaInstall.addEventListener('click', () => this.actions.onInstallApp());
+    this.pwaReload.addEventListener('click', () => this.actions.onApplyUpdate());
     this.qualitySelect.addEventListener('change', () => {
       this.actions.onQualityChange(this.qualitySelect.value as QualityMode);
     });
@@ -1301,6 +1331,28 @@ export class UI {
     const cinematic = this.state.quality.tier === 'cinematic';
     this.qualityWarning.hidden = !cinematic;
     this.qualityWarning.textContent = cinematic ? t(locale, 'settings.cinematicWarning') : '';
+  }
+
+  private renderPwa(locale: Locale): void {
+    const pwa = this.state.pwa;
+    const network = t(locale, pwa.online ? 'settings.pwaOnline' : 'settings.pwaOffline');
+    const readiness = pwa.installed
+      ? t(locale, 'settings.pwaInstalled')
+      : pwa.offlineReady
+        ? t(locale, 'settings.pwaOfflineReady')
+        : pwa.offlineSupported
+          ? t(locale, 'settings.pwaOfflinePending')
+          : t(locale, 'settings.pwaOfflineUnavailable');
+
+    this.pwaStatus.textContent = `${network} · ${readiness}`;
+    this.pwaStatus.dataset.online = String(pwa.online);
+    this.pwaStatus.dataset.installed = String(pwa.installed);
+    this.pwaStatus.dataset.offlineReady = String(pwa.offlineReady);
+    this.pwaStatus.dataset.updateReady = String(pwa.updateReady);
+    this.pwaInstall.hidden = !pwa.installable || pwa.installed;
+    this.pwaReload.hidden = !pwa.updateReady;
+    this.pwaUpdate.hidden = !pwa.updateReady;
+    this.pwaUpdate.textContent = pwa.updateReady ? t(locale, 'settings.pwaUpdateReady') : '';
   }
 
   private renderCamera(locale: Locale): void {

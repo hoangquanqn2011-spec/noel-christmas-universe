@@ -76,7 +76,7 @@ export const vi = {
   'settings.qualityAutoOption': 'Tự động · {tier}',
   'settings.qualityBudget': 'Ngân sách hiện tại: tối đa {count} chi tiết',
   'settings.cinematicWarning':
-    'CINEMATIC là mức chi tiết nặng nhất và chỉ bật thủ công. Số đo hiện có trên một máy — xem docs/P6-GATE.md.',
+    'CINEMATIC là mức chi tiết nặng nhất và chỉ bật thủ công. Số đo chỉ từ một máy tham chiếu — xem docs/benchmarks/README.md.',
   'settings.perf': 'Hiển thị hiệu năng',
   'settings.perfHint': 'FPS, p95 frame time, draw call và khoảng lấy nét.',
   'settings.sound': 'Âm thanh',
@@ -98,6 +98,18 @@ export const vi = {
   'settings.creditsNote': 'Mã nguồn và tác phẩm thủ tục của NOËL theo giấy phép MIT.',
   'settings.version': 'Phiên bản {version}',
   'settings.languageChanged': 'Đã chuyển sang Tiếng Việt.',
+  'settings.pwaTitle': 'Ứng dụng & ngoại tuyến',
+  'settings.pwaHint':
+    'Cài NOËL để mở lại như ứng dụng, kể cả khi không có mạng. Trên iPhone/iPad, dùng Chia sẻ → Thêm vào Màn hình chính.',
+  'settings.pwaOnline': 'Trực tuyến',
+  'settings.pwaOffline': 'Ngoại tuyến',
+  'settings.pwaInstalled': 'Đang chạy như ứng dụng đã cài',
+  'settings.pwaOfflineReady': 'Sẵn sàng chạy ngoại tuyến',
+  'settings.pwaOfflinePending': 'Đang chuẩn bị bộ nhớ ngoại tuyến…',
+  'settings.pwaOfflineUnavailable': 'Bộ nhớ ngoại tuyến chỉ bật trong bản dựng chính thức',
+  'settings.pwaInstall': 'Cài ứng dụng',
+  'settings.pwaUpdateReady': 'Đã có phiên bản mới của NOËL.',
+  'settings.pwaReload': 'Tải lại để cập nhật',
 
   'camera.title': 'Cử chỉ camera',
   'camera.hint':
@@ -170,6 +182,8 @@ export const vi = {
   'toast.contextLost': 'Kết nối đồ họa bị gián đoạn. Đang thử khôi phục…',
   'toast.contextRestored': 'Đã khôi phục kết nối đồ họa.',
   'toast.atlasComplete': 'Đã mở đủ bảy thế giới. Ngôi sao đang chờ bạn.',
+  'toast.pwaInstalled': 'Đã cài NOËL vào thiết bị.',
+  'toast.pwaUpdateReady': 'Đã có bản mới — mở Cài đặt để tải lại.',
 
   'a11y.canvas': 'Không gian ánh sáng Giáng sinh tương tác',
 
