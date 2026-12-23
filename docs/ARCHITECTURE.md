@@ -667,9 +667,10 @@ interface AppEventMap {
   contract, audio contract, completion loop contract, PWA/offline contract,
   benchmark evidence, workflow contract and P6/P7 handover documents.
 - **CI:** typecheck → lint → format → unit → integrity → build → reproducible
-  packaging check, then browser tests in a separate job, then Pages deployment
-  on `main`. Tag pushes run the Release workflow with tag provenance,
-  reproducible packaging, checksum and release upload.
+  packaging check, then browser tests in four Playwright shards (each with one
+  software-WebGL worker) behind a single required `Browser tests` gate, then
+  Pages deployment on `main`. Tag pushes run the Release workflow with tag
+  provenance, reproducible packaging, checksum and release upload.
 - **Release packaging (`npm run package:release`):** deterministic ZIP with
   fixed timestamps/modes and sorted UTF-8 entries, sibling `.sha256`, verified
   twice for byte equality and against `dist/`.
