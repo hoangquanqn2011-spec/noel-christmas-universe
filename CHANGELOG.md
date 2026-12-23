@@ -6,6 +6,13 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Faster browser CI.** The Playwright suite runs as four isolated shards, each
+  keeping one software-WebGL worker, behind a single required `Browser tests`
+  gate. The four shards cut wall-clock time from the serial 23–27 minute job
+  without changing the local two-worker command.
+
 ## [7.0.0] — 2026-12-22
 
 **P7 — Official Edition.** Seven gifts now open into seven spatial worlds on

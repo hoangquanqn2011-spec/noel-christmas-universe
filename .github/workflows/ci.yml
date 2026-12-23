@@ -45,12 +45,16 @@ jobs:
           retention-days: 7
 
   browser:
-    name: Browser tests
+    name: Browser tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    # The suite is bounded by software WebGL, and the Playwright apt install can
-    # be slow on a busy runner. The v5.1.0 grab journey pushed the old 30-minute
-    # cap; 45 leaves room for runner variance without hiding a real hang.
+    # The suite is bounded by software WebGL, and a single serial worker took
+    # 23–27 minutes. Four isolated runners split the journeys while each keeps
+    # one software-GL worker; 45 minutes still leaves runner-variance headroom.
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -68,12 +72,25 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run browser tests
-        run: npm run test:browser
+        run: npm run test:browser -- --shard=${{ matrix.shard }}/4
 
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report
           retention-days: 7
+
+  browser-gate:
+    name: Browser tests
+    if: always()
+    needs: [browser]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every shard to pass
+        run: |
+          if [ "${{ needs.browser.result }}" != "success" ]; then
+            echo "Browser shards finished with: ${{ needs.browser.result }}"
+            exit 1
+          fi
