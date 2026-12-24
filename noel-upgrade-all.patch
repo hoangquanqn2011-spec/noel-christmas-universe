@@ -1,0 +1,634 @@
+From 272f3148578c747c3d375e82b7a99869edb5caa5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 09:31:12 +0000
+Subject: [PATCH 1/4] feat: shareable greeting card link with Christmas
+ countdown
+
+---
+ src/features/greeting/greeting.css |  68 +++++++++++++++
+ src/features/greeting/greeting.ts  | 133 +++++++++++++++++++++++++++++
+ src/i18n/en.ts                     |  16 ++++
+ src/i18n/vi.ts                     |  16 ++++
+ src/main.ts                        |   2 +
+ tests/unit/greeting.test.ts        |  18 ++++
+ 6 files changed, 253 insertions(+)
+ create mode 100644 src/features/greeting/greeting.css
+ create mode 100644 src/features/greeting/greeting.ts
+ create mode 100644 tests/unit/greeting.test.ts
+
+diff --git a/src/features/greeting/greeting.css b/src/features/greeting/greeting.css
+new file mode 100644
+index 0000000..4c56ffe
+--- /dev/null
++++ b/src/features/greeting/greeting.css
+@@ -0,0 +1,68 @@
++.greeting-open {
++  position: fixed;
++  z-index: 30;
++  left: max(16px, env(safe-area-inset-left));
++  bottom: max(16px, env(safe-area-inset-bottom));
++}
++.greeting-open,
++.greeting button {
++  min-height: 44px;
++  padding: 0 18px;
++  border: 1px solid #d7b56d;
++  border-radius: 999px;
++  background: #0b1020;
++  color: #f3e3bd;
++  font:
++    500 14px 'Be Vietnam Pro',
++    sans-serif;
++  cursor: pointer;
++}
++.greeting {
++  width: min(440px, calc(100vw - 32px));
++  padding: 28px;
++  border: 1px solid #d7b56d;
++  border-radius: 6px;
++  background: #0b1020;
++  color: #f4eee0;
++  font-family: 'Be Vietnam Pro', sans-serif;
++  text-align: center;
++}
++.greeting::backdrop {
++  background: rgb(3 6 16 / 65%);
++}
++.greeting h2 {
++  font:
++    500 26px 'Playfair Display',
++    serif;
++}
++.greeting label {
++  display: grid;
++  gap: 6px;
++  margin: 0 0 12px;
++  text-align: left;
++}
++.greeting input,
++.greeting textarea {
++  box-sizing: border-box;
++  width: 100%;
++  padding: 10px;
++  border: 1px solid #56607e;
++  border-radius: 4px;
++  background: #121a30;
++  color: inherit;
++  font: inherit;
++}
++.greeting button {
++  margin: 4px;
++}
++.greeting-msg {
++  white-space: pre-wrap;
++  overflow-wrap: anywhere;
++  font-size: 18px;
++  line-height: 1.7;
++}
++.greeting small {
++  display: block;
++  margin-top: 16px;
++  color: #9fd4f2;
++}
+diff --git a/src/features/greeting/greeting.ts b/src/features/greeting/greeting.ts
+new file mode 100644
+index 0000000..ad97cb5
+--- /dev/null
++++ b/src/features/greeting/greeting.ts
+@@ -0,0 +1,133 @@
++import './greeting.css';
++import { t, type TranslationKey } from '@/i18n';
++import type { Locale } from '@/contracts';
++
++export interface Greeting {
++  to: string;
++  from: string;
++  msg: string;
++}
++
++const clean = (value: string | null, max: number): string =>
++  Array.from((value ?? '').trim())
++    .slice(0, max)
++    .join('');
++
++export const parseGreeting = (hash: string): Greeting | null => {
++  const p = new URLSearchParams(hash.replace(/^#/, ''));
++  const msg = clean(p.get('msg'), 240);
++  return msg ? { msg, to: clean(p.get('to'), 40), from: clean(p.get('from'), 40) } : null;
++};
++
++export const toHash = (g: Greeting): string => `#${new URLSearchParams({ ...g }).toString()}`;
++
++/** Nights until the next 25 December; 0 on the day itself. */
++export const nightsToChristmas = (now: Date): number => {
++  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
++  let target = Date.UTC(now.getFullYear(), 11, 25);
++  if (today > target) target = Date.UTC(now.getFullYear() + 1, 11, 25);
++  return Math.round((target - today) / 86_400_000);
++};
++
++const locale = (): Locale => (document.documentElement.lang.startsWith('en') ? 'en' : 'vi');
++const text = (key: TranslationKey, values?: Record<string, string | number>): string =>
++  t(locale(), key, values);
++
++const el = <K extends keyof HTMLElementTagNameMap>(tag: K, content = '', cls = '') => {
++  const node = document.createElement(tag);
++  node.textContent = content;
++  node.className = cls;
++  return node;
++};
++
++export const installGreeting = (): void => {
++  const dialog = el('dialog', '', 'greeting');
++  const open = el('button', text('greeting.open'), 'greeting-open');
++  open.type = 'button';
++  // Keep typing inside the card away from the scene's global shortcuts.
++  dialog.addEventListener('keydown', (event) => event.stopPropagation());
++
++  const button = (key: TranslationKey, onClick: () => void) => {
++    const node = el('button', text(key));
++    node.type = 'button';
++    node.addEventListener('click', onClick);
++    return node;
++  };
++
++  const show = (...children: HTMLElement[]) => {
++    const n = nightsToChristmas(new Date());
++    const note = n ? text('greeting.countdown', { n }) : text('greeting.today');
++    dialog.replaceChildren(...children, el('small', note));
++    if (!dialog.open) dialog.showModal();
++  };
++
++  const compose = () => {
++    const field = (key: TranslationKey, max: number, tag: 'input' | 'textarea' = 'input') => {
++      const label = el('label', text(key));
++      const input = document.createElement(tag);
++      input.maxLength = max;
++      label.append(input);
++      return { label, input };
++    };
++    const to = field('greeting.to', 40);
++    const msg = field('greeting.message', 240, 'textarea');
++    const from = field('greeting.from', 40);
++    const status = el('p');
++    status.setAttribute('role', 'status');
++    const link = el('input', '', 'greeting-link');
++    link.readOnly = true;
++    link.hidden = true;
++    link.setAttribute('aria-label', text('greeting.link'));
++
++    const copy = () => {
++      const greeting = { to: to.input.value, from: from.input.value, msg: msg.input.value };
++      if (!greeting.msg.trim()) {
++        status.textContent = text('greeting.empty');
++        msg.input.focus();
++        return;
++      }
++      link.value = `${location.origin}${location.pathname}${toHash(greeting)}`;
++      link.hidden = false;
++      const fail = () => {
++        status.textContent = text('greeting.manual');
++        link.select();
++      };
++      if (!navigator.clipboard) return fail();
++      navigator.clipboard.writeText(link.value).then(() => {
++        status.textContent = text('greeting.copied');
++      }, fail);
++    };
++
++    show(
++      el('h2', text('greeting.open')),
++      to.label,
++      msg.label,
++      from.label,
++      button('greeting.copy', copy),
++      button('greeting.close', () => dialog.close()),
++      link,
++      status,
++    );
++  };
++
++  const reveal = () => {
++    const g = parseGreeting(location.hash);
++    if (!g) return;
++    show(
++      el('h2', g.to ? text('greeting.dear', { name: g.to }) : text('greeting.title')),
++      el('p', g.msg, 'greeting-msg'),
++      el('p', g.from, 'greeting-from'),
++      button('greeting.enter', () => dialog.close()),
++      button('greeting.reply', compose),
++    );
++  };
++
++  open.addEventListener('click', compose);
++  window.addEventListener('hashchange', reveal);
++  new MutationObserver(() => (open.textContent = text('greeting.open'))).observe(
++    document.documentElement,
++    { attributeFilter: ['lang'] },
++  );
++  document.body.append(open, dialog);
++  reveal();
++};
+diff --git a/src/i18n/en.ts b/src/i18n/en.ts
+index 4c6609d..b0d6faa 100644
+--- a/src/i18n/en.ts
++++ b/src/i18n/en.ts
+@@ -286,4 +286,20 @@ export const en: Record<TranslationKey, string> = {
+   'atelier.star.finaleTitle': 'Seven worlds, one wish.',
+   'atelier.star.finaleBody':
+     'You have walked through all seven gifts. The last wish is no longer a gift — it is what you carry back into the clearing.',
++  'greeting.open': 'Send a card',
++  'greeting.to': 'To',
++  'greeting.from': 'From',
++  'greeting.message': 'Message',
++  'greeting.copy': 'Copy link',
++  'greeting.close': 'Close',
++  'greeting.link': 'Card link',
++  'greeting.empty': 'Write a message first.',
++  'greeting.copied': 'Link copied.',
++  'greeting.manual': 'Copy the link above by hand.',
++  'greeting.dear': 'Dear {name},',
++  'greeting.title': 'A card for you',
++  'greeting.enter': 'Enter the clearing',
++  'greeting.reply': 'Send one back',
++  'greeting.countdown': '{n} nights until Christmas',
++  'greeting.today': 'It is Christmas',
+ };
+diff --git a/src/i18n/vi.ts b/src/i18n/vi.ts
+index 554bfc3..47723b0 100644
+--- a/src/i18n/vi.ts
++++ b/src/i18n/vi.ts
+@@ -284,6 +284,22 @@ export const vi = {
+   'atelier.star.finaleTitle': 'Bảy thế giới, một điều ước.',
+   'atelier.star.finaleBody':
+     'Bạn đã đi qua cả bảy món quà. Điều ước cuối cùng không còn là một món quà nữa — đó là điều bạn mang theo khi trở lại khoảng rừng.',
++  'greeting.open': 'Gửi thiệp',
++  'greeting.to': 'Gửi đến',
++  'greeting.from': 'Người gửi',
++  'greeting.message': 'Lời chúc',
++  'greeting.copy': 'Sao chép liên kết',
++  'greeting.close': 'Đóng',
++  'greeting.link': 'Liên kết thiệp',
++  'greeting.empty': 'Hãy viết lời chúc trước.',
++  'greeting.copied': 'Đã sao chép liên kết.',
++  'greeting.manual': 'Hãy tự sao chép liên kết ở trên.',
++  'greeting.dear': 'Gửi {name},',
++  'greeting.title': 'Bạn có một tấm thiệp',
++  'greeting.enter': 'Vào khu rừng',
++  'greeting.reply': 'Gửi lại một tấm',
++  'greeting.countdown': 'Còn {n} đêm nữa đến Giáng sinh',
++  'greeting.today': 'Đêm nay là Giáng sinh',
+ } as const;
+ 
+ export type TranslationKey = keyof typeof vi;
+diff --git a/src/main.ts b/src/main.ts
+index a15bb32..adca715 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,4 +1,5 @@
+ import '@/ui/styles.css';
++import { installGreeting } from '@/features/greeting/greeting';
+ import { App } from '@/app/App';
+ import { installDebugApi } from '@/app/debug';
+ 
+@@ -10,4 +11,5 @@ if (!root) {
+ 
+ const app = new App(root);
+ app.start();
++installGreeting();
+ installDebugApi(app);
+diff --git a/tests/unit/greeting.test.ts b/tests/unit/greeting.test.ts
+new file mode 100644
+index 0000000..b810833
+--- /dev/null
++++ b/tests/unit/greeting.test.ts
+@@ -0,0 +1,18 @@
++import { describe, expect, it } from 'vitest';
++import { nightsToChristmas, parseGreeting, toHash } from '@/features/greeting/greeting';
++
++describe('greeting link', () => {
++  it('round-trips Vietnamese text and reserved characters', () => {
++    const g = { to: 'Mẹ & Ba', from: 'Quân', msg: 'Giáng sinh an lành #1 = 100% 🎄' };
++    expect(parseGreeting(toHash(g))).toEqual(g);
++  });
++  it('ignores a hash without a message and clamps long ones', () => {
++    expect(parseGreeting('#to=a')).toBeNull();
++    expect(parseGreeting(`#msg=${'a'.repeat(999)}`)?.msg).toHaveLength(240);
++  });
++  it('counts nights to Christmas, rolling over after the 25th', () => {
++    expect(nightsToChristmas(new Date(2026, 11, 22))).toBe(3);
++    expect(nightsToChristmas(new Date(2026, 11, 25))).toBe(0);
++    expect(nightsToChristmas(new Date(2026, 11, 26))).toBe(364);
++  });
++});
+-- 
+2.43.0
+
+
+From 9dad13b10ec6a65eeae567ddbd99e302f0ec63e7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 04:51:53 +0000
+Subject: [PATCH 2/4] feat: native share button, Christmas Eve copy and plural
+ fix for greeting card
+
+---
+ src/features/greeting/greeting.ts | 16 +++++++++++++---
+ src/i18n/en.ts                    |  4 +++-
+ src/i18n/vi.ts                    |  4 +++-
+ 3 files changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/src/features/greeting/greeting.ts b/src/features/greeting/greeting.ts
+index ad97cb5..cdb84a5 100644
+--- a/src/features/greeting/greeting.ts
++++ b/src/features/greeting/greeting.ts
+@@ -56,7 +56,8 @@ export const installGreeting = (): void => {
+ 
+   const show = (...children: HTMLElement[]) => {
+     const n = nightsToChristmas(new Date());
+-    const note = n ? text('greeting.countdown', { n }) : text('greeting.today');
++    const note =
++      n > 1 ? text('greeting.countdown', { n }) : text(n ? 'greeting.eve' : 'greeting.today');
+     dialog.replaceChildren(...children, el('small', note));
+     if (!dialog.open) dialog.showModal();
+   };
+@@ -79,15 +80,23 @@ export const installGreeting = (): void => {
+     link.hidden = true;
+     link.setAttribute('aria-label', text('greeting.link'));
+ 
+-    const copy = () => {
++    const build = (): boolean => {
+       const greeting = { to: to.input.value, from: from.input.value, msg: msg.input.value };
+       if (!greeting.msg.trim()) {
+         status.textContent = text('greeting.empty');
+         msg.input.focus();
+-        return;
++        return false;
+       }
+       link.value = `${location.origin}${location.pathname}${toHash(greeting)}`;
+       link.hidden = false;
++      return true;
++    };
++    const share = () => {
++      if (build())
++        navigator.share({ title: text('greeting.title'), url: link.value }).catch(() => {});
++    };
++    const copy = () => {
++      if (!build()) return;
+       const fail = () => {
+         status.textContent = text('greeting.manual');
+         link.select();
+@@ -103,6 +112,7 @@ export const installGreeting = (): void => {
+       to.label,
+       msg.label,
+       from.label,
++      ...('share' in navigator ? [button('greeting.share', share)] : []),
+       button('greeting.copy', copy),
+       button('greeting.close', () => dialog.close()),
+       link,
+diff --git a/src/i18n/en.ts b/src/i18n/en.ts
+index b0d6faa..ff8a19f 100644
+--- a/src/i18n/en.ts
++++ b/src/i18n/en.ts
+@@ -301,5 +301,7 @@ export const en: Record<TranslationKey, string> = {
+   'greeting.enter': 'Enter the clearing',
+   'greeting.reply': 'Send one back',
+   'greeting.countdown': '{n} nights until Christmas',
+-  'greeting.today': 'It is Christmas',
++  'greeting.today': 'Merry Christmas!',
++  'greeting.eve': 'It is Christmas Eve',
++  'greeting.share': 'Share',
+ };
+diff --git a/src/i18n/vi.ts b/src/i18n/vi.ts
+index 47723b0..ed5e334 100644
+--- a/src/i18n/vi.ts
++++ b/src/i18n/vi.ts
+@@ -299,7 +299,9 @@ export const vi = {
+   'greeting.enter': 'Vào khu rừng',
+   'greeting.reply': 'Gửi lại một tấm',
+   'greeting.countdown': 'Còn {n} đêm nữa đến Giáng sinh',
+-  'greeting.today': 'Đêm nay là Giáng sinh',
++  'greeting.today': 'Chúc mừng Giáng sinh!',
++  'greeting.eve': 'Đêm nay là đêm Giáng sinh',
++  'greeting.share': 'Chia sẻ',
+ } as const;
+ 
+ export type TranslationKey = keyof typeof vi;
+-- 
+2.43.0
+
+
+From 583161829cdd33ffdb19231c29e4bd4972c4cd52 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 04:52:44 +0000
+Subject: [PATCH 3/4] fix: keep greeting button clear of the mobile hint
+
+---
+ src/features/greeting/greeting.css | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/features/greeting/greeting.css b/src/features/greeting/greeting.css
+index 4c56ffe..f43fe8b 100644
+--- a/src/features/greeting/greeting.css
++++ b/src/features/greeting/greeting.css
+@@ -66,3 +66,8 @@
+   margin-top: 16px;
+   color: #9fd4f2;
+ }
++@media (max-width: 700px) {
++  .greeting-open {
++    bottom: calc(76px + env(safe-area-inset-bottom));
++  }
++}
+-- 
+2.43.0
+
+
+From ab76ca5b70dbd7d8cf7f16b54b012a4536aba7ba Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 05:24:03 +0000
+Subject: [PATCH 4/4] feat: aurora curtains, shooting stars and a light ribbon
+ around the tree
+
+---
+ src/features/atelier/AtelierScene.ts |  6 +++
+ src/features/atelier/atmosphere.ts   | 26 +++++++++--
+ src/features/atelier/ribbon.ts       | 64 ++++++++++++++++++++++++++++
+ tests/unit/ribbon.test.ts            | 13 ++++++
+ 4 files changed, 106 insertions(+), 3 deletions(-)
+ create mode 100644 src/features/atelier/ribbon.ts
+ create mode 100644 tests/unit/ribbon.test.ts
+
+diff --git a/src/features/atelier/AtelierScene.ts b/src/features/atelier/AtelierScene.ts
+index 7e57b06..11d75dd 100644
+--- a/src/features/atelier/AtelierScene.ts
++++ b/src/features/atelier/AtelierScene.ts
+@@ -24,6 +24,7 @@ import {
+   IDLE_PASSAGE_SNAPSHOT,
+   IDLE_WORLD_SNAPSHOT,
+ } from '@/contracts';
++import { createLightRibbon } from './ribbon';
+ import { getQualityTier } from '@/config/quality';
+ import { clamp, damp } from '@/shared/math';
+ import {
+@@ -255,6 +256,7 @@ export class AtelierScene {
+   private hovered: GiftId | null = null;
+   private presence = 0;
+   private reducedMotion: boolean;
++  private ribbon: ReturnType<typeof createLightRibbon> | null = null;
+   private intro = 0;
+   private introTarget = 1;
+   private elapsed = 0;
+@@ -369,6 +371,8 @@ export class AtelierScene {
+     });
+     this.tree.setShadowCasting(this.detail.shadows);
+     this.scene.add(this.tree.group);
++    this.ribbon = createLightRibbon(this.detail.tier === 'low' ? 420 : 900);
++    this.tree.group.add(this.ribbon.object);
+ 
+     this.gifts = buildGiftField(this.detail);
+     this.scene.add(this.gifts.group);
+@@ -659,6 +663,7 @@ export class AtelierScene {
+       this.passageGift ? { id: this.passageGift, mix: this.passageWorld } : null,
+     );
+     this.atmosphere.update(this.elapsed);
++    this.ribbon?.update(this.reducedMotion ? 0 : this.elapsed);
+     this.snowfall.update(this.elapsed);
+     this.passageMotes.update(this.elapsed);
+ 
+@@ -687,6 +692,7 @@ export class AtelierScene {
+     canvas.removeEventListener('pointercancel', this.handlePointerLeave);
+ 
+     this.scene.remove(this.tree.group);
++    this.ribbon?.dispose();
+     this.tree.dispose();
+     this.scene.remove(this.gifts.group);
+     this.gifts.dispose();
+diff --git a/src/features/atelier/atmosphere.ts b/src/features/atelier/atmosphere.ts
+index 2b8f528..1c4bead 100644
+--- a/src/features/atelier/atmosphere.ts
++++ b/src/features/atelier/atmosphere.ts
+@@ -122,9 +122,29 @@ const skyFragment = /* glsl */ `
+     float milky = fbm(spherical * vec2(7.0, 4.0) + vec2(2.4, 0.6));
+     color += uCool * smoothstep(0.58, 0.9, milky) * 0.022;
+ 
+-    float auroraMask = smoothstep(0.55, 0.95, spherical.y) * smoothstep(1.0, 0.62, spherical.y);
+-    float aurora = fbm(vec2(spherical.x * 4.2 + time * 0.008, spherical.y * 5.0));
+-    color += uCool * auroraMask * smoothstep(0.52, 0.92, aurora) * 0.05;
++    float flow = time * 0.05;
++    for (int i = 0; i < 3; i++) {
++      float k = float(i);
++      float wave = fbm(vec2(dir.x * (2.2 + k) + flow * (1.0 + k * 0.4) + k * 7.0, k * 3.1));
++      float h = dir.y - (0.06 + k * 0.06 + (wave - 0.45) * 0.3);
++      float curtain = smoothstep(-0.015, 0.015, h) * exp(-max(h, 0.0) * (12.0 - k * 2.0));
++      float rays = 0.45 + 0.55 * valueNoise(vec2(dir.x * 70.0 + wave * 9.0 - flow * 6.0, k * 11.0));
++      vec3 tint = mix(vec3(0.1, 0.8, 0.5), vec3(0.42, 0.28, 0.9), smoothstep(0.0, 0.14, h));
++      color += tint * curtain * rays * (0.2 - k * 0.045) * (0.3 + 0.7 * behind);
++    }
++
++    // A shooting star for the first third of every five seconds (off with reduced motion).
++    float p = fract(time / 5.0) * 3.0;
++    if (uMotion > 0.0 && p < 1.0) {
++      float slot = floor(time / 5.0);
++      vec2 way = normalize(vec2(mod(slot, 2.0) < 1.0 ? 1.0 : -1.0, -0.35));
++      vec2 from = vec2(hash21(vec2(slot, 1.0)) - 0.5, 0.2 + hash21(vec2(slot, 2.0)) * 0.1);
++      vec2 q = dir.xy - (from + way * p * 0.35);
++      float along = dot(q, -way);
++      float tail = step(0.0, along) * (1.0 - smoothstep(0.0, 0.14, along))
++        * (1.0 - smoothstep(0.0, 0.0025, abs(q.x * way.y - q.y * way.x)));
++      color += vec3(0.9, 0.95, 1.0) * tail * sin(p * 3.14159) * step(dir.z, 0.0);
++    }
+ 
+     vec3 moonDir = normalize(vec3(0.33, 0.56, -0.76));
+     float moonDot = max(0.0, dot(dir, moonDir));
+diff --git a/src/features/atelier/ribbon.ts b/src/features/atelier/ribbon.ts
+new file mode 100644
+index 0000000..53c2030
+--- /dev/null
++++ b/src/features/atelier/ribbon.ts
+@@ -0,0 +1,64 @@
++import * as THREE from 'three';
++import { TREE_HEIGHT, treeRadiusAt } from './detail';
++
++/** A point on the light ribbon wound around the tree, `t` in [0, 1] bottom to top. */
++export const spiralPoint = (t: number): [number, number, number] => {
++  const y = 0.35 + t * (TREE_HEIGHT - 0.45);
++  const radius = treeRadiusAt(y) * 1.08 + 0.06;
++  const angle = t * Math.PI * 12;
++  return [Math.cos(angle) * radius, y, Math.sin(angle) * radius];
++};
++
++export const createLightRibbon = (count: number) => {
++  const position = new Float32Array(count * 3);
++  const seed = new Float32Array(count);
++  for (let i = 0; i < count; i += 1) {
++    position.set(spiralPoint(i / count), i * 3);
++    seed[i] = (i * 0.618034) % 1;
++  }
++  const geometry = new THREE.BufferGeometry();
++  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
++  geometry.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
++  const material = new THREE.ShaderMaterial({
++    uniforms: { uTime: { value: 0 }, uDpr: { value: Math.min(window.devicePixelRatio, 2) } },
++    vertexShader: /* glsl */ `
++      attribute float seed;
++      uniform float uTime;
++      uniform float uDpr;
++      varying float vGlow;
++      void main() {
++        float a = uTime * 0.22;
++        vec3 p = position;
++        p.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xz;
++        p.y += sin(uTime * 1.4 + seed * 30.0) * 0.025;
++        vec4 mv = modelViewMatrix * vec4(p, 1.0);
++        vGlow = 0.6 + 0.3 * sin(uTime * (1.5 + seed * 3.0) + seed * 40.0);
++        vGlow += 1.5 * pow(max(0.0, sin(position.y * 2.4 - uTime * 1.8)), 12.0);
++        gl_PointSize = (2.0 + seed * 3.0) * uDpr * 13.0 / -mv.z;
++        gl_Position = projectionMatrix * mv;
++      }
++    `,
++    fragmentShader: /* glsl */ `
++      varying float vGlow;
++      void main() {
++        float alpha = 1.0 - smoothstep(0.05, 0.5, length(gl_PointCoord - 0.5));
++        gl_FragColor = vec4(vec3(1.0, 0.76, 0.42) * vGlow * 1.6, alpha);
++      }
++    `,
++    transparent: true,
++    depthWrite: false,
++    blending: THREE.AdditiveBlending,
++  });
++  const object = new THREE.Points(geometry, material);
++  object.frustumCulled = false;
++  return {
++    object,
++    update(time: number): void {
++      material.uniforms.uTime!.value = time;
++    },
++    dispose(): void {
++      geometry.dispose();
++      material.dispose();
++    },
++  };
++};
+diff --git a/tests/unit/ribbon.test.ts b/tests/unit/ribbon.test.ts
+new file mode 100644
+index 0000000..7e786af
+--- /dev/null
++++ b/tests/unit/ribbon.test.ts
+@@ -0,0 +1,13 @@
++import { describe, expect, it } from 'vitest';
++import { TREE_HEIGHT, treeRadiusAt } from '@/features/atelier/detail';
++import { spiralPoint } from '@/features/atelier/ribbon';
++
++describe('light ribbon', () => {
++  it('stays within the tree height and just outside the needles', () => {
++    for (let i = 0; i <= 20; i += 1) {
++      const [x, y, z] = spiralPoint(i / 20);
++      expect(y).toBeLessThanOrEqual(TREE_HEIGHT);
++      expect(Math.hypot(x, z)).toBeGreaterThan(treeRadiusAt(y));
++    }
++  });
++});
+-- 
+2.43.0
+
