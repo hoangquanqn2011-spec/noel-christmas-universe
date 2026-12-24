@@ -1586,6 +1586,7 @@ select option {
 }
 
 .camera-section,
+.pwa-section,
 .privacy-section {
   padding-bottom: 1.4rem;
   margin-bottom: 1.4rem;
@@ -1593,6 +1594,7 @@ select option {
 }
 
 .camera-section h3,
+.pwa-section h3,
 .privacy-section h3 {
   margin: 0 0 0.5rem;
   font-size: 0.68rem;
@@ -1600,6 +1602,29 @@ select option {
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--text-muted);
+}
+
+.pwa-status {
+  margin: 0.7rem 0 0;
+  color: var(--gold-bright);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.pwa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.pwa-actions .secondary-button {
+  display: inline-flex;
+}
+
+.pwa-actions .secondary-button[hidden] {
+  display: none;
 }
 
 .privacy-section p {

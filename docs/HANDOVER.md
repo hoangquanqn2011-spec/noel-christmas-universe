@@ -1,11 +1,14 @@
 # Handover checklist
 
-For the next maintainer, reviewer or AI agent taking over NOËL at `v7.0.0`.
-P7 — Official Edition shipped on 2026-12-22 (P6 closed at `v6.0.0`;
-maintenance `6.1.0` audio and `6.2.0` scenery). The source and procedural
-artwork are MIT licensed; tags remain annotated unsigned. The repository is back
-in maintenance mode: a new phase needs explicit owner approval. Evidence is in
-[`P7-GATE.md`](P7-GATE.md).
+For the next maintainer, reviewer or AI agent taking over NOËL at `v7.1.0`.
+P7 — Official Edition shipped on 2026-12-22 as `7.0.0` (P6 closed at `v6.0.0`;
+maintenance `6.1.0` audio and `6.2.0` scenery). `7.1.0` is a maintenance
+release: Settings adds the install/offline/update PWA lifecycle with browser
+coverage, and the high-DPR reference benchmark is archived. The source and
+procedural artwork are MIT licensed; tags remain annotated unsigned. The
+repository is back in maintenance mode: a new phase needs explicit owner
+approval. Evidence is in [`P7-GATE.md`](P7-GATE.md) and
+[`benchmarks/README.md`](benchmarks/README.md).
 
 ## 1. Read first (30 minutes)
 
@@ -40,12 +43,12 @@ npx playwright install chromium   # if Chrome is not installed locally
 npm run test:browser      # Playwright journeys + axe; slow under software GL
 ```
 
-Expected at `v7.0.0` (and since `v6.0.0`): `npm run verify` passes with zero
-warnings (23 integrity checks, 275 unit tests, bundle budget), `npm run
-package:release` packages `dist/` twice, confirms identical bytes, writes
-`release/noel-v7.0.0-dist.zip` plus `.sha256` and prints the checksum; browser
-tests cover the clearing, seven worlds, offline reload, completion loop,
-settings, governor, camera consent and axe checks (45 journeys). A clean clone
+Expected at `v7.1.0`: `npm run verify` passes with zero warnings (integrity
+checks, unit tests, bundle budget), `npm run package:release` packages `dist/`
+twice, confirms identical bytes, writes `release/noel-v7.1.0-dist.zip` plus
+`.sha256` and prints the checksum; browser tests cover the clearing, seven
+worlds, offline reload, PWA install/offline/update UI, completion loop,
+settings, governor, camera consent and axe checks. A clean clone
 without `public/scenery/` or `public/mediapipe/` still passes `verify`: scenery
 falls back to procedural and the camera cannot start until the assets are
 prepared.
@@ -82,6 +85,9 @@ npm run benchmark:atelier -- --out=local-atelier.json
   or runtime third-party requests.
 - **PWA/offline:** `public/sw.js` (production builds only), manifest, generated
   icons and social preview; regenerate raster art with `npm run icons:generate`.
+  `PwaController` (`src/app/pwa.ts`) owns install/offline/update state shown in
+  Settings → App & offline and exposed through `snapshot().pwa`; the state is
+  in-memory and an update waits for the user's reload button.
   `CACHE_VERSION` must match `package.json`.
 - **Build assets:** `public/mediapipe/` and `public/scenery/` are generated,
   gitignored and pinned; Deploy and Release provision them with `--strict`.

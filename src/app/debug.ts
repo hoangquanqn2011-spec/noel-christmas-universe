@@ -12,6 +12,7 @@ import type {
   Locale,
   MotionPreference,
   PassageSnapshot,
+  PwaSnapshot,
   QualityMode,
 } from '@/contracts';
 import type { App } from './App';
@@ -23,6 +24,7 @@ export interface NoelDebugApi {
   handCamera(): HandCameraSnapshot;
   governor(): GovernorSnapshot;
   audio(): AudioSnapshot;
+  pwa(): PwaSnapshot;
   passage(): PassageSnapshot;
   gesture(): GestureSnapshot;
   gestureControl(): GestureControl;
@@ -55,6 +57,7 @@ export const installDebugApi = (app: App): void => {
     handCamera: () => app.getHandCamera(),
     governor: () => app.getGovernor(),
     audio: () => app.getAudio(),
+    pwa: () => app.getPwa(),
     passage: () => app.getPassage(),
     gesture: () => app.getGestureSnapshot(),
     gestureControl: () => app.getGestureControl(),

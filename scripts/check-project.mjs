@@ -80,6 +80,7 @@ const REQUIRED_FILES = [
   'docs/benchmarks/p5-atelier-5.3.json',
   'docs/benchmarks/p6-atelier.json',
   'docs/benchmarks/p7-atelier-readiness.json',
+  'docs/benchmarks/p7-atelier-hidpi.json',
   'docs/incidents/2026-12-17-rollback-drill.md',
   'docs/templates/INCIDENT.md',
   'docs/templates/POSTMORTEM.md',
@@ -110,6 +111,7 @@ const REQUIRED_FILES = [
   'scripts/setup-scenery.mjs',
   'scripts/check-scenery.mjs',
   'src/app/App.ts',
+  'src/app/pwa.ts',
   'src/app/register-sw.ts',
   'src/config/app.ts',
   'src/config/environments.ts',
@@ -118,6 +120,7 @@ const REQUIRED_FILES = [
   'src/contracts/particles.ts',
   'src/contracts/governor.ts',
   'src/contracts/audio.ts',
+  'src/contracts/pwa.ts',
   'src/features/atelier/handCamera.ts',
   'src/features/atelier/grab.ts',
   'src/features/atelier/hearth.ts',
@@ -153,6 +156,7 @@ const REQUIRED_FILES = [
   'tests/browser/gestures.spec.ts',
   'tests/browser/hand-camera.spec.ts',
   'tests/browser/offline.spec.ts',
+  'tests/browser/pwa.spec.ts',
   'tests/fixtures/hands.ts',
   'tests/unit/environments.test.ts',
   'tests/unit/grab.test.ts',
@@ -772,6 +776,7 @@ await check('release packaging and P6 handover evidence', async () => {
   assert(
     archive.includes('p6-atelier.json') &&
       archive.includes('p7-atelier-readiness.json') &&
+      archive.includes('p7-atelier-hidpi.json') &&
       archive.includes('Display cap'),
     'docs/benchmarks/README.md must index p6/p7 benchmarks and the display-cap caveat.',
   );
@@ -842,6 +847,34 @@ await check('release packaging and P6 handover evidence', async () => {
   assert(
     Array.isArray(p7Report.consoleErrors) && p7Report.consoleErrors.length === 0,
     `The P7 benchmark recorded console errors: ${(p7Report.consoleErrors ?? []).join('; ')}`,
+  );
+
+  const hidpi = JSON.parse(await read('docs/benchmarks/p7-atelier-hidpi.json'));
+  assert(hidpi.schema === 1, 'Unexpected high-DPR benchmark schema version.');
+  assert(
+    hidpi.environment?.capabilities?.webgl2 === true &&
+      hidpi.environment?.viewport === '2560x1440' &&
+      hidpi.environment?.deviceScaleFactor === 2 &&
+      hidpi.environment?.cpu &&
+      hidpi.environment?.browser,
+    'The high-DPR benchmark must record WebGL2, 2560x1440 at DPR 2, CPU and browser.',
+  );
+  assert(
+    Array.isArray(hidpi.results) &&
+      ['auto', 'high', 'ultra', 'cinematic'].every((tier) =>
+        hidpi.results.some((result) => result.requested === tier && result.p95Ms > 0),
+      ),
+    'The high-DPR benchmark must measure auto, high, ultra and cinematic p95 frame time.',
+  );
+  assert(
+    Array.isArray(hidpi.worlds) &&
+      hidpi.worlds.length === 7 &&
+      hidpi.worlds.every((world) => world.mix > 0.9 && world.p95Ms > 0),
+    'The high-DPR benchmark must measure all seven separate-stage worlds.',
+  );
+  assert(
+    Array.isArray(hidpi.consoleErrors) && hidpi.consoleErrors.length === 0,
+    `The high-DPR benchmark recorded console errors: ${(hidpi.consoleErrors ?? []).join('; ')}`,
   );
 });
 
@@ -1024,11 +1057,67 @@ await check('PWA and offline contract', async () => {
   assert(!/https?:\/\//.test(sw), 'The service worker must not contain a remote URL.');
 
   const register = await read('src/app/register-sw.ts');
-  for (const token of ['import.meta.env.PROD', "'serviceWorker' in navigator", 'updateViaCache']) {
+  for (const token of [
+    'import.meta.env.PROD',
+    "'serviceWorker' in navigator",
+    'updateViaCache',
+    "addEventListener('controllerchange'",
+    "'updatefound'",
+    'onUpdateReady',
+  ]) {
     assert(register.includes(token), `register-sw.ts is missing ${token}.`);
   }
-  const main = await read('src/main.ts');
-  assert(main.includes('registerServiceWorker'), 'main.ts must register the offline shell.');
+
+  const pwa = await read('src/app/pwa.ts');
+  for (const token of [
+    "'beforeinstallprompt'",
+    "'appinstalled'",
+    "'online'",
+    "'offline'",
+    'display-mode: standalone',
+    'registerServiceWorker',
+    'async install()',
+  ]) {
+    assert(pwa.includes(token), `src/app/pwa.ts is missing ${token}.`);
+  }
+
+  const app = await read('src/app/App.ts');
+  assert(
+    app.includes('PwaController') &&
+      app.includes('this.pwa.start()') &&
+      app.includes("'pwa:changed'"),
+    'App.ts must own and broadcast the PWA lifecycle.',
+  );
+
+  const ui = await read('src/ui/UI.ts');
+  for (const token of [
+    'data-pwa-status',
+    'data-pwa-install',
+    'data-pwa-reload',
+    'data-pwa-update',
+    'renderPwa',
+  ]) {
+    assert(ui.includes(token), `UI.ts is missing the PWA token ${token}.`);
+  }
+  for (const locale of ['vi', 'en']) {
+    const source = await read(`src/i18n/${locale}.ts`);
+    for (const key of [
+      'settings.pwaTitle',
+      'settings.pwaHint',
+      'settings.pwaOfflineReady',
+      'settings.pwaInstall',
+      'settings.pwaReload',
+      'toast.pwaInstalled',
+      'toast.pwaUpdateReady',
+    ]) {
+      assert(source.includes(`'${key}'`), `src/i18n/${locale}.ts is missing ${key}.`);
+    }
+  }
+
+  const pwaJourney = await read('tests/browser/pwa.spec.ts');
+  for (const token of ['beforeinstallprompt', 'controllerchange', 'setOffline(true)']) {
+    assert(pwaJourney.includes(token), `tests/browser/pwa.spec.ts is missing ${token}.`);
+  }
 
   const html = await read('index.html');
   assert(html.includes('rel="manifest"'), 'index.html must link the web manifest.');

@@ -7,27 +7,29 @@ can always be compared against what shipped before it.
 
 ## Index
 
-| File                        | Version / phase             | Measures                                                                             | Machine / environment                                           |
-| --------------------------- | --------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `p1-particles.json`         | P1 legacy particle engine   | Per-tier, per-state frame pacing and GPU resource leak cycles                        | Reference desktop, headed Chrome, `1440 × 900`                  |
-| `p2-environments.json`      | P2 legacy environment mixer | Transition duration and renderer resource counts across four presets                 | Reference desktop                                               |
-| `p3-gestures.json`          | P3 gesture pipeline         | Synthetic landmark → `GestureControl` CPU cost; excludes MediaPipe inference         | Reference desktop, synthetic fixtures                           |
-| `p4-atelier.json`           | P4 Atelier                  | Per-tier frame pacing, draw calls, triangles, focus-pull settle                      | Reference desktop, Chrome, `1440 × 900`, DPR `1`                |
-| `p4-hand-camera.json`       | P4 hand camera              | Synthetic-hand frame cost against idle                                               | Reference desktop, synthetic landmarks; MediaPipe not measured  |
-| `p5-atelier.json`           | P5 v5.0.0                   | Frame pacing per tier with CC0 scenery / IBL / shadows                               | Reference desktop, `1440 × 900`, DPR `1`                        |
-| `p5-atelier-5.1.json`       | P5 v5.1.0                   | Same harness with pinch-grab                                                         | Reference desktop                                               |
-| `p5-atelier-5.2.json`       | P5 v5.2.0                   | Base tiers plus Ember Hearth `world` block                                           | Reference desktop                                               |
-| `p5-atelier-5.3.json`       | P5 v5.3.0                   | Base tiers plus all seven authored worlds                                            | Reference desktop, `1440 × 900`, DPR `1`                        |
-| `p6-atelier.json`           | P6 v6.0.0                   | Regression check of the P5 seven-world scene after the adaptive governor integration | Reference desktop, `1440 × 900`, DPR `1`                        |
-| `p7-atelier-readiness.json` | P7 readiness, v6.2.0        | Tier frame pacing plus all seven separate-stage worlds after the stage-ring change   | Reference desktop, `1440 × 900`, DPR `1`, Chrome 159.0.8154.108 |
+| File                        | Version / phase             | Measures                                                                                 | Machine / environment                                           |
+| --------------------------- | --------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `p1-particles.json`         | P1 legacy particle engine   | Per-tier, per-state frame pacing and GPU resource leak cycles                            | Reference desktop, headed Chrome, `1440 × 900`                  |
+| `p2-environments.json`      | P2 legacy environment mixer | Transition duration and renderer resource counts across four presets                     | Reference desktop                                               |
+| `p3-gestures.json`          | P3 gesture pipeline         | Synthetic landmark → `GestureControl` CPU cost; excludes MediaPipe inference             | Reference desktop, synthetic fixtures                           |
+| `p4-atelier.json`           | P4 Atelier                  | Per-tier frame pacing, draw calls, triangles, focus-pull settle                          | Reference desktop, Chrome, `1440 × 900`, DPR `1`                |
+| `p4-hand-camera.json`       | P4 hand camera              | Synthetic-hand frame cost against idle                                                   | Reference desktop, synthetic landmarks; MediaPipe not measured  |
+| `p5-atelier.json`           | P5 v5.0.0                   | Frame pacing per tier with CC0 scenery / IBL / shadows                                   | Reference desktop, `1440 × 900`, DPR `1`                        |
+| `p5-atelier-5.1.json`       | P5 v5.1.0                   | Same harness with pinch-grab                                                             | Reference desktop                                               |
+| `p5-atelier-5.2.json`       | P5 v5.2.0                   | Base tiers plus Ember Hearth `world` block                                               | Reference desktop                                               |
+| `p5-atelier-5.3.json`       | P5 v5.3.0                   | Base tiers plus all seven authored worlds                                                | Reference desktop, `1440 × 900`, DPR `1`                        |
+| `p6-atelier.json`           | P6 v6.0.0                   | Regression check of the P5 seven-world scene after the adaptive governor integration     | Reference desktop, `1440 × 900`, DPR `1`                        |
+| `p7-atelier-readiness.json` | P7 readiness, v6.2.0        | Tier frame pacing plus all seven separate-stage worlds after the stage-ring change       | Reference desktop, `1440 × 900`, DPR `1`, Chrome 159.0.8154.108 |
+| `p7-atelier-hidpi.json`     | v7.0.0, 2026-12-23          | High-DPR tier frame pacing and all seven separate-stage worlds at `2560 × 1440`, DPR `2` | Reference desktop, Chrome 159.0.8154.113, HDRI loaded           |
 
 Reference machine for P4–P7 runs: Windows 11 Home (`win32 x64`), 13th Gen Intel
 Core i7-13650HX (20 logical cores), 15.7 GB RAM, NVIDIA GeForce RTX 5060 Laptop
-GPU via ANGLE/D3D11; headless; device scale factor `1`; Chrome `158.0.8127.108`
-for the P5 runs, Chrome `159.0.8154.107` for the P6 run and Chrome
-`159.0.8154.108` for the P7 readiness run; Node recorded in each file
-(`v26.13.1` for the P6 and P7 runs). Exact values are inside each JSON file
-under `environment`.
+GPU via ANGLE/D3D11; headless; device scale factor `1` except the high-DPR run
+(`2`); Chrome `158.0.8127.108` for the P5 runs, Chrome `159.0.8154.107` for
+the P6 run, Chrome `159.0.8154.108` for the P7 readiness run and Chrome
+`159.0.8154.113` for the high-DPR run; Node recorded in each file (`v26.13.1`
+for the P6, P7 and high-DPR runs). Exact values are inside each JSON file under
+`environment`.
 
 ## How to run
 
@@ -48,8 +50,15 @@ file after following [`GESTURE-CALIBRATION.md`](../GESTURE-CALIBRATION.md).
   All gesture evidence is synthetic.
 - **P6 mobile / low-end / thermal / battery runs**: not run. See
   [`DEVICE-MATRIX.md`](../DEVICE-MATRIX.md).
-- **4K / DPR 2 desktop run**: attempted during P5 and abandoned because repeated
-  runs were unstable (`33 ms` to `2283 ms` p95); see [`P5-GATE.md`](../P5-GATE.md).
+- **P5 4K / DPR 2 desktop run**: attempted during P5 and abandoned because
+  repeated runs were unstable (`33 ms` to `2283 ms` p95); see
+  [`P5-GATE.md`](../P5-GATE.md). A later `2560 × 1440` DPR `2` run on the same
+  reference host produced a stable archive,
+  [`p7-atelier-hidpi.json`](p7-atelier-hidpi.json): p95 `16.9 ms` for
+  `auto`/`high`, `17 ms` for `ultra`, `33.2 ms` for `cinematic` and
+  `17–17.1 ms` across the seven stages, with no console errors. It is still one
+  desktop GPU at the `60 Hz` cap; true 4K, mobile and integrated GPUs remain
+  unmeasured.
 
 ## Known limitations of the evidence
 
@@ -74,3 +83,9 @@ file after following [`GESTURE-CALIBRATION.md`](../GESTURE-CALIBRATION.md).
    after each world moved to its own stage ring. It measures frame pacing while
    one stage is open; it does not measure the passage flight itself on physical
    devices.
+8. **High-DPR scope.** `docs/benchmarks/p7-atelier-hidpi.json` is a single
+   `2560 × 1440`, DPR `2` run on the reference RTX 5060 Laptop host with the
+   HDRI loaded. At the same `60 Hz` cap it shows no dropped frames there for
+   `auto`/`high`/`ultra` and the seven stages; `cinematic` reached `33.2 ms` p95
+   and stays manual opt-in. It does not establish performance on 4K displays,
+   phones, tablets or integrated GPUs.

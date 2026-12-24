@@ -78,7 +78,7 @@ export const en: Record<TranslationKey, string> = {
   'settings.qualityAutoOption': 'Auto · {tier}',
   'settings.qualityBudget': 'Current budget: up to {count} details',
   'settings.cinematicWarning':
-    'CINEMATIC is the heaviest detail budget and stays manual. Measurements exist for one machine only — see docs/P6-GATE.md.',
+    'CINEMATIC is the heaviest detail budget and stays manual. Measurements come from one reference machine only — see docs/benchmarks/README.md.',
   'settings.perf': 'Show performance',
   'settings.perfHint': 'FPS, p95 frame time, draw calls and focus distance.',
   'settings.sound': 'Sound',
@@ -100,6 +100,18 @@ export const en: Record<TranslationKey, string> = {
   'settings.creditsNote': 'NOËL source and procedural artwork are released under the MIT licence.',
   'settings.version': 'Version {version}',
   'settings.languageChanged': 'Language changed to English.',
+  'settings.pwaTitle': 'App & offline',
+  'settings.pwaHint':
+    'Install NOËL to reopen it like an app, even offline. On iPhone/iPad, use Share → Add to Home Screen.',
+  'settings.pwaOnline': 'Online',
+  'settings.pwaOffline': 'Offline',
+  'settings.pwaInstalled': 'Running as an installed app',
+  'settings.pwaOfflineReady': 'Ready to run offline',
+  'settings.pwaOfflinePending': 'Preparing the offline shell…',
+  'settings.pwaOfflineUnavailable': 'Offline shell is enabled in production builds only',
+  'settings.pwaInstall': 'Install app',
+  'settings.pwaUpdateReady': 'A new version of NOËL is ready.',
+  'settings.pwaReload': 'Reload to update',
 
   'camera.title': 'Camera gestures',
   'camera.hint':
@@ -172,6 +184,8 @@ export const en: Record<TranslationKey, string> = {
   'toast.contextLost': 'Graphics connection lost. Trying to restore…',
   'toast.contextRestored': 'Graphics connection restored.',
   'toast.atlasComplete': 'All seven worlds are open. The star is waiting.',
+  'toast.pwaInstalled': 'NOËL has been installed on this device.',
+  'toast.pwaUpdateReady': 'A new version is ready — open Settings to reload.',
 
   'a11y.canvas': 'Interactive Christmas light space',
 

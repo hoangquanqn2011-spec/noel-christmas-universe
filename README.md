@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v7.0.0" src="https://img.shields.io/badge/live-v7.0.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v7.1.0" src="https://img.shields.io/badge/live-v7.1.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P7-GATE.md"><img alt="P7 shipped" src="https://img.shields.io/badge/P7-official%20edition-9fd4f2?style=flat-square" /></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f6f5e?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
@@ -33,11 +33,14 @@
 <p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v7.0.0` — **Official Edition** — là bản phát hành chính thức tại
+> `v7.1.0` — bản bảo trì sau **Official Edition** (`v7.0.0`) tại
 > [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/):
 > đủ bảy thế giới thủ tục, vòng hoàn thành với bản đồ thế giới, điều ước cuối
 > cùng, âm thanh có hồi âm theo từng thế giới, PWA chạy ngoại tuyến và giấy phép
-> MIT. Bằng chứng nằm trong [`docs/P7-GATE.md`](docs/P7-GATE.md).
+> MIT. `v7.1.0` thêm mục **Ứng dụng & ngoại tuyến** trong Cài đặt — trạng thái
+> trực tuyến/ngoại tuyến, nút cài ứng dụng khi trình duyệt cho phép và nút tải
+> lại khi có bản mới — cùng kho bằng chứng benchmark DPR cao trên một máy tham
+> chiếu. Bằng chứng P7 nằm trong [`docs/P7-GATE.md`](docs/P7-GATE.md).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
 > bảy món quà và một ngôi sao. Mỗi món quà mở ra một thế giới thủ tục riêng — lò
 > sưởi than hồng, rừng thông, phòng khách ngà, đài thiên văn, giờ vàng, vườn mận
@@ -71,22 +74,22 @@ request bên thứ ba lúc chạy.
 
 ## Điều làm nên NOËL
 
-| Tính năng                     | Điều bạn cảm nhận                                                                                                                                                                                                                                                                      |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.                                                                                                                                                            |
-| **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                                                                                                                                                                    |
-| **Bảy thế giới**              | Mỗi món quà mở ra một sân khấu thủ tục riêng trên vòng tròn quanh khoảng rừng: lò sưởi đá, rừng thông, cổng ngà, kính viễn vọng, chân nến vàng, cây mận và cửa băng — không asset nhị phân. Mỗi lần đến có một nhịp thở, parallax tiền cảnh và bố cục riêng cho màn hình dọc.          |
-| **Vòng hoàn thành**           | `v7.0.0`: bản đồ bảy thế giới trong Cài đặt, tiến trình lưu riêng trên máy, liên kết chia sẻ `?gift=ember`, và lời nhắn cuối cùng của ngôi sao khi cả bảy thế giới đã mở.                                                                                                              |
-| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                                                                                                                                                                       |
-| **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Chụm tay gần nắp quà và kéo lên để mở. Tay rơi khỏi khung hình được giữ mềm 180 ms.                                                                                                            |
-| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                                                                                                                                                                     |
-| **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                                                                                                                                                                                                |
-| **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.                                                                                                                                                                        |
-| **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                                                                                                                                                                           |
-| **Đo lường công khai**        | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                                                                                                                                                                         |
-| **Điều tiết thích ứng**       | `v6.0.0`: khung hình chậm liên tục thì hạ độ phân giải theo bậc cố định; chỉ chế độ `AUTO` mới được hạ/nâng tier (trần `ULTRA`, không bao giờ `CINEMATIC`). Tier thủ công không bị thay đổi.                                                                                           |
-| **Âm thanh thủ tục**          | `v6.1.0`: pad nền theo hợp âm từng thế giới quà, chuông tương tác và whoosh chuyển cảnh được tổng hợp bằng Web Audio; mặc định tắt, có công tắc và âm lượng, không lấy micro. `v7.0.0` thêm hồi âm thủ tục riêng cho từng thế giới, pad nhún dưới chuông và tự tạm dừng khi tab bị ẩn. |
-| **PWA ngoại tuyến**           | `v7.0.0`: manifest, biểu tượng và service worker same-origin có phiên bản; lần ghé đầu lưu vỏ ứng dụng để lần sau mở được cả khi mất mạng. Không push, không đồng bộ nền, không yêu cầu bên thứ ba.                                                                                    |
+| Tính năng                     | Điều bạn cảm nhận                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.                                                                                                                                                                                                                                                                         |
+| **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                                                                                                                                                                                                                                                                                 |
+| **Bảy thế giới**              | Mỗi món quà mở ra một sân khấu thủ tục riêng trên vòng tròn quanh khoảng rừng: lò sưởi đá, rừng thông, cổng ngà, kính viễn vọng, chân nến vàng, cây mận và cửa băng — không asset nhị phân. Mỗi lần đến có một nhịp thở, parallax tiền cảnh và bố cục riêng cho màn hình dọc.                                                                                                                       |
+| **Vòng hoàn thành**           | `v7.0.0`: bản đồ bảy thế giới trong Cài đặt, tiến trình lưu riêng trên máy, liên kết chia sẻ `?gift=ember`, và lời nhắn cuối cùng của ngôi sao khi cả bảy thế giới đã mở.                                                                                                                                                                                                                           |
+| **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                                                                                                                                                                                                                                                                                    |
+| **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Chụm tay gần nắp quà và kéo lên để mở. Tay rơi khỏi khung hình được giữ mềm 180 ms.                                                                                                                                                                                                                         |
+| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                                                                                                                                                                                                                                                                                  |
+| **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                                                                                                                                                                                                                                                                                                             |
+| **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.                                                                                                                                                                                                                                                                                     |
+| **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                                                                                                                                                                                                                                                                                        |
+| **Đo lường công khai**        | Benchmark ghi lại máy, trình duyệt, viewport, tier và percentile — không có "60 FPS" được viết ra khi chưa đo.                                                                                                                                                                                                                                                                                      |
+| **Điều tiết thích ứng**       | `v6.0.0`: khung hình chậm liên tục thì hạ độ phân giải theo bậc cố định; chỉ chế độ `AUTO` mới được hạ/nâng tier (trần `ULTRA`, không bao giờ `CINEMATIC`). Tier thủ công không bị thay đổi.                                                                                                                                                                                                        |
+| **Âm thanh thủ tục**          | `v6.1.0`: pad nền theo hợp âm từng thế giới quà, chuông tương tác và whoosh chuyển cảnh được tổng hợp bằng Web Audio; mặc định tắt, có công tắc và âm lượng, không lấy micro. `v7.0.0` thêm hồi âm thủ tục riêng cho từng thế giới, pad nhún dưới chuông và tự tạm dừng khi tab bị ẩn.                                                                                                              |
+| **PWA ngoại tuyến**           | `v7.0.0`: manifest, biểu tượng và service worker same-origin có phiên bản; lần ghé đầu lưu vỏ ứng dụng để lần sau mở được cả khi mất mạng. `v7.1.0`: Cài đặt hiển thị trạng thái trực tuyến/ngoại tuyến và vỏ ngoại tuyến, nút **Cài ứng dụng** khi trình duyệt mời cài, và nút **Tải lại để cập nhật** khi có bản mới — không tự tải lại. Không push, không đồng bộ nền, không yêu cầu bên thứ ba. |
 
 ## Khoảng rừng
 
@@ -303,6 +306,9 @@ thở khi đến, parallax tiền cảnh và bố cục riêng cho màn hình d�
 tiến trình lưu riêng, liên kết `?gift=` và lời nhắn cuối cùng của ngôi sao khi mở
 đủ bảy thế giới; hồi âm thủ tục theo từng thế giới, pad nhún dưới chuông và tạm
 dừng khi ẩn tab; PWA chạy ngoại tuyến same-origin; bảng ghi công và giấy phép MIT.
+`v7.1.0` (bản bảo trì) thêm vòng đời PWA trong Cài đặt — cài ứng dụng, trạng thái
+trực tuyến/ngoại tuyến, vỏ ngoại tuyến và thông báo cập nhật chờ tải lại — và
+lưu bản đo DPR cao `2560 × 1440` trên máy tham chiếu vào kho benchmark.
 Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
 [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md),
 [`docs/P7-GATE.md`](docs/P7-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md) và
@@ -346,6 +352,15 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
+- **PWA lifecycle (v7.1.0 maintenance):** Settings → App & offline shows online
+  or offline state and whether the same-origin shell is ready, offers **Install
+  app** when the browser fires `beforeinstallprompt`, and offers **Reload to
+  update** after a newer worker takes control. State is in memory only and an
+  update never reloads the scene without the visitor. The high-DPR reference
+  archive `docs/benchmarks/p7-atelier-hidpi.json` records `2560 × 1440`, DPR `2`
+  on the reference RTX 5060 Laptop host (`auto`/`high` p95 `16.9 ms`, `ultra`
+  `17 ms`, `cinematic` `33.2 ms`, stages `17–17.1 ms`), one machine at the 60 Hz
+  cap — not a mobile or true-4K claim.
 - **P7 — Official Edition shipped as `v7.0.0`:** live at
   [hoangquanqn2011-spec.github.io/noel-christmas-universe](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/).
   The seven worlds stand on separate stages with an arrival beat, foreground
@@ -427,8 +442,9 @@ bilingual message.
   [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md),
   [`docs/P7-GATE.md`](docs/P7-GATE.md) and
   [`docs/benchmarks/README.md`](docs/benchmarks/README.md); the P7 readiness
-  benchmark records `1440 × 900` DPR 1 on the reference desktop at the 60 Hz
-  display cap. Mobile, low-end, thermal, battery and real-webcam calibration
+  benchmark records `1440 × 900` DPR 1 and the `v7.1.0` archive adds one
+  `2560 × 1440` DPR 2 run on the reference desktop, both at the 60 Hz display
+  cap. Mobile, low-end, true 4K, thermal, battery and real-webcam calibration
   remain explicitly unmeasured.
 
 ```bash
@@ -443,12 +459,12 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v7.0.0`) kèm GitHub Release, cùng
+- Release là annotated tag (`v0.1.0` … `v7.1.0`) kèm GitHub Release, cùng
   `noel-vX.Y.Z-dist.zip` tất định và file `.sha256`.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`; gói release
   được kiểm tra tất định bằng `npm run package:release`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước
-  (`gh workflow run deploy-pages.yml --ref main -f ref=v6.2.0`), hoặc revert
+  (`gh workflow run deploy-pages.yml --ref main -f ref=v7.0.0`), hoặc revert
   merge commit. Quy trình đầy đủ, mẫu sự cố/postmortem và trạng thái ký tag nằm
   trong [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md). Không xóa tag đã
   release; ghi lại sự cố.

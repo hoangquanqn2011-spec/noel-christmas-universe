@@ -1,7 +1,8 @@
 # Architecture — the Atelier
 
-Status: **7.0.0** (P7 Official Edition shipped; P6 closed at 6.0.0). This document
-describes what ships today, which modules are legacy, and which decisions are
+Status: **7.1.0** (P7 Official Edition shipped at 7.0.0; 7.1.0 maintenance adds
+the PWA lifecycle UI and high-DPR benchmark archive). This document describes
+what ships today, which modules are legacy, and which decisions are
 intentionally deferred. It is updated at every phase gate.
 
 ## 1. Goals
@@ -536,6 +537,23 @@ files (`icons/icon-192.png`, `icons/icon-512.png`, `icons/maskable-512.png`,
 with `npm run icons:generate`. `index.html` links the manifest, Apple touch icon
 and refreshed Open Graph/Twitter/canonical metadata.
 
+**Install and update lifecycle (v7.1.0).** `register-sw.ts` accepts optional
+`onReady` / `onUpdateReady` callbacks. A first install (no existing controller)
+never fires an update notice; an update is reported when `controllerchange`
+follows an existing controller or a new worker reaches `installed` while the
+page already had one. `PwaController` (`src/app/pwa.ts`) owns the rest of the
+session state: it listens for `beforeinstallprompt`, `appinstalled`, `online`,
+`offline` and `(display-mode: standalone)` (plus iOS `navigator.standalone`) and
+starts registration only when the production secure-context check passes. The
+deferred install prompt is consumed once and cleared whether accepted or
+dismissed. Every field lives in memory only — `PwaSnapshot` (`installed`,
+`online`, `offlineSupported`, `offlineReady`, `installable`, `updateReady`) is
+exposed through `UIState.pwa`, `snapshot().pwa`, `window.__NOEL__.pwa()` and the
+`pwa:changed` event. Settings renders the status line plus **Install app** and
+**Reload to update** buttons when the matching state is active; accepting an
+install or a ready update raises a toast. Reload is an explicit user action, so
+an update never swaps the running scene under the visitor.
+
 ## 8. State and events
 
 ```ts
@@ -554,6 +572,7 @@ interface AppEventMap {
   'quality:changed': QualitySnapshot;
   'governor:changed': GovernorSnapshot;
   'settings:open': boolean;
+  'pwa:changed': PwaSnapshot;
   toast: ToastMessage;
 }
 ```
@@ -568,7 +587,7 @@ interface AppEventMap {
   and the benchmark: `ready`, `webglAvailable`, `locale`, `motion`, `quality`,
   `governor`, `perf`, `introVisible`, `capabilities`, `selected`, `hovered`,
   `passage`, `grab`, `world`, `realis`, `memory`, `frames`, `camera`, `gesture`,
-  `audio` and `visits`. `memory` is the live `renderer.info.memory`
+  `audio`, `visits` and `pwa`. `memory` is the live `renderer.info.memory`
   geometry/texture count used to assert that repeated world visits and quality
   rebuilds do not leak GPU resources; `frames` counts completed scene renders so
   tests can prove the loop resumed after a context loss or that a world was
@@ -583,6 +602,7 @@ interface AppEventMap {
   without persisting anything. `handCamera()` returns the hand count, aggregate
   framing, dolly, damped offsets, aperture and focus source without exposing
   landmark coordinates. `passage()` returns the gift, phase and progress.
+  `pwa()` returns the current PWA lifecycle snapshot.
 
 ## 9. Settings and i18n
 
@@ -618,6 +638,8 @@ interface AppEventMap {
 | Visits storage blocked | In-memory visit record still drives the atlas and finale; nothing breaks                                              |
 | Invalid stored JSON    | Defaults replace the corrupt payload                                                                                  |
 | Service worker fails   | Registration failure is swallowed; the app runs online with no offline shell                                          |
+| Install prompt absent  | Settings shows offline status only; no install button is rendered; iOS copy points to Share → Add to Home Screen      |
+| New worker waiting     | Settings shows the update notice and reload button, and a toast announces it; the scene keeps running until reload    |
 | Offline navigation     | Cached `index.html` shell is served network-first fallback; hashed assets come from the cache-first same-origin store |
 | Hidden tab             | Audio fades out and suspends; resumes the same room when visible                                                      |
 | Reduced motion         | Camera drift, intro dolly, snowfall, passage travel and timed transitions stop                                        |
@@ -653,9 +675,10 @@ interface AppEventMap {
   consent/deny/stop/hide, synthetic gesture injection, pinch and two-hand
   shaping, hand-camera focus/dolly/frame bounds/selection priority/clearing,
   pinch-grab preview and passage handoff, tracker-failure fallback, the offline
-  reload against the production preview, context-loss recovery, two-cycle
-  seven-world resource stability, and axe checks for the intro, stage, message
-  card, finale card, settings dialog (atlas/credits) and camera consent.
+  reload against the production preview, PWA install/offline/update lifecycle
+  against that preview, context-loss recovery, two-cycle seven-world resource
+  stability, and axe checks for the intro, stage, message card, finale card,
+  settings dialog (atlas/credits/PWA) and camera consent.
 - **Atelier benchmark (`npm run benchmark:atelier`):** production build, Chrome
   at 1440 × 900, per-tier rAF percentiles, draw calls, triangles, points and the
   focus-pull settle time. Writes `docs/benchmarks/p4-atelier.json`.
@@ -684,8 +707,10 @@ interface AppEventMap {
   protocol in [`GESTURE-CALIBRATION.md`](GESTURE-CALIBRATION.md).
 - Cryptographic tag signing — annotated unsigned tags ship through v7.0.0; runbook in
   [`RELEASE-RUNBOOK.md`](RELEASE-RUNBOOK.md).
-- Real-device PWA install prompts, physical mobile/offline storage quotas and
-  loudness of the procedural audio are not measured.
+- Real-device PWA install prompts, physical mobile/offline storage quotas,
+  true 4K/low-end high-DPR cost and loudness of the procedural audio are not
+  measured. The `2560 × 1440` DPR `2` run in `docs/benchmarks/p7-atelier-hidpi.json`
+  covers one reference desktop at the 60 Hz cap only.
 
 License: MIT since `v7.0.0` (`LICENSE`).
 

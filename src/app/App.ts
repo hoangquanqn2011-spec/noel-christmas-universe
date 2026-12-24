@@ -17,6 +17,7 @@ import type {
   MotionPreference,
   PassageSnapshot,
   PerfSample,
+  PwaSnapshot,
   QualityMode,
   QualitySnapshot,
   QualityTier,
@@ -36,6 +37,7 @@ import {
   isAtelierTarget,
 } from '@/contracts';
 import { getQualityTier, QUALITY_LABELS, resolveQuality } from '@/config/quality';
+import { PwaController } from '@/app/pwa';
 import { VISION_FPS } from '@/config/vision';
 import { detectCapabilities } from '@/core/capabilities';
 import { createBrowserStorage, SettingsStore } from '@/core/settings-store';
@@ -78,6 +80,8 @@ export class App {
   private readonly visits: VisitStore;
   private readonly ui: UI;
   private readonly audio: AudioEngine;
+  private readonly pwa: PwaController;
+  private pwaSnapshot: PwaSnapshot;
   private readonly subscriptions: Unsubscribe[] = [];
   private readonly assetValidator = new AssetValidator();
   private readonly inputRouter: InputRouter;
@@ -136,6 +140,9 @@ export class App {
       enabled: () => this.store.resolvedMotion() === 'full',
     });
 
+    this.pwa = new PwaController((snapshot) => this.handlePwaChange(snapshot));
+    this.pwaSnapshot = this.pwa.snapshot;
+
     this.ui = new UI(root, this.uiState(), {
       onEnter: () => this.dismissIntro(),
       onLocaleChange: (locale) => this.setLocale(locale),
@@ -155,6 +162,10 @@ export class App {
       },
       onCameraCancel: () => this.cancelCamera(),
       onCameraStop: () => this.stopCamera(),
+      onInstallApp: () => {
+        void this.pwa.install();
+      },
+      onApplyUpdate: () => this.pwa.reload(),
       onGiftSelect: (target) => this.selectGift(target),
       onAtlasSelect: (target) => this.selectGift(target),
       onPassageSkip: () => this.skipPassage(),
@@ -169,6 +180,7 @@ export class App {
       },
     });
     this.ui.update(this.uiState());
+    this.pwa.start();
 
     this.subscriptions.push(
       this.bus.on('gift:selected', (target) => {
@@ -460,6 +472,10 @@ export class App {
     return this.audio.snapshot;
   }
 
+  getPwa(): PwaSnapshot {
+    return this.pwaSnapshot;
+  }
+
   /**
    * Debug/QA entry point: feeds synthetic frame samples through the same
    * quality governor path used by the frame loop. Settings stay untouched.
@@ -495,6 +511,7 @@ export class App {
       gesture: this.gestureSnapshot,
       audio: this.getAudio(),
       visits: this.visits.get(),
+      pwa: this.pwaSnapshot,
     };
   }
 
@@ -510,9 +527,26 @@ export class App {
     this.handTracker = null;
     this.camera?.dispose();
     this.camera = null;
+    this.pwa.dispose();
     this.inputRouter.dispose();
     this.ui.dispose();
     this.bus.clear();
+  }
+
+  private handlePwaChange(snapshot: PwaSnapshot): void {
+    const previous = this.pwaSnapshot;
+    this.pwaSnapshot = snapshot;
+    this.ui.update(this.uiState());
+
+    if (!previous.installed && snapshot.installed) {
+      this.ui.toast(t(this.store.get().locale, 'toast.pwaInstalled'), 'success');
+    }
+    if (!previous.updateReady && snapshot.updateReady) {
+      // The update notice points at Settings, so give the reader enough time
+      // to open the dialog even on a heavily loaded device.
+      this.ui.toast(t(this.store.get().locale, 'toast.pwaUpdateReady'), 'neutral', 9000);
+    }
+    this.bus.emit('pwa:changed', snapshot);
   }
 
   private handleCameraChange(snapshot: CameraSnapshot): void {
@@ -715,6 +749,7 @@ export class App {
       camera: this.getCameraSnapshot(),
       gesture: this.gestureSnapshot,
       visits: this.visits.get(),
+      pwa: this.pwaSnapshot,
     };
   }
 
