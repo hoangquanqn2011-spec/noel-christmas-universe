@@ -21,6 +21,8 @@ can always be compared against what shipped before it.
 | `p6-atelier.json`           | P6 v6.0.0                   | Regression check of the P5 seven-world scene after the adaptive governor integration     | Reference desktop, `1440 × 900`, DPR `1`                        |
 | `p7-atelier-readiness.json` | P7 readiness, v6.2.0        | Tier frame pacing plus all seven separate-stage worlds after the stage-ring change       | Reference desktop, `1440 × 900`, DPR `1`, Chrome 159.0.8154.108 |
 | `p7-atelier-hidpi.json`     | v7.0.0, 2026-12-23          | High-DPR tier frame pacing and all seven separate-stage worlds at `2560 × 1440`, DPR `2` | Reference desktop, Chrome 159.0.8154.113, HDRI loaded           |
+| `graphics-7.2-before.json`  | v7.2.0 before, 2026-12-23   | Baseline tier frame pacing, draw calls, triangles, focus pull and seven worlds           | Reference desktop, Chrome 159.0.8154.113, `1440 × 900`, DPR `1` |
+| `graphics-7.2-after.json`   | v7.2.0 after, 2026-12-24    | Same harness after the Luminous Atelier overhaul                                         | Reference desktop, Chrome 159.0.8154.113, `1440 × 900`, DPR `1` |
 
 Reference machine for P4–P7 runs: Windows 11 Home (`win32 x64`), 13th Gen Intel
 Core i7-13650HX (20 logical cores), 15.7 GB RAM, NVIDIA GeForce RTX 5060 Laptop
