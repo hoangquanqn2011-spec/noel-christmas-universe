@@ -14,9 +14,13 @@ import { gzipSync } from 'node:zlib';
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
 
+// v7.3.0 adds the shareable greeting card, native share/copy fallbacks, the
+// light ribbon and shooting-star shader (~7.9 kB raw / ~5.5 kB gzip of initial
+// JS). The CSS stays inside its original 40 kB raw budget; only the JS budget
+// is raised by 10 kB raw / 2 kB gzip, keeping the same tight-margin policy.
 const BUDGETS = {
-  initialJsRaw: 1_050_000,
-  initialJsGzip: 285_000,
+  initialJsRaw: 1_060_000,
+  initialJsGzip: 287_000,
   initialCssRaw: 40_000,
   initialCssGzip: 9_000,
   lazyVisionRaw: 220_000,

@@ -1,10 +1,12 @@
 # Architecture — the Atelier
 
-Status: **7.2.0** (P7 Official Edition shipped at 7.0.0; 7.1.0 maintenance adds
+Status: **7.3.0** (P7 Official Edition shipped at 7.0.0; 7.1.0 maintenance adds
 the PWA lifecycle UI and high-DPR benchmark archive; 7.2.0 maintenance is the
-Luminous Atelier graphics overhaul — see `docs/GRAPHICS-OVERHAUL.md`). This
-document describes what ships today, which modules are legacy, and which
-decisions are intentionally deferred. It is updated at every phase gate.
+Luminous Atelier graphics overhaul — see `docs/GRAPHICS-OVERHAUL.md`; 7.3.0
+adds the shareable greeting card, shooting stars and the light ribbon, documented
+in [`PRIVACY.md`](PRIVACY.md) §8 and ADR-047). This document describes what ships
+today, which modules are legacy, and which decisions are intentionally deferred.
+It is updated at every phase gate.
 
 ## 1. Goals
 
@@ -96,57 +98,62 @@ repository but are not constructed by the shipped runtime.
    the render scale in every mode and step the effective tier in `auto` mode
    without rewriting the stored setting. A context loss pauses the loop and
    rebuilds on restore.
+9. `main.ts` then calls `installGreeting()`, mounting the floating greeting
+   button and modal dialog inside the atelier layer. It never touches settings,
+   storage, the renderer or the network.
 
 ## 4. Module map
 
 ### 4.1 Shipped path
 
-| Path                                    | Responsibility                                                                                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `src/main.ts`                           | Bootstrap, DOM mount, debug API registration, SW registration                                                                  |
-| `src/app/App.ts`                        | State ownership, actions, runtime lifecycle, context-loss, deep links, visits, audio                                           |
-| `src/app/debug.ts`                      | `window.__NOEL__` snapshot/actions for tests                                                                                   |
-| `src/app/register-sw.ts`                | Production-only same-origin service-worker registration                                                                        |
-| `src/contracts/atelier.ts`              | Gift ids, target ids, anchors, scene snapshot                                                                                  |
-| `src/contracts/audio.ts`                | Output-only audio engine snapshot                                                                                              |
-| `src/contracts/governor.ts`             | Governor decision, reason and snapshot contract                                                                                |
-| `src/contracts/`                        | Shared capabilities, settings, perf, gesture, camera, visits and event types                                                   |
-| `src/config/app.ts`                     | App name, version, storage keys, debug query flag                                                                              |
-| `src/config/quality.ts`                 | Tier specs, labels, AUTO cap, recommendation, support checks                                                                   |
-| `src/config/settings.ts`                | Zod schema, defaults, parse/serialize                                                                                          |
-| `src/config/vision.ts`                  | Capture profile, gesture thresholds, tier FPS and asset paths                                                                  |
-| `src/core/capabilities.ts`              | One-shot WebGL2 and device probe                                                                                               |
-| `src/core/settings-store.ts`            | Persistence, subscriptions, resolved motion                                                                                    |
-| `src/core/visit-store.ts`               | Pure completion record in `noel.visits.v1` (canonical, defensive, quota-safe)                                                  |
-| `src/features/atelier/AtelierScene.ts`  | Scene, camera, composer, raycasting, anchors, focus spring, passage blending, disposal                                         |
-| `src/features/atelier/handCamera.ts`    | Pure hand → orbit/height/shift/dolly/aperture mapping                                                                          |
-| `src/features/atelier/passages.ts`      | Pure seven-world passage data, timing, phases, easing, beats and arrival framing                                               |
-| `src/features/atelier/motes.ts`         | Reusable additive passage mote cloud and shader uniforms                                                                       |
-| `src/features/atelier/scenery.ts`       | Optional CC0 HDRI/texture probe, PMREM environment and texture sets                                                            |
-| `src/features/atelier/tree.ts`          | Procedural fir, frosted needles, capped baubles, snow clumps, garland, fairy lights, star with flare, skirt                    |
-| `src/features/atelier/gifts.ts`         | Seven authored gifts, patterned wrap, wax seals, rebuilt bows, lumpy snow caps, contact shadows                                |
-| `src/features/atelier/atmosphere.ts`    | Blue-hour sky with aurora and framed moon, ridge ring, mist band, snow ground with frozen pond, distant pines, environment map |
-| `src/features/atelier/world-staging.ts` | Shared veil cards, backdrop pines, accent glows and rimless snow dais builders                                                 |
-| `src/features/atelier/snow.ts`          | Three-layer point-shader snowfall (near bokeh) with tier budget and reduced-motion pause                                       |
-| `src/features/atelier/grade.ts`         | Multi-tap halation, split-tone, matte curve, vignette, double grain, dither and chromatic aberration pass                      |
-| `src/features/atelier/detail.ts`        | Per-tier geometry budgets, tree dimensions, snow clumps, garland, ground mist and wrap patterns                                |
-| `src/features/atelier/messages.ts`      | Typed gift/star message ids shared with the dictionaries                                                                       |
-| `src/features/atelier/textures.ts`      | Procedural canvas textures for snow, bark, grain, wrap patterns and star flare                                                 |
-| `src/features/audio/harmony.ts`         | Pure chord tables, MIDI tuning, bell partials and per-world reverb profiles                                                    |
-| `src/features/audio/AudioEngine.ts`     | Lazy Web Audio pad, chord glide, chimes, reverb, ducking, visibility suspend                                                   |
-| `src/features/camera/CameraManager.ts`  | Consent-gated stream lifecycle, error mapping and release                                                                      |
-| `src/features/gestures/`                | Feature extraction, one-euro filtering, hand identity, state machine                                                           |
-| `src/features/input/InputRouter.ts`     | Pointer/keyboard/touch arbitration and gesture lock/fade                                                                       |
-| `src/features/vision/`                  | Lazy MediaPipe landmarker and same-origin asset validation                                                                     |
-| `src/i18n/`                             | `vi` and `en` dictionaries, interpolation, number formatting                                                                   |
-| `src/render/QualityGovernor.ts`         | Pure frame-time governor: warm-up, hysteresis, scale steps, auto tier ceiling                                                  |
-| `src/render/Runtime.ts`                 | Renderer, composer host, resize, DPR cap, frame loop, perf, governor, context                                                  |
-| `src/shared/`                           | EventBus, FrameMonitor, math, seeded RNG, disposable registry                                                                  |
-| `src/ui/UI.ts`                          | DOM shell, projected targets, dialogs, settings, atlas, credits, focus and toasts                                              |
-| `src/ui/styles.css`                     | Design system, stage scrim, responsive layout, reduced-motion rules                                                            |
-| `public/sw.js`                          | Versioned same-origin offline shell (network-first navigation, cache-first assets)                                             |
-| `public/manifest.webmanifest`           | Installable PWA manifest with generated 192/512/maskable icons                                                                 |
-| `scripts/generate-icons.mjs`            | Dependency-free PNG generator for icons and social preview                                                                     |
+| Path                                    | Responsibility                                                                                                                                             |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`                           | Bootstrap, DOM mount, debug API registration, SW registration                                                                                              |
+| `src/app/App.ts`                        | State ownership, actions, runtime lifecycle, context-loss, deep links, visits, audio                                                                       |
+| `src/app/debug.ts`                      | `window.__NOEL__` snapshot/actions for tests                                                                                                               |
+| `src/app/register-sw.ts`                | Production-only same-origin service-worker registration                                                                                                    |
+| `src/contracts/atelier.ts`              | Gift ids, target ids, anchors, scene snapshot                                                                                                              |
+| `src/contracts/audio.ts`                | Output-only audio engine snapshot                                                                                                                          |
+| `src/contracts/governor.ts`             | Governor decision, reason and snapshot contract                                                                                                            |
+| `src/contracts/`                        | Shared capabilities, settings, perf, gesture, camera, visits and event types                                                                               |
+| `src/config/app.ts`                     | App name, version, storage keys, debug query flag                                                                                                          |
+| `src/config/quality.ts`                 | Tier specs, labels, AUTO cap, recommendation, support checks                                                                                               |
+| `src/config/settings.ts`                | Zod schema, defaults, parse/serialize                                                                                                                      |
+| `src/config/vision.ts`                  | Capture profile, gesture thresholds, tier FPS and asset paths                                                                                              |
+| `src/core/capabilities.ts`              | One-shot WebGL2 and device probe                                                                                                                           |
+| `src/core/settings-store.ts`            | Persistence, subscriptions, resolved motion                                                                                                                |
+| `src/core/visit-store.ts`               | Pure completion record in `noel.visits.v1` (canonical, defensive, quota-safe)                                                                              |
+| `src/features/atelier/AtelierScene.ts`  | Scene, camera, composer, raycasting, anchors, focus spring, passage blending, disposal                                                                     |
+| `src/features/atelier/handCamera.ts`    | Pure hand → orbit/height/shift/dolly/aperture mapping                                                                                                      |
+| `src/features/atelier/passages.ts`      | Pure seven-world passage data, timing, phases, easing, beats and arrival framing                                                                           |
+| `src/features/atelier/motes.ts`         | Reusable additive passage mote cloud and shader uniforms                                                                                                   |
+| `src/features/atelier/scenery.ts`       | Optional CC0 HDRI/texture probe, PMREM environment and texture sets                                                                                        |
+| `src/features/atelier/tree.ts`          | Procedural fir, frosted needles, capped baubles, snow clumps, garland, fairy lights, star with flare, skirt                                                |
+| `src/features/atelier/ribbon.ts`        | Tier-gated additive light ribbon around the fir: depth-excluded layer, pixel-ratio sizing, reduced-motion freeze, disposal                                 |
+| `src/features/atelier/gifts.ts`         | Seven authored gifts, patterned wrap, wax seals, rebuilt bows, lumpy snow caps, contact shadows                                                            |
+| `src/features/atelier/atmosphere.ts`    | Blue-hour sky with two-curtain aurora and shooting stars, framed moon, ridge ring, mist band, snow ground with frozen pond, distant pines, environment map |
+| `src/features/atelier/world-staging.ts` | Shared veil cards, backdrop pines, accent glows and rimless snow dais builders                                                                             |
+| `src/features/atelier/snow.ts`          | Three-layer point-shader snowfall (near bokeh) with tier budget and reduced-motion pause                                                                   |
+| `src/features/atelier/grade.ts`         | Multi-tap halation, split-tone, matte curve, vignette, double grain, dither and chromatic aberration pass                                                  |
+| `src/features/atelier/detail.ts`        | Per-tier geometry budgets, tree dimensions, snow clumps, garland, ground mist and wrap patterns                                                            |
+| `src/features/atelier/messages.ts`      | Typed gift/star message ids shared with the dictionaries                                                                                                   |
+| `src/features/atelier/textures.ts`      | Procedural canvas textures for snow, bark, grain, wrap patterns and star flare                                                                             |
+| `src/features/greeting/`                | Shareable greeting dialog, hash parsing/clamping, countdown, Web Share and clipboard fallback, design-token styles                                         |
+| `src/features/audio/harmony.ts`         | Pure chord tables, MIDI tuning, bell partials and per-world reverb profiles                                                                                |
+| `src/features/audio/AudioEngine.ts`     | Lazy Web Audio pad, chord glide, chimes, reverb, ducking, visibility suspend                                                                               |
+| `src/features/camera/CameraManager.ts`  | Consent-gated stream lifecycle, error mapping and release                                                                                                  |
+| `src/features/gestures/`                | Feature extraction, one-euro filtering, hand identity, state machine                                                                                       |
+| `src/features/input/InputRouter.ts`     | Pointer/keyboard/touch arbitration and gesture lock/fade                                                                                                   |
+| `src/features/vision/`                  | Lazy MediaPipe landmarker and same-origin asset validation                                                                                                 |
+| `src/i18n/`                             | `vi` and `en` dictionaries, interpolation, number formatting                                                                                               |
+| `src/render/QualityGovernor.ts`         | Pure frame-time governor: warm-up, hysteresis, scale steps, auto tier ceiling                                                                              |
+| `src/render/Runtime.ts`                 | Renderer, composer host, resize, DPR cap, frame loop, perf, governor, context                                                                              |
+| `src/shared/`                           | EventBus, FrameMonitor, math, seeded RNG, disposable registry                                                                                              |
+| `src/ui/UI.ts`                          | DOM shell, projected targets, dialogs, settings, atlas, credits, focus and toasts                                                                          |
+| `src/ui/styles.css`                     | Design system, stage scrim, responsive layout, reduced-motion rules                                                                                        |
+| `public/sw.js`                          | Versioned same-origin offline shell (network-first navigation, cache-first assets)                                                                         |
+| `public/manifest.webmanifest`           | Installable PWA manifest with generated 192/512/maskable icons                                                                                             |
+| `scripts/generate-icons.mjs`            | Dependency-free PNG generator for icons and social preview                                                                                                 |
 
 ### 4.2 Retained legacy modules
 
@@ -187,7 +194,7 @@ requestAnimationFrame
   │    ├─ hand raycast → focus target when nothing is selected
   │    ├─ focus spring → view-space focus distance
   │    ├─ gift lift, ribbon warmth, hover easing
-  │    ├─ snowfall and atmosphere uniforms
+  │    ├─ snowfall, light-ribbon time and atmosphere uniforms
   │    └─ anchor projection every 0.06 s
   ├─ composer.render()
   │    ├─ shadow map         all casters → one directional shadow target
@@ -349,6 +356,32 @@ new detail is procedural and tier-gated through `detail.ts`:
   hemisphere ground bounce.
 - `world-staging.ts` shares the softened y-varying veil, backdrop pines, accent
   glows and the rimless lobed snow dais used by `worlds.ts` and `hearth.ts`.
+
+### 5.1.5 Greeting card and sky/lights additions (v7.3.0)
+
+- **Greeting card.** `src/features/greeting/greeting.ts` mounts one floating
+  **Gửi thiệp / Send a card** button and a native `<dialog>` inside the atelier
+  layer after `App.start()`. It parses and clamps the URL fragment (`to`/`from`
+  up to 40 code points, `msg` up to 240), reveals an incoming card with the
+  nights-to-Christmas countdown (Christmas Eve and Christmas Day copy included)
+  and composes a card whose link is built in memory on an explicit **Copy link**
+  or **Share** click. Web Share is used when available; clipboard denial reveals
+  and selects the link for manual copying. Dialog keydown stops propagation so
+  typing never triggers scene shortcuts, the button hides while the intro,
+  passage or message overlay owns the frame and steps above an open camera dock.
+  Both locales come from the dictionaries and the dialog is labelled through
+  `aria-labelledby`. See [`PRIVACY.md`](PRIVACY.md) §8 for the URL, clipboard and
+  Web Share data surface.
+- **Light ribbon.** `src/features/atelier/ribbon.ts` adds one additive `Points`
+  shader wound around the fir (`RIBBON_COUNTS`: 320 low, 460 balanced, 620 high,
+  780 ultra, 920 cinematic). It sits on layer 1 so the DOF depth camera ignores
+  it, follows the renderer pixel ratio, is fed time `0` under reduced motion and
+  disposes its geometry and material with the tree.
+- **Shooting stars.** The sky shader draws one short streak per five-second
+  slot, gated by `uMotion` (off under reduced motion) and multiplied by
+  `uAurora` so it fades while a passage world owns the sky. The 7.2.0
+  two-curtain aurora, moon direction and mottling, palette uniforms and
+  moon-aligned shadow stay intact.
 
 ### 5.2 Depth of field and the focus pull
 
@@ -640,8 +673,9 @@ interface AppEventMap {
 - Locale changes are immediate and persisted. Vietnamese is the default and the
   fallback.
 - Translation keys are flat strings. Interpolation uses `{name}` placeholders.
-- Gift names, kickers, titles, bodies, signatures, target labels, settings copy,
-  privacy copy and toasts exist in both dictionaries.
+- Gift names, kickers, titles, bodies, signatures, target labels, greeting card
+  copy (`greeting.*`), settings copy, privacy copy and toasts exist in both
+  dictionaries.
 - `npm run verify` also runs `npm run check:bundle` after the build: initial
   JS/CSS raw and gzip byte budgets, plus a separate lazy MediaPipe chunk that
   `index.html` must not preload.

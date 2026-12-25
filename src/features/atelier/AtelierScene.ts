@@ -67,6 +67,7 @@ import { buildSnowfall, type SnowfallHandles } from './snow';
 import { loadScenery as loadAtelierScenery, type SceneryHandles } from './scenery';
 import { ChristmasTree, type TreePalette } from './tree';
 import { getAtelierDetail, TREE_BASE_Y, type AtelierDetail } from './detail';
+import { createLightRibbon, RIBBON_COUNTS, type LightRibbonHandles } from './ribbon';
 
 export interface AtelierSceneOptions {
   readonly renderer: THREE.WebGLRenderer;
@@ -157,6 +158,7 @@ export class AtelierScene {
   private readonly output: OutputPass;
   private readonly depthCamera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 130);
   private readonly tree: ChristmasTree;
+  private readonly ribbon: LightRibbonHandles;
   private readonly gifts: GiftFieldHandles;
   private readonly atmosphere: AtelierAtmosphereHandles;
   private readonly snowfall: SnowfallHandles;
@@ -375,6 +377,9 @@ export class AtelierScene {
     this.tree.setShadowCasting(this.detail.shadows);
     this.scene.add(this.tree.group);
 
+    this.ribbon = createLightRibbon(RIBBON_COUNTS[this.detail.tier]);
+    this.tree.group.add(this.ribbon.object);
+
     this.gifts = buildGiftField(this.detail);
     this.scene.add(this.gifts.group);
 
@@ -487,6 +492,7 @@ export class AtelierScene {
     this.snowfall.setPixelRatio(this.pixelRatio);
     this.passageMotes.setPixelRatio(this.pixelRatio);
     this.tree.setPixelRatio(this.pixelRatio);
+    this.ribbon.setPixelRatio(this.pixelRatio);
     this.gifts.setViewport(aspect < 1 ? clamp(0.55 + aspect * 0.35, 0.6, 1) : 1);
     this.updateCamera(0, true);
     this.updateAnchors();
@@ -664,6 +670,7 @@ export class AtelierScene {
       this.passageGift ? { id: this.passageGift, mix: this.passageWorld } : null,
     );
     this.atmosphere.update(this.elapsed);
+    this.ribbon.update(this.reducedMotion ? 0 : this.elapsed);
     this.snowfall.update(this.elapsed);
     this.passageMotes.update(this.elapsed);
 
@@ -692,6 +699,8 @@ export class AtelierScene {
     canvas.removeEventListener('pointercancel', this.handlePointerLeave);
 
     this.scene.remove(this.tree.group);
+    this.tree.group.remove(this.ribbon.object);
+    this.ribbon.dispose();
     this.tree.dispose();
     this.scene.remove(this.gifts.group);
     this.gifts.dispose();

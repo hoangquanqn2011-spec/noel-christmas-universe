@@ -808,3 +808,152 @@ test('fills the world atlas and opens the star finale after all seven worlds', a
   );
   expect(serious).toEqual([]);
 });
+
+test('reveals a shared greeting card with countdown, reply and clean accessibility', async ({
+  page,
+}) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  const hash = '#to=M%E1%BA%B9&from=Qu%C3%A2n&msg=Gi%C3%A1ng%20sinh%20an%20l%C3%A0nh';
+  await page.goto(`/${hash}`);
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+
+  const dialog = page.locator('[data-ui="greeting"]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Gửi Mẹ,' })).toBeVisible();
+  await expect(dialog.locator('.greeting-msg')).toHaveText('Giáng sinh an lành');
+  await expect(dialog.locator('.greeting-from')).toContainText('Quân');
+  await expect(dialog.locator('small')).toContainText(/Giáng sinh|đêm/);
+  const enter = dialog.getByRole('button', { name: 'Vào khu rừng' });
+  await expect(enter).toBeFocused();
+  expect(
+    await dialog.evaluate(
+      (element) =>
+        document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent,
+    ),
+  ).toBe('Gửi Mẹ,');
+
+  const revealResults = await new AxeBuilder({ page })
+    .include('[data-ui="greeting"]')
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
+  const revealSerious = revealResults.violations.filter(
+    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+  );
+  expect(revealSerious).toEqual([]);
+
+  // The floating composer waits until the intro no longer owns the frame.
+  await expect(page.locator('[data-ui="greeting-open"]')).toBeHidden();
+
+  // "Send one back" pre-fills the recipient with the original sender.
+  await dialog.getByRole('button', { name: 'Gửi lại một tấm' }).click();
+  const toInput = dialog.getByLabel('Gửi đến');
+  await expect(toInput).toHaveValue('Quân');
+  await expect(toInput).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Vào khu rừng' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-ui="intro"]')).toBeVisible();
+  await enterClearing(page);
+  const open = page.locator('[data-ui="greeting-open"]');
+  await expect(open).toBeVisible();
+  await open.click();
+  await expect(dialog.getByLabel('Gửi đến')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('composes a greeting card, shares, copies a link and falls back to manual copy', async ({
+  page,
+}) => {
+  const before = await readSnapshot(page);
+  test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
+
+  // Stub the Web Share API so the native share path runs deterministically on
+  // desktop Chromium without a share sheet or permission prompt.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: (data: ShareData) => {
+        (window as unknown as { __noelShare?: ShareData }).__noelShare = data;
+        return Promise.resolve();
+      },
+    });
+  });
+
+  await enterClearing(page);
+  const open = page.locator('[data-ui="greeting-open"]');
+  await expect(open).toBeVisible();
+  await open.click();
+
+  const dialog = page.locator('[data-ui="greeting"]');
+  await expect(dialog).toBeVisible();
+  const toInput = dialog.getByLabel('Gửi đến');
+  const msgInput = dialog.getByLabel('Lời chúc');
+  await expect(toInput).toBeFocused();
+
+  await dialog.getByRole('button', { name: 'Sao chép liên kết' }).click();
+  await expect(dialog.locator('.greeting-status')).toHaveText('Hãy viết lời chúc trước.');
+  await expect(msgInput).toBeFocused();
+
+  await toInput.fill('Mẹ & Ba');
+  await msgInput.fill('Giáng sinh an lành #1 = 100% 🎄');
+  await dialog.getByLabel('Người gửi').fill('Quân');
+
+  const shareButton = dialog.getByRole('button', { name: 'Chia sẻ' });
+  await expect(shareButton).toBeVisible();
+  await shareButton.click();
+  const link = dialog.getByLabel('Liên kết thiệp');
+  await expect(link).toBeVisible();
+  const value = await link.inputValue();
+  expect(value).toContain('#to=M%E1%BA%B9+%26+Ba&from=Qu%C3%A2n&msg=');
+  const params = new URLSearchParams(new URL(value).hash.slice(1));
+  expect(params.get('to')).toBe('Mẹ & Ba');
+  expect(params.get('from')).toBe('Quân');
+  expect(params.get('msg')).toBe('Giáng sinh an lành #1 = 100% 🎄');
+  const shared = await page.evaluate(
+    () => (window as unknown as { __noelShare?: ShareData }).__noelShare,
+  );
+  expect(shared).toEqual({ title: 'Bạn có một tấm thiệp', url: value });
+
+  // Stub the clipboard to test both outcomes deterministically without
+  // depending on browser permission prompts.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.resolve() },
+    });
+  });
+  await dialog.getByRole('button', { name: 'Sao chép liên kết' }).click();
+  await expect(dialog.locator('.greeting-status')).toHaveText('Đã sao chép liên kết.');
+  await expect(link).toBeVisible();
+
+  const results = await new AxeBuilder({ page })
+    .include('[data-ui="greeting"]')
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
+  const serious = results.violations.filter(
+    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+  );
+  expect(serious).toEqual([]);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error('denied')) },
+    });
+  });
+  await dialog.getByRole('button', { name: 'Sao chép liên kết' }).click();
+  await expect(dialog.locator('.greeting-status')).toHaveText('Hãy tự sao chép liên kết ở trên.');
+  await expect(link).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeVisible();
+});

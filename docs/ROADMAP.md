@@ -238,6 +238,15 @@ the owner-approved P7 phase) change the project.
   [`GRAPHICS-OVERHAUL.md`](GRAPHICS-OVERHAUL.md) (ADR-046). No new dependency,
   data surface or third-party request; cache version `noel-shell-7.2.0`.
 
+- **`v7.3.0` (2026-12-25) — Greeting & Aurora maintenance.** Shareable greeting
+  card dialog (`#to=&from=&msg=` fragment, countdown and reply prefill), native
+  Web Share when available with clipboard/manual-copy fallback, shooting stars
+  in the blue-hour sky gated by motion and aurora, and a tier-gated procedural
+  light ribbon around the fir. No new dependency, storage key, analytics or
+  third-party request; the URL fragment, clipboard write and Web Share sheet are
+  documented in [`PRIVACY.md`](PRIVACY.md) §8 (ADR-047). Cache version
+  `noel-shell-7.3.0`.
+
 ## P7 — Official Edition (shipped, v7.0.0, 2026-12-22)
 
 Owner-approved follow-on phase after the P6 maintenance line. The gate document

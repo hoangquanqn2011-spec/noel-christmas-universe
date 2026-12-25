@@ -6,6 +6,45 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.3.0] — 2026-12-25
+
+**Greeting & Aurora** — a maintenance release integrating the owner's greeting
+card, native share and sky/light polish (see ADR-047). No runtime dependency,
+analytics, cookie, storage key or third-party request is added; the procedural
+fallback without `npm run setup:scenery` still works.
+
+### Added
+
+- **Shareable greeting card.** A floating **Gửi thiệp / Send a card** button
+  opens a native modal dialog to compose a card. The message is placed in the
+  URL fragment `#to=...&from=...&msg=...` (trimmed and clamped to 40/40/240 code
+  points) only when the visitor presses **Copy link** or **Share**. Shared links
+  open a reveal card with the countdown to Christmas (including Christmas Eve and
+  Christmas Day copy) and a **Send one back** action that pre-fills the sender.
+- **Native share with clipboard fallback.** When the Web Share API exists the
+  composer shows **Share**; **Copy link** writes to the clipboard from an
+  explicit click and, if the API is missing or permission is denied, reveals and
+  selects the link for manual copying. Nothing is stored and the clipboard is
+  never read.
+- **Light ribbon.** `src/features/atelier/ribbon.ts` winds a tier-gated additive
+  point shader (320–920 points by tier) around the fir on the depth-excluded
+  layer and disposes its geometry and material with the scene.
+- **Shooting stars.** The blue-hour sky shader adds a brief shooting star once
+  per five-second slot, faded with the aurora during passages and switched off
+  with reduced motion; the tuned two-curtain aurora, moon, palette and `uAurora`
+  behaviour from `7.2.0` are preserved.
+
+### Changed
+
+- `scripts/check-bundle.mjs` raises only the initial-JS raw/gzip budget by
+  10 kB / 2 kB for the new UI and shaders; initial CSS stays inside its original
+  `40,000 B` raw / `9,000 B` gzip budget.
+- Service-worker cache version bumped to `noel-shell-7.3.0`.
+- `docs/PRIVACY.md` documents the greeting URL fragment, clipboard write and
+  native share sheet; `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (ADR-047),
+  `README.md`, `ROADMAP.md`, `HANDOVER.md`, `DEVICE-MATRIX.md`,
+  `RELEASE-RUNBOOK.md` and `AGENTS.md` updated for `7.3.0`.
+
 ## [7.2.0] — 2026-12-24
 
 **Luminous Atelier** — a maintenance release delivering the owner-directed
