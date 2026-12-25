@@ -19,6 +19,9 @@ data-surface change, dependency, storage key, analytics or third-party request.
   stable `id` and the floating button declares `aria-controls`.
 - Native share guards against webviews that throw synchronously; the visible
   link field stays available for manual copying.
+- Both greeting browser journeys mark themselves slow (`test.slow()`) so scene
+  startup, dialog steps and the axe scan fit inside the CI timeout under
+  software WebGL; locally they still finish in seconds.
 - Documentation screenshots refreshed from the `7.3.1` build, adding
   `docs/assets/p4-greeting.jpg` (captured by `scripts/capture-preview.mjs`, which
   now opens a shared card during every run) and a README greeting section.

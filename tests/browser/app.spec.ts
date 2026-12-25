@@ -812,6 +812,8 @@ test('fills the world atlas and opens the star finale after all seven worlds', a
 test('reveals a shared greeting card with countdown, reply and clean accessibility', async ({
   page,
 }) => {
+  // Scene startup, dialog steps and axe are slow under CI software WebGL.
+  test.slow();
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -873,6 +875,9 @@ test('reveals a shared greeting card with countdown, reply and clean accessibili
 test('composes a greeting card, shares, copies a link and falls back to manual copy', async ({
   page,
 }) => {
+  // Scene startup, compose/share/copy steps and axe exceed the default CI
+  // timeout under software WebGL.
+  test.slow();
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
