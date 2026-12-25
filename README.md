@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v7.1.0" src="https://img.shields.io/badge/live-v7.1.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v7.2.0" src="https://img.shields.io/badge/live-v7.2.0-d7b56d?style=flat-square" /></a>
   <a href="docs/P7-GATE.md"><img alt="P7 shipped" src="https://img.shields.io/badge/P7-official%20edition-9fd4f2?style=flat-square" /></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f6f5e?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
@@ -30,17 +30,23 @@
 
 <img src="docs/assets/showcase-stage.jpg" alt="Sân khấu NOËL: cây thông thủ tục, bảy món quà và ngôi sao trong khoảng rừng tuyết" width="100%" />
 
-<p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v4.0.0.</sub></p>
+<p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v7.2.0.</sub></p>
 
 > **Trạng thái · Status**
-> `v7.1.0` — bản bảo trì sau **Official Edition** (`v7.0.0`) tại
+> `v7.2.0` — **Luminous Atelier**, bản bảo trì cải cách đồ họa toàn diện, tại
 > [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/):
 > đủ bảy thế giới thủ tục, vòng hoàn thành với bản đồ thế giới, điều ước cuối
 > cùng, âm thanh có hồi âm theo từng thế giới, PWA chạy ngoại tuyến và giấy phép
 > MIT. `v7.1.0` thêm mục **Ứng dụng & ngoại tuyến** trong Cài đặt — trạng thái
 > trực tuyến/ngoại tuyến, nút cài ứng dụng khi trình duyệt cho phép và nút tải
-> lại khi có bản mới — cùng kho bằng chứng benchmark DPR cao trên một máy tham
-> chiếu. Bằng chứng P7 nằm trong [`docs/P7-GATE.md`](docs/P7-GATE.md).
+> lại khi có bản mới. `v7.2.0` dựng lại toàn bộ ánh sáng và bề mặt khoảng rừng
+> theo hướng **blue-hour dưới trăng**: bầu trời cực quang, trăng thấp trong
+> khung, dãy núi phủ tuyết, mặt đất tuyết có hồ băng và sương trôi, cây thông
+> phủ sương với tuyết đọng, dây kim tuyến và ngôi sao lóe sáng, giấy gói hoa văn
+> với con dấu sáp, tuyết rơi ba lớp, halation/dither điện ảnh và bảy thế giới
+> được tinh chỉnh. Bằng chứng P7 nằm trong [`docs/P7-GATE.md`](docs/P7-GATE.md),
+> bằng chứng đồ họa trong
+> [`docs/GRAPHICS-OVERHAUL.md`](docs/GRAPHICS-OVERHAUL.md).
 > Trải nghiệm chính là **Atelier**: một khoảng rừng tuyết với cây thông thủ tục,
 > bảy món quà và một ngôi sao. Mỗi món quà mở ra một thế giới thủ tục riêng — lò
 > sưởi than hồng, rừng thông, phòng khách ngà, đài thiên văn, giờ vàng, vườn mận
@@ -76,13 +82,14 @@ request bên thứ ba lúc chạy.
 
 | Tính năng                     | Điều bạn cảm nhận                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh, dây đèn xoắn ốc và một ngôi sao đúc nổi. Hình học sinh bằng code.                                                                                                                                                                                                                                                                         |
-| **Bảy món quà**               | Bảy hộp quà đặt tay, ruy băng satin, tuyết đọng trên nắp và bóng đổ mềm trên tuyết.                                                                                                                                                                                                                                                                                                                 |
+| **Một cảnh dựng thủ tục**     | Cây thông nhiều tầng cành, kim phủ sương, bóng thuỷ tinh có nắp vàng, tuyết đọng trên cành, dây kim tuyến, dây đèn xoắn ốc và một ngôi sao lóe bốn cánh. Hình học sinh bằng code.                                                                                                                                                                                                                   |
+| **Luminous Atelier**          | `v7.2.0`: bầu trời blue-hour với cực quang, trăng thấp có quầng, dãy núi phủ tuyết, dải sương mù, mặt đất tuyết có hồ băng, sương trôi và ánh sáng theo từng thế giới — toàn bộ thủ tục, có ngân sách theo tier.                                                                                                                                                                                    |
+| **Bảy món quà**               | Bảy hộp quà đặt tay với bảy hoa văn giấy gói thủ tục, con dấu sáp đóng nổi, nơ bốn vòng có đuôi, tuyết đọng gợn sóng và bóng đổ mềm trên tuyết.                                                                                                                                                                                                                                                     |
 | **Bảy thế giới**              | Mỗi món quà mở ra một sân khấu thủ tục riêng trên vòng tròn quanh khoảng rừng: lò sưởi đá, rừng thông, cổng ngà, kính viễn vọng, chân nến vàng, cây mận và cửa băng — không asset nhị phân. Mỗi lần đến có một nhịp thở, parallax tiền cảnh và bố cục riêng cho màn hình dọc.                                                                                                                       |
 | **Vòng hoàn thành**           | `v7.0.0`: bản đồ bảy thế giới trong Cài đặt, tiến trình lưu riêng trên máy, liên kết chia sẻ `?gift=ember`, và lời nhắn cuối cùng của ngôi sao khi cả bảy thế giới đã mở.                                                                                                                                                                                                                           |
 | **Lấy nét điện ảnh**          | Depth of field thật: chọn quà hoặc sao thì tiêu cự trượt theo, hậu cảnh tan dần.                                                                                                                                                                                                                                                                                                                    |
 | **Camera bám bàn tay**        | Bật camera: một tay đổi góc nhìn và độ cao, hai tay kéo gần, pinch mở khẩu độ liên tục. Chụm tay gần nắp quà và kéo lên để mở. Tay rơi khỏi khung hình được giữ mềm 180 ms.                                                                                                                                                                                                                         |
-| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, tách tông lạnh–ấm, vignette và hạt phim.                                                                                                                                                                                                                                                                                  |
+| **Ánh sáng có tầng**          | HDRI CC0 chiếu sáng bề mặt, bóng đổ mềm từ trăng, AgX, bloom, grade phim, halation nhiều mẫu, tách tông lạnh–ấm, vignette, hạt phim kép và dither chống dải màu. Tuyết rơi ba lớp gồm bokeh tiền cảnh trong một lệnh vẽ.                                                                                                                                                                            |
 | **Bảy lời nhắn song ngữ**     | Mỗi món quà và ngôi sao giữ một lời nhắn riêng, viết song song tiếng Việt và tiếng Anh.                                                                                                                                                                                                                                                                                                             |
 | **Bàn phím và screen reader** | `1`–`7` mở quà, `0` mở sao, `Esc` đóng. Mỗi mục tiêu là một `<button>` thật với `aria-pressed` và nhãn rõ ràng.                                                                                                                                                                                                                                                                                     |
 | **Camera có đồng thuận**      | MediaPipe chạy cục bộ sau thao tác đồng ý rõ ràng. Không auto-start, không ghi hình, không gửi frame đi đâu.                                                                                                                                                                                                                                                                                        |
@@ -309,9 +316,16 @@ dừng khi ẩn tab; PWA chạy ngoại tuyến same-origin; bảng ghi công v�
 `v7.1.0` (bản bảo trì) thêm vòng đời PWA trong Cài đặt — cài ứng dụng, trạng thái
 trực tuyến/ngoại tuyến, vỏ ngoại tuyến và thông báo cập nhật chờ tải lại — và
 lưu bản đo DPR cao `2560 × 1440` trên máy tham chiếu vào kho benchmark.
-Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
+`v7.2.0` (bản bảo trì **Luminous Atelier**) là cuộc cải cách đồ họa toàn diện:
+ánh sáng blue-hour dưới trăng, cực quang, dãy núi, tuyết có hồ băng và sương,
+cây phủ sương với tuyết đọng và dây kim tuyến, quà có hoa văn và con dấu sáp,
+tuyết rơi ba lớp, grade phim nâng cấp và bảy thế giới được tinh chỉnh; không
+thêm phụ thuộc, yêu cầu mạng hay dữ liệu lưu mới. Trải nghiệm chính là một
+khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần chưa đo nằm trong
 [`docs/P5-GATE.md`](docs/P5-GATE.md), [`docs/P6-GATE.md`](docs/P6-GATE.md),
-[`docs/P7-GATE.md`](docs/P7-GATE.md), [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md) và
+[`docs/P7-GATE.md`](docs/P7-GATE.md),
+[`docs/GRAPHICS-OVERHAUL.md`](docs/GRAPHICS-OVERHAUL.md),
+[`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md) và
 [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md). Chi tiết phase:
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -330,6 +344,7 @@ Trải nghiệm chính là một khoảng rừng 3D dựng thủ công bằng co
 | [`docs/ASSETS.md`](docs/ASSETS.md)                           | Mọi asset, nguồn, licence và cách pin         |
 | [`docs/HAND-CAMERA.md`](docs/HAND-CAMERA.md)                 | Mapping tay → camera, focus và khung theo tay |
 | [`docs/GIFT-PASSAGES.md`](docs/GIFT-PASSAGES.md)             | Bảy thế giới, timing, skip và accessibility   |
+| [`docs/GRAPHICS-OVERHAUL.md`](docs/GRAPHICS-OVERHAUL.md)     | Cải cách đồ họa Luminous Atelier (v7.2.0)     |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md)                         | Data inventory và chính sách camera           |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md)                         | Bảy phase và điều kiện đóng gate              |
 | [`CHANGELOG.md`](CHANGELOG.md)                               | Mọi thay đổi người dùng nhìn thấy             |
@@ -352,6 +367,14 @@ TypeScript. A procedural fir, seven hand-placed gifts and a star stand in a
 moonlit snow field; selecting a gift pulls depth-of-field focus and opens a
 bilingual message.
 
+- **Luminous Atelier (v7.2.0 maintenance):** a procedural graphics overhaul of
+  the clearing and seven worlds — blue-hour sky with an aurora curtain and a low
+  framed moon, snow-capped mountain ridge ring, mist band, snow ground with a
+  frozen pond and drifting mist, frosted fir with snow clumps, garland and star
+  flare, patterned gift wrap with wax seals and rebuilt bows, three-layer
+  snowfall, multi-tap halation and dithering, and retuned world staging, lights
+  and blue-hour palettes. See [`docs/GRAPHICS-OVERHAUL.md`](docs/GRAPHICS-OVERHAUL.md)
+  and the `graphics-7.2-before/after.json` benchmarks.
 - **PWA lifecycle (v7.1.0 maintenance):** Settings → App & offline shows online
   or offline state and whether the same-origin shell is ready, offers **Install
   app** when the browser fires `beforeinstallprompt`, and offers **Reload to
@@ -459,12 +482,12 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v7.1.0`) kèm GitHub Release, cùng
+- Release là annotated tag (`v0.1.0` … `v7.2.0`) kèm GitHub Release, cùng
   `noel-vX.Y.Z-dist.zip` tất định và file `.sha256`.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`; gói release
   được kiểm tra tất định bằng `npm run package:release`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước
-  (`gh workflow run deploy-pages.yml --ref main -f ref=v7.0.0`), hoặc revert
+  (`gh workflow run deploy-pages.yml --ref main -f ref=v7.1.0`), hoặc revert
   merge commit. Quy trình đầy đủ, mẫu sự cố/postmortem và trạng thái ký tag nằm
   trong [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md). Không xóa tag đã
   release; ghi lại sự cố.

@@ -971,6 +971,33 @@ dependency. Real-device install prompts and storage quotas remain explicitly
 unmeasured; browser coverage uses synthetic `beforeinstallprompt` and
 `controllerchange` events against the production preview.
 
+## ADR-046 — Luminous Atelier graphics overhaul as maintenance release 7.2.0
+
+**Date:** 2026-12-24 · **Status:** accepted · **Maintenance:** v7.2.0
+
+**Decision:** the owner's directive for a comprehensive graphics redesign is
+delivered as maintenance release `7.2.0` ("Luminous Atelier"), documented in
+`docs/GRAPHICS-OVERHAUL.md`, rather than opening a new numbered phase. The
+overhaul is procedural-first inside the existing `AtelierScene` pipeline:
+blue-hour sky with an in-frame aurora curtain and low moon, mountain ridge
+ring, richer snow ground with a frozen pond and mist, frosted tree with snow
+clumps and gold-capped ornaments, star flare, patterned wrap with wax seals,
+layered snowfall, multi-tap halation and dithering, and richer seven-world
+sets. No runtime dependency, remote request, analytics, storage key or audio
+capture is added.
+
+**Why:** the owner asked to complete the design plan on the same day while the
+repository is in maintenance mode; a maintenance release keeps the P0–P7 gate
+history intact, ships through the same verified PR/tag/release flow and avoids
+inventing a phase without a separate gate. Procedural content keeps the
+offline shell, privacy surface and bundle budgets unchanged.
+
+**Consequences:** tier budgets in `detail.ts` gate the new detail (clumps,
+garland, mist, wrap patterns); low tier keeps the cheap procedural fallback.
+Evidence is archived as before/after benchmarks (`graphics-7.2-before.json`,
+`graphics-7.2-after.json`) and refreshed screenshots. Performance on mobile,
+thermal/battery and true 4K remains explicitly unmeasured.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                                                                                      |

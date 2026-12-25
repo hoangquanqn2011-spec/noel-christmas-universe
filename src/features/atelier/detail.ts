@@ -35,6 +35,16 @@ export interface AtelierDetail {
   readonly hearthCoals: number;
   /** Instanced detail budget for the six authored worlds outside the hearth. */
   readonly worldProps: number;
+  /** Snow clumps resting on the fir branches (v7.2.0). */
+  readonly snowClumps: number;
+  /** Garland strand around the fir: 0 or 1 (v7.2.0). */
+  readonly garland: number;
+  /** Drifting mist band behind the clearing (v7.2.0). */
+  readonly groundMist: boolean;
+  /** Shader-embedded frozen pond on the clearing snow (v7.2.0). */
+  readonly icePond: boolean;
+  /** Procedural printed wrap maps for the seven gifts (v7.2.0). */
+  readonly wrapPatterns: boolean;
 }
 
 const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
@@ -63,6 +73,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     hearthStones: 18,
     hearthCoals: 10,
     worldProps: 8,
+    snowClumps: 0,
+    garland: 0,
+    groundMist: false,
+    icePond: false,
+    wrapPatterns: false,
   },
   balanced: {
     tier: 'balanced',
@@ -89,6 +104,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     hearthStones: 26,
     hearthCoals: 14,
     worldProps: 10,
+    snowClumps: 44,
+    garland: 1,
+    groundMist: true,
+    icePond: true,
+    wrapPatterns: true,
   },
   high: {
     tier: 'high',
@@ -115,6 +135,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     hearthStones: 34,
     hearthCoals: 20,
     worldProps: 13,
+    snowClumps: 76,
+    garland: 1,
+    groundMist: true,
+    icePond: true,
+    wrapPatterns: true,
   },
   ultra: {
     tier: 'ultra',
@@ -141,6 +166,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     hearthStones: 44,
     hearthCoals: 24,
     worldProps: 15,
+    snowClumps: 112,
+    garland: 1,
+    groundMist: true,
+    icePond: true,
+    wrapPatterns: true,
   },
   cinematic: {
     tier: 'cinematic',
@@ -167,6 +197,11 @@ const DETAILS: Readonly<Record<QualityTier, AtelierDetail>> = {
     hearthStones: 54,
     hearthCoals: 30,
     worldProps: 18,
+    snowClumps: 148,
+    garland: 1,
+    groundMist: true,
+    icePond: true,
+    wrapPatterns: true,
   },
 };
 

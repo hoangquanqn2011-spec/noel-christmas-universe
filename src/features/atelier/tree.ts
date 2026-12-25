@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createRng, type SeededRng } from '@/shared/rng';
 import { TREE_BASE_Y, TREE_HEIGHT, treeRadiusAt, type AtelierDetail } from './detail';
-import { createGlowTexture } from './textures';
+import { createGlowTexture, createStarFlareTexture } from './textures';
 
 export interface TreePalette {
   readonly warm: readonly [number, number, number];
@@ -164,8 +164,8 @@ const buildTrunk = (): THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMate
   geometry.computeVertexNormals();
 
   const material = new THREE.MeshStandardMaterial({
-    color: 0x1d120c,
-    roughness: 0.96,
+    color: 0x2a1a11,
+    roughness: 0.94,
     metalness: 0.02,
     flatShading: false,
   });
@@ -198,8 +198,10 @@ const buildFoliageCore = (): THREE.Mesh<THREE.ConeGeometry, THREE.MeshStandardMa
     position.setX(index, x * ridge);
     position.setZ(index, z * ridge);
 
-    const shade = 0.58 + Math.sin(angle * 11 + t * 17) * 0.16 + t * 0.28;
-    color.setRGB(0.014 * shade, 0.047 * shade, 0.027 * shade);
+    const shade = 0.64 + Math.sin(angle * 11 + t * 17) * 0.18 + t * 0.3;
+    color.setRGB(0.022 * shade, 0.072 * shade, 0.043 * shade);
+    const topFrost = Math.max(0, (t - 0.55) / 0.45) * 0.28;
+    color.lerp(new THREE.Color(0.17, 0.26, 0.3), topFrost);
     colors[index * 3] = color.r;
     colors[index * 3 + 1] = color.g;
     colors[index * 3 + 2] = color.b;
@@ -230,8 +232,8 @@ const buildBranchSpines = (
 ): THREE.InstancedMesh => {
   const geometry = new THREE.CylinderGeometry(1, 0.55, 1, 5, 1, true);
   const material = new THREE.MeshStandardMaterial({
-    color: 0x241a12,
-    roughness: 0.94,
+    color: 0x3a2819,
+    roughness: 0.92,
     metalness: 0,
     flatShading: true,
   });
@@ -282,7 +284,7 @@ const buildNeedles = (
   const geometry = createNeedleGeometry();
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.7,
+    roughness: 0.64,
     metalness: 0,
     side: THREE.DoubleSide,
     flatShading: true,
@@ -303,7 +305,8 @@ const buildNeedles = (
   const quaternion = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const color = new THREE.Color();
-  const frostColor = new THREE.Color(0.34, 0.46, 0.43);
+  const frostColor = new THREE.Color(0.5, 0.66, 0.72);
+  const snowColor = new THREE.Color(0.8, 0.88, 0.94);
   let branchIndex = 0;
 
   for (let cursor = 0; cursor < detail.needleTufts; cursor += 1) {
@@ -337,10 +340,18 @@ const buildNeedles = (
     dummy.updateMatrix();
     mesh.setMatrixAt(cursor, dummy.matrix);
 
-    const frost = Math.max(0, (point.y - 2.7) / 2.3) * 0.42 + rng.range(0, 0.12);
-    const shade = rng.range(0.78, 1.18);
-    color.setRGB(0.016 * shade, 0.058 * shade, 0.037 * shade);
+    const frost = Math.min(
+      0.76,
+      Math.max(0, (point.y - 2.1) / 2.6) * 0.42 + rng.range(0, 0.16) + (point.y > 3.2 ? 0.1 : 0),
+    );
+    const shade = rng.range(0.72, 1.2);
+    color.setRGB(0.036 * shade, 0.122 * shade, 0.076 * shade);
     color.lerp(frostColor, frost);
+    // A deterministic sprinkle of snow-dusted tips catches the moonlight.
+    const dusting = rng.next();
+    if (dusting < 0.05 && point.y > 1.1) {
+      color.lerp(snowColor, rng.range(0.55, 0.88));
+    }
     mesh.setColorAt(cursor, color);
   }
 
@@ -353,19 +364,32 @@ const buildBaubles = (
   branches: readonly Branch[],
   detail: AtelierDetail,
   rng: SeededRng,
-): { mesh: THREE.InstancedMesh; threads: THREE.LineSegments } => {
-  const geometry = new THREE.SphereGeometry(1, 14, 10);
+): {
+  mesh: THREE.InstancedMesh;
+  caps: THREE.InstancedMesh;
+  threads: THREE.LineSegments;
+} => {
+  const geometry = new THREE.SphereGeometry(1, 16, 12);
   const material = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    roughness: 0.16,
-    metalness: 0.68,
+    roughness: 0.14,
+    metalness: 0.66,
     clearcoat: 1,
-    clearcoatRoughness: 0.08,
-    envMapIntensity: 1.35,
+    clearcoatRoughness: 0.07,
+    envMapIntensity: 1.55,
+  });
+  const capGeometry = new THREE.CylinderGeometry(0.27, 0.36, 0.24, 8);
+  capGeometry.translate(0, 1.0, 0);
+  const capMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe0bb72,
+    roughness: 0.26,
+    metalness: 0.88,
+    envMapIntensity: 1.4,
   });
 
   const count = Math.min(detail.baubles, branches.length);
   const mesh = new THREE.InstancedMesh(geometry, material, count);
+  const caps = new THREE.InstancedMesh(capGeometry, capMaterial, count);
   const threadPositions = new Float32Array(count * 6);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
@@ -384,19 +408,26 @@ const buildBaubles = (
     const x = point.x + rng.range(-0.05, 0.05);
     const y = point.y - drop;
     const z = point.z + rng.range(-0.05, 0.05);
+    // Round, elongated drop and flattened ornaments break the sphere row.
+    const shape = index % 7;
+    const stretchX = shape === 0 ? 0.88 : shape === 3 ? 1.06 : rng.range(0.95, 1.05);
+    const stretchY = shape === 0 ? 1.3 : shape === 3 ? 0.8 : rng.range(0.95, 1.06);
+    const stretchZ = shape === 0 ? 0.88 : shape === 3 ? 1.06 : rng.range(0.95, 1.05);
 
     dummy.position.set(x, y, z);
     dummy.rotation.set(rng.range(-0.1, 0.1), rng.range(0, Math.PI * 2), rng.range(-0.1, 0.1));
-    dummy.scale.setScalar(radius);
+    dummy.scale.set(radius * stretchX, radius * stretchY, radius * stretchZ);
     dummy.updateMatrix();
     mesh.setMatrixAt(index, dummy.matrix);
+    caps.setMatrixAt(index, dummy.matrix);
 
     color.setHex(ORNAMENT_COLORS[index % ORNAMENT_COLORS.length] ?? ORNAMENT_COLORS[0]);
-    color.offsetHSL(rng.range(-0.02, 0.02), rng.range(-0.08, 0.06), rng.range(-0.06, 0.08));
+    color.offsetHSL(rng.range(-0.02, 0.02), rng.range(-0.08, 0.06), rng.range(-0.08, 0.08));
     mesh.setColorAt(index, color);
 
+    const top = radius * stretchY;
     threadPositions[index * 6] = x;
-    threadPositions[index * 6 + 1] = y + radius;
+    threadPositions[index * 6 + 1] = y + top;
     threadPositions[index * 6 + 2] = z;
     threadPositions[index * 6 + 3] = point.x;
     threadPositions[index * 6 + 4] = point.y + 0.02;
@@ -405,20 +436,91 @@ const buildBaubles = (
 
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  caps.instanceMatrix.needsUpdate = true;
+  caps.frustumCulled = false;
 
   const threadGeometry = new THREE.BufferGeometry();
   threadGeometry.setAttribute('position', new THREE.BufferAttribute(threadPositions, 3));
   const threads = new THREE.LineSegments(
     threadGeometry,
     new THREE.LineBasicMaterial({
-      color: 0xd9b978,
+      color: 0xe3c484,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.6,
       depthWrite: false,
     }),
   );
 
-  return { mesh, threads };
+  return { mesh, caps, threads };
+};
+
+const buildSnowClumps = (
+  branches: readonly Branch[],
+  detail: AtelierDetail,
+  rng: SeededRng,
+): THREE.InstancedMesh | null => {
+  const count = Math.min(detail.snowClumps, branches.length * 2);
+  if (count <= 0) return null;
+
+  const geometry = new THREE.IcosahedronGeometry(1, 1);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xdce8f3,
+    roughness: 0.88,
+    metalness: 0,
+    envMapIntensity: 0.45,
+  });
+  const mesh = new THREE.InstancedMesh(geometry, material, count);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const snowBright = new THREE.Color(0xeef6fd);
+  const snowCool = new THREE.Color(0xa9c2dd);
+
+  for (let index = 0; index < count; index += 1) {
+    const branch = branches[Math.floor(rng.next() * branches.length)];
+    if (!branch) continue;
+    const t = rng.range(0.32, 0.92);
+    const point = branchAt(branch, t);
+    const sx = rng.range(0.07, 0.15);
+    const sy = rng.range(0.035, 0.062);
+    const sz = rng.range(0.06, 0.13);
+    dummy.position.set(point.x, point.y + sy * 0.55 + 0.018, point.z);
+    dummy.rotation.set(0, rng.range(0, Math.PI * 2), 0);
+    dummy.scale.set(sx, sy, sz);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+    color.copy(snowCool).lerp(snowBright, rng.range(0.35, 0.9));
+    mesh.setColorAt(index, color);
+  }
+
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.frustumCulled = false;
+  return mesh;
+};
+
+const buildGarland = (): THREE.Mesh<THREE.TubeGeometry, THREE.MeshStandardMaterial> => {
+  const points: THREE.Vector3[] = [];
+  const segments = 150;
+  for (let index = 0; index <= segments; index += 1) {
+    const t = index / segments;
+    const y = 0.62 + t * (TREE_TIP_Y - 0.78);
+    const radius = treeRadiusAt(y) * 0.99 + 0.025;
+    const angle = t * Math.PI * 2 * 8.4 - 0.05;
+    points.push(new THREE.Vector3(Math.cos(angle) * radius, y - 0.045, Math.sin(angle) * radius));
+  }
+  const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.4);
+  const geometry = new THREE.TubeGeometry(curve, 220, 0.011, 4, false);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xd8b873,
+    roughness: 0.34,
+    metalness: 0.8,
+    emissive: 0x3d2808,
+    emissiveIntensity: 0.35,
+    envMapIntensity: 1.2,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  return mesh;
 };
 
 const buildFairyLights = (
@@ -523,6 +625,7 @@ const buildStar = (): {
   light: THREE.PointLight;
   glow: THREE.Sprite;
   halo: THREE.Sprite;
+  flare: THREE.Sprite;
   material: THREE.MeshStandardMaterial;
   texture: THREE.CanvasTexture;
 } => {
@@ -587,13 +690,29 @@ const buildStar = (): {
   halo.scale.setScalar(2.6);
   halo.layers.set(1);
 
+  // Four-point diffraction flare (v7.2.0): a thin optical cross over the glow.
+  const flareTexture = createStarFlareTexture();
+  const flare = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: flareTexture,
+      color: 0xffe9c4,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  flare.scale.setScalar(2.1);
+  flare.layers.set(1);
+
   const light = new THREE.PointLight(0xffd39a, 2.4, 12, 2);
 
   const group = new THREE.Group();
   group.position.y = TREE_HEIGHT + 0.26;
-  group.add(star, glow, halo, light);
+  group.add(star, glow, halo, flare, light);
 
-  return { group, light, glow, halo, material, texture: glowTexture };
+  return { group, light, glow, halo, flare, material, texture: glowTexture };
 };
 
 const buildSkirt = (): THREE.Group => {
@@ -642,6 +761,9 @@ export class ChristmasTree implements ChristmasTreeHandles {
 
   private readonly needleMesh: THREE.InstancedMesh;
   private readonly baubleMesh: THREE.InstancedMesh;
+  private readonly baubleCaps: THREE.InstancedMesh;
+  private readonly snowClumps: THREE.InstancedMesh | null;
+  private readonly garland: THREE.Mesh<THREE.TubeGeometry, THREE.MeshStandardMaterial> | null;
   private readonly threadMesh: THREE.LineSegments;
   private readonly fairyLights: THREE.Points;
   private readonly starHandle: ReturnType<typeof buildStar>;
@@ -675,8 +797,11 @@ export class ChristmasTree implements ChristmasTreeHandles {
 
     const baubles = buildBaubles(branches, detail, rng);
     this.baubleMesh = baubles.mesh;
+    this.baubleCaps = baubles.caps;
     this.threadMesh = baubles.threads;
     this.baubleMesh.frustumCulled = false;
+    this.snowClumps = buildSnowClumps(branches, detail, rng);
+    this.garland = detail.garland > 0 ? buildGarland() : null;
 
     this.fairyLights = buildFairyLights(detail, rng, {
       time: this.fairyTime,
@@ -692,7 +817,8 @@ export class ChristmasTree implements ChristmasTreeHandles {
     this.keyLight = new THREE.PointLight(0xffc887, 2.8, 10, 2);
     this.keyLight.position.set(0.4, 2.2, 1.8);
     this.rimLight = new THREE.DirectionalLight(0x9ec8ff, 1.5);
-    this.rimLight.position.set(-4, 6, -5);
+    // Rim light comes from the moon in the upper-right of the frame.
+    this.rimLight.position.set(6, 6, -6);
 
     this.group.add(
       this.trunk,
@@ -701,12 +827,15 @@ export class ChristmasTree implements ChristmasTreeHandles {
       this.branchMesh,
       this.needleMesh,
       this.baubleMesh,
+      this.baubleCaps,
       this.threadMesh,
       this.fairyLights,
       this.star,
       this.keyLight,
       this.rimLight,
     );
+    if (this.snowClumps) this.group.add(this.snowClumps);
+    if (this.garland) this.group.add(this.garland);
     this.group.position.y = TREE_BASE_Y;
   }
 
@@ -770,6 +899,9 @@ export class ChristmasTree implements ChristmasTreeHandles {
     this.starHandle.glow.scale.setScalar((1.0 + this.energy * 0.55) * pulse);
     this.starHandle.halo.scale.setScalar((2.4 + this.energy * 1.1) * pulse);
     this.starHandle.halo.material.opacity = 0.22 + this.energy * 0.12;
+    const flareScale = (1.8 + this.energy * 0.7) * (1 + Math.sin(elapsed * 0.9 + 1.2) * 0.04);
+    this.starHandle.flare.scale.set(flareScale, flareScale, 1);
+    this.starHandle.flare.material.opacity = 0.62 + this.energy * 0.22;
     this.star.rotation.y = elapsed * 0.16;
     this.star.rotation.z = Math.sin(elapsed * 0.45) * 0.035;
     this.baubleMesh.rotation.y = Math.sin(elapsed * 0.12) * 0.006;
@@ -798,7 +930,6 @@ export class ChristmasTree implements ChristmasTreeHandles {
       }
     });
     for (const material of materials) material.dispose();
-    this.starHandle.texture.dispose();
     this.group.clear();
   }
 }

@@ -18,19 +18,20 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --ink: #04050a;
-  --ink-soft: #0a0d14;
-  --ink-raised: #10141d;
+  --ink: #050812;
+  --ink-soft: #0a101c;
+  --ink-raised: #111a29;
   --text: #f6f1e7;
-  --text-muted: rgba(246, 241, 231, 0.74);
-  --text-faint: rgba(246, 241, 231, 0.52);
+  --text-muted: rgba(246, 241, 231, 0.76);
+  --text-faint: rgba(246, 241, 231, 0.54);
   --gold: #d8b36a;
   --gold-bright: #f2dfae;
   --gold-deep: #9a7638;
-  --frost: #b9cde4;
+  --frost: #a6c8e8;
+  --aurora: #7fe3c0;
   --wine: #8e1f2b;
-  --line: rgba(246, 241, 231, 0.14);
-  --line-gold: rgba(216, 179, 106, 0.3);
+  --line: rgba(208, 226, 246, 0.15);
+  --line-gold: rgba(226, 190, 126, 0.34);
   --font-display: 'Playfair Display', 'Be Vietnam Pro', Georgia, serif;
   --font-body:
     'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -147,15 +148,15 @@ a {
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(120% 90% at 50% 108%, rgba(206, 132, 66, 0.14), transparent 58%),
+    radial-gradient(120% 88% at 50% 108%, rgba(214, 142, 76, 0.13), transparent 58%),
+    radial-gradient(50% 40% at 74% 10%, rgba(127, 180, 230, 0.06), transparent 70%),
     linear-gradient(
       180deg,
-      rgba(4, 5, 10, 0.72) 0%,
-      transparent 22%,
-      transparent 72%,
-      rgba(4, 5, 10, 0.58) 100%
+      rgba(4, 8, 18, 0.44) 0%,
+      transparent 17%,
+      transparent 74%,
+      rgba(4, 8, 18, 0.56) 100%
     );
-  mix-blend-mode: normal;
 }
 
 /* --------------------------------------------------------------------------
@@ -191,6 +192,10 @@ a {
   height: 32px;
   border: 1px solid var(--line-gold);
   border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, rgba(242, 223, 174, 0.2), rgba(8, 14, 24, 0.35));
+  box-shadow:
+    0 0 22px rgba(216, 179, 106, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.14) inset;
   color: var(--gold-bright);
   font-family: var(--font-display);
   font-size: 0.98rem;
@@ -217,9 +222,10 @@ a {
   align-items: center;
   gap: 0.55rem;
   padding: 0.55rem 0.9rem;
-  border: 1px solid transparent;
+  border: 1px solid rgba(208, 226, 246, 0.12);
   border-radius: 999px;
-  background: transparent;
+  background: rgba(8, 14, 26, 0.3);
+  backdrop-filter: blur(8px);
   color: var(--text-muted);
   font-size: 0.72rem;
   letter-spacing: 0.16em;
@@ -232,8 +238,8 @@ a {
 }
 
 .ghost-button:hover {
-  border-color: var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--line-gold);
+  background: rgba(20, 32, 50, 0.48);
   color: var(--text);
 }
 
@@ -284,6 +290,17 @@ a {
   line-height: 1.08;
   letter-spacing: -0.01em;
   text-wrap: balance;
+  text-shadow: 0 2px 26px rgba(3, 8, 18, 0.6);
+}
+
+.scene-eyebrow::after {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 1px;
+  margin-top: 0.65rem;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  opacity: 0.72;
 }
 
 .scene-subtitle {
@@ -775,9 +792,12 @@ a {
   border: 1px solid var(--line-gold);
   border-radius: 3px;
   background:
-    linear-gradient(150deg, rgba(20, 24, 33, 0.9), rgba(6, 8, 13, 0.92)), rgba(6, 8, 13, 0.9);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(18px) saturate(1.1);
+    radial-gradient(110% 80% at 100% 0%, rgba(127, 180, 230, 0.1), transparent 58%),
+    linear-gradient(150deg, rgba(19, 27, 42, 0.9), rgba(5, 8, 14, 0.94));
+  box-shadow:
+    var(--shadow-card),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  backdrop-filter: blur(18px) saturate(1.15);
   opacity: 0;
   transform: translateY(18px) scale(0.985);
   transition:
@@ -1016,7 +1036,7 @@ a {
   padding: 0.95rem 1.6rem;
   border: 1px solid rgba(242, 223, 174, 0.7);
   border-radius: 999px;
-  background: linear-gradient(140deg, #f2dfae, #d8b36a 58%, #b98f4c);
+  background: linear-gradient(140deg, #f7e7bd, #dfbb74 56%, #b88c48);
   color: #1a1206;
   font-size: 0.74rem;
   font-weight: 500;
@@ -1183,6 +1203,7 @@ a {
 
 .intro .primary-button {
   position: relative;
+  overflow: hidden;
   animation: intro-halo 3.2s ease-out 2.8s infinite;
 }
 
@@ -1190,7 +1211,6 @@ a {
   content: '';
   position: absolute;
   inset: 0;
-  clip-path: inset(0 round 999px);
   background: linear-gradient(
     105deg,
     transparent 30%,
@@ -1368,8 +1388,11 @@ html[data-ready='true'] .intro .intro-signature {
   border: 1px solid var(--line-gold);
   border-radius: 4px;
   background:
-    linear-gradient(160deg, rgba(18, 22, 31, 0.98), rgba(5, 7, 12, 0.99)), var(--ink-soft);
-  box-shadow: var(--shadow-card);
+    radial-gradient(90% 38% at 50% 0%, rgba(127, 180, 230, 0.09), transparent 72%),
+    linear-gradient(160deg, rgba(17, 25, 40, 0.98), rgba(5, 8, 14, 0.99));
+  box-shadow:
+    var(--shadow-card),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
 }
 
 .sheet-head {
@@ -1819,8 +1842,11 @@ select option {
   border: 1px solid var(--line-gold);
   border-radius: 4px;
   background:
-    linear-gradient(160deg, rgba(18, 22, 31, 0.98), rgba(5, 7, 12, 0.99)), var(--ink-soft);
-  box-shadow: var(--shadow-card);
+    radial-gradient(90% 38% at 50% 0%, rgba(127, 180, 230, 0.09), transparent 72%),
+    linear-gradient(160deg, rgba(17, 25, 40, 0.98), rgba(5, 8, 14, 0.99));
+  box-shadow:
+    var(--shadow-card),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
 }
 
 .consent-panel h2 {

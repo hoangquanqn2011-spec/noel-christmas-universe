@@ -1,13 +1,16 @@
 # Handover checklist
 
-For the next maintainer, reviewer or AI agent taking over NOËL at `v7.1.0`.
+For the next maintainer, reviewer or AI agent taking over NOËL at `v7.2.0`.
 P7 — Official Edition shipped on 2026-12-22 as `7.0.0` (P6 closed at `v6.0.0`;
-maintenance `6.1.0` audio and `6.2.0` scenery). `7.1.0` is a maintenance
-release: Settings adds the install/offline/update PWA lifecycle with browser
-coverage, and the high-DPR reference benchmark is archived. The source and
+maintenance `6.1.0` audio and `6.2.0` scenery). `7.1.0` added the
+install/offline/update PWA lifecycle and archived the high-DPR reference
+benchmark. `7.2.0` is the **Luminous Atelier** maintenance release: a
+procedural graphics overhaul of the clearing and seven worlds, documented in
+[`GRAPHICS-OVERHAUL.md`](GRAPHICS-OVERHAUL.md) and ADR-046. The source and
 procedural artwork are MIT licensed; tags remain annotated unsigned. The
 repository is back in maintenance mode: a new phase needs explicit owner
-approval. Evidence is in [`P7-GATE.md`](P7-GATE.md) and
+approval. Evidence is in [`P7-GATE.md`](P7-GATE.md),
+[`GRAPHICS-OVERHAUL.md`](GRAPHICS-OVERHAUL.md) and
 [`benchmarks/README.md`](benchmarks/README.md).
 
 ## 1. Read first (30 minutes)
@@ -43,9 +46,9 @@ npx playwright install chromium   # if Chrome is not installed locally
 npm run test:browser      # Playwright journeys + axe; slow under software GL
 ```
 
-Expected at `v7.1.0`: `npm run verify` passes with zero warnings (integrity
+Expected at `v7.2.0`: `npm run verify` passes with zero warnings (integrity
 checks, unit tests, bundle budget), `npm run package:release` packages `dist/`
-twice, confirms identical bytes, writes `release/noel-v7.1.0-dist.zip` plus
+twice, confirms identical bytes, writes `release/noel-v7.2.0-dist.zip` plus
 `.sha256` and prints the checksum; browser tests cover the clearing, seven
 worlds, offline reload, PWA install/offline/update UI, completion loop,
 settings, governor, camera consent and axe checks. A clean clone
