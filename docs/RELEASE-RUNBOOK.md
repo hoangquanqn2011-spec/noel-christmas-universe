@@ -105,10 +105,11 @@ migration is needed. `v7.0.0` adds the additive `noel.visits.v1` key; `v7.1.0`
 and `v7.2.0` add no storage key and no server data surface; `v7.3.0` adds no
 storage key either, and its only new data surface is the opt-in URL fragment
 `#to=&from=&msg=` for greeting cards (documented in
-[`PRIVACY.md`](PRIVACY.md) §8), which is ignored by older builds. Each release
-changes the versioned cache name (`noel-shell-7.3.0`): an older build ignores
-extra keys or fragments, and the older service worker replaces the newer cache
-on the next visit.
+[`PRIVACY.md`](PRIVACY.md) §8), which is ignored by older builds. `v7.3.1` adds
+no data surface at all (greeting UX polish, docs screenshots, benchmark
+archive). Each release changes the versioned cache name (`noel-shell-7.3.1`): an
+older build ignores extra keys or fragments, and the older service worker
+replaces the newer cache on the next visit.
 
 ```bash
 # 1. Open an incident record from docs/templates/INCIDENT.md.

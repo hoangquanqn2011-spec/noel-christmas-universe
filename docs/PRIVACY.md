@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-25 · Version: 7.3.0
+Effective: 2026-12-25 · Version: 7.3.1 (data inventory unchanged since 7.3.0)
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what

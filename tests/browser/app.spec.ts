@@ -812,6 +812,8 @@ test('fills the world atlas and opens the star finale after all seven worlds', a
 test('reveals a shared greeting card with countdown, reply and clean accessibility', async ({
   page,
 }) => {
+  // Scene startup, dialog steps and axe are slow under CI software WebGL.
+  test.slow();
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 
@@ -859,8 +861,9 @@ test('reveals a shared greeting card with countdown, reply and clean accessibili
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Vào khu rừng' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('[data-ui="intro"]')).toBeVisible();
-  await enterClearing(page);
+  // A card arriving over the intro enters the clearing in one step.
+  await expect(page.locator('[data-ui="intro"]')).toBeHidden();
+  await expect(page.locator('[data-ui="stage"]')).toBeVisible();
   const open = page.locator('[data-ui="greeting-open"]');
   await expect(open).toBeVisible();
   await open.click();
@@ -872,6 +875,9 @@ test('reveals a shared greeting card with countdown, reply and clean accessibili
 test('composes a greeting card, shares, copies a link and falls back to manual copy', async ({
   page,
 }) => {
+  // Scene startup, compose/share/copy steps and axe exceed the default CI
+  // timeout under software WebGL.
+  test.slow();
   const before = await readSnapshot(page);
   test.skip(!before.webglAvailable, 'WebGL2 is unavailable in this browser.');
 

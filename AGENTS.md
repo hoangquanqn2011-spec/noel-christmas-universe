@@ -174,7 +174,11 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `7.3.0` — **Greeting & Aurora**, a maintenance release on 2026-12-25
+- Version: `7.3.1` — a small maintenance follow-up to `7.3.0` **Greeting &
+  Aurora** on 2026-12-25 (shared greeting card enters the clearing in one click
+  when it opens over the intro, synchronous Web Share failures stay recoverable,
+  documentation screenshots refreshed with `docs/assets/p4-greeting.jpg`, and
+  `docs/benchmarks/graphics-7.3-after.json` archived; no data-surface change),
   after `7.2.0` **Luminous Atelier** (2026-12-24), `7.1.0` (PWA lifecycle and
   high-DPR evidence, 2026-12-23) and P7 **Official Edition** (`7.0.0`,
   2026-12-22). P6 closed at `6.0.0` on 2026-12-17; maintenance `6.1.0` audio and
@@ -189,7 +193,11 @@ A change is not ready when any of these fail, even if the feature "works".
   stars in the aurora sky gated by motion and aurora, and a tier-gated light
   ribbon around the fir (ADR-047); no new dependency, storage key, analytics or
   third-party request, and the URL fragment surface is documented in
-  [`docs/PRIVACY.md`](docs/PRIVACY.md) §8. Source and procedural artwork are MIT
+  [`docs/PRIVACY.md`](docs/PRIVACY.md) §8. `7.3.1` enters the clearing in one
+  click from a shared card over the intro, guards synchronous Web Share throws,
+  refreshes documentation screenshots (adding `p4-greeting.jpg`) and archives
+  `docs/benchmarks/graphics-7.3-after.json`; no data-surface change. Source and
+  procedural artwork are MIT
   licensed (`LICENSE`). The repository is in maintenance mode; a new phase needs
   explicit owner approval. Evidence:
   [`docs/P6-GATE.md`](docs/P6-GATE.md), [`docs/P7-GATE.md`](docs/P7-GATE.md),

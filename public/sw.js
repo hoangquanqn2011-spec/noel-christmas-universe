@@ -7,7 +7,7 @@
  * network-first (a fresh deploy wins when online) and falls back to the cached
  * shell; static assets are cache-first with a background refresh.
  */
-const CACHE_VERSION = '7.3.0';
+const CACHE_VERSION = '7.3.1';
 const CACHE_PREFIX = 'noel-';
 const CACHE_NAME = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 
