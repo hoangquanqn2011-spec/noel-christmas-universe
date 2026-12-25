@@ -284,6 +284,24 @@ export const vi = {
   'atelier.star.finaleTitle': 'Bảy thế giới, một điều ước.',
   'atelier.star.finaleBody':
     'Bạn đã đi qua cả bảy món quà. Điều ước cuối cùng không còn là một món quà nữa — đó là điều bạn mang theo khi trở lại khoảng rừng.',
+  'greeting.open': 'Gửi thiệp',
+  'greeting.to': 'Gửi đến',
+  'greeting.from': 'Người gửi',
+  'greeting.message': 'Lời chúc',
+  'greeting.copy': 'Sao chép liên kết',
+  'greeting.close': 'Đóng',
+  'greeting.link': 'Liên kết thiệp',
+  'greeting.empty': 'Hãy viết lời chúc trước.',
+  'greeting.copied': 'Đã sao chép liên kết.',
+  'greeting.manual': 'Hãy tự sao chép liên kết ở trên.',
+  'greeting.dear': 'Gửi {name},',
+  'greeting.title': 'Bạn có một tấm thiệp',
+  'greeting.enter': 'Vào khu rừng',
+  'greeting.reply': 'Gửi lại một tấm',
+  'greeting.countdown': 'Còn {n} đêm nữa đến Giáng sinh',
+  'greeting.today': 'Chúc mừng Giáng sinh!',
+  'greeting.eve': 'Đêm nay là đêm Giáng sinh',
+  'greeting.share': 'Chia sẻ',
 } as const;
 
 export type TranslationKey = keyof typeof vi;

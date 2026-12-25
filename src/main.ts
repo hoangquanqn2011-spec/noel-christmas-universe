@@ -1,4 +1,5 @@
 import '@/ui/styles.css';
+import { installGreeting } from '@/features/greeting/greeting';
 import { App } from '@/app/App';
 import { installDebugApi } from '@/app/debug';
 
@@ -10,4 +11,5 @@ if (!root) {
 
 const app = new App(root);
 app.start();
+installGreeting();
 installDebugApi(app);

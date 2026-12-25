@@ -1,9 +1,11 @@
 # Device matrix, thermal and battery protocol
 
-Status: **v7.2.0**. This page separates what has actually been measured from
+Status: **v7.3.0**. This page separates what has actually been measured from
 what is emulated and what remains unmeasured. A row only moves to "measured"
 when the evidence file is committed with the environment fields described
-below.
+below. `v7.3.0` adds the greeting card and the light-ribbon/shooting-star
+shaders without a new performance claim; mobile, low-end GPU, thermal and
+battery rows remain unmeasured.
 
 ## 1. Current matrix
 

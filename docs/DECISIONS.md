@@ -998,6 +998,35 @@ Evidence is archived as before/after benchmarks (`graphics-7.2-before.json`,
 `graphics-7.2-after.json`) and refreshed screenshots. Performance on mobile,
 thermal/battery and true 4K remains explicitly unmeasured.
 
+## ADR-047 — Greeting card, native share and sky/lights polish as maintenance release 7.3.0
+
+**Date:** 2026-12-25 · **Status:** accepted · **Maintenance:** v7.3.0
+
+**Decision:** integrate the owner's four-commit upgrade patch as maintenance
+release `7.3.0` ("Greeting & Aurora") rather than opening a new phase. The
+release adds the shareable greeting card dialog with `#to=&from=&msg=` links,
+countdown, reply prefill, native Web Share when available and clipboard/manual
+copy fallback; a tier-gated additive light ribbon around the fir; and shooting
+stars in the existing blue-hour sky shader. The patch's older aurora/moon hunk
+is not applied: the tuned 7.2.0 two-curtain aurora, moon and palette stay in
+place, and the shooting star is gated by `uMotion` and `uAurora`.
+
+**Why:** the greeting/countdown work is a user-facing feature the owner asked to
+ship, and the tree/sky additions fit the Luminous Atelier direction without
+reopening the P4–P7 gates. Merging selectively preserves the 7.2.0 art
+direction, the procedural fallback and the no-new-storage/no-new-dependency
+constraints. The URL fragment is a new documented data surface, so
+`docs/PRIVACY.md` is updated in the same PR.
+
+**Consequences:** the greeting fields exist only in the URL fragment a visitor
+chooses to copy or share (browsers do not send fragments to the server); the app
+never reads the clipboard and invokes Web Share only from a click. There is no
+new storage key, dependency, remote request or analytics. The only budget change
+is the initial-JS raw/gzip ceiling (+10 kB / +2 kB); initial CSS stays inside its
+original 40 kB raw / 9 kB gzip budget. The ribbon count scales with tier and all
+new strings exist in Vietnamese and English. Performance on mobile, thermal and
+battery remain unmeasured as recorded in `DEVICE-MATRIX.md`.
+
 ## Open decisions
 
 | Topic                   | Needed by   | Notes                                                                                                                      |

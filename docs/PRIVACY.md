@@ -1,6 +1,6 @@
 # Privacy — data inventory
 
-Effective: 2026-12-23 · Version: 7.1.0
+Effective: 2026-12-25 · Version: 7.3.0
 
 NOËL is designed privacy-first. The instrument has no backend, no account system
 and no analytics. This page states exactly what the app touches today and what
@@ -8,14 +8,15 @@ remains gated behind explicit consent.
 
 ## 1. What NOËL collects
 
-| Data                                                                                 | Where                                  | Why                                                                               | Retention                                                 |
-| ------------------------------------------------------------------------------------ | -------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1`  | Remember the user's choices on this device                                        | Until the user clears site data                           |
-| Opened gift worlds and whether the star was opened (v7.0.0)                          | `localStorage` key `noel.visits.v1`    | Show the local world atlas and unlock the star finale when complete               | Until the user clears site data                           |
-| Camera frames, only after the user enables gestures (P3)                             | In-memory video element                | Locate hands on this device                                                       | Discarded when the stream stops                           |
-| Offline-cached app shell and same-origin assets (v7.0.0)                             | Browser Cache Storage (`noel-shell-*`) | Open the built app without a network after the first visit                        | Replaced on the next version or when site data is cleared |
-| Install/offline/update lifecycle state (v7.1.0)                                      | In-memory DOM state only               | Show online/offline, installed, offline-ready and update-ready status in Settings | Discarded when the page unloads                           |
-| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                      | Drive the pointer, gesture state, constellation and hand camera                   | Discarded when tracking stops                             |
+| Data                                                                                 | Where                                                      | Why                                                                               | Retention                                                                                    |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Language, quality, motion, environment id, sound, volume, performance-HUD preference | `localStorage` key `noel.settings.v1`                      | Remember the user's choices on this device                                        | Until the user clears site data                                                              |
+| Opened gift worlds and whether the star was opened (v7.0.0)                          | `localStorage` key `noel.visits.v1`                        | Show the local world atlas and unlock the star finale when complete               | Until the user clears site data                                                              |
+| Camera frames, only after the user enables gestures (P3)                             | In-memory video element                                    | Locate hands on this device                                                       | Discarded when the stream stops                                                              |
+| Offline-cached app shell and same-origin assets (v7.0.0)                             | Browser Cache Storage (`noel-shell-*`)                     | Open the built app without a network after the first visit                        | Replaced on the next version or when site data is cleared                                    |
+| Install/offline/update lifecycle state (v7.1.0)                                      | In-memory DOM state only                                   | Show online/offline, installed, offline-ready and update-ready status in Settings | Discarded when the page unloads                                                              |
+| Hand landmarks and derived features, only while tracking (P3)                        | In-memory objects                                          | Drive the pointer, gesture state, constellation and hand camera                   | Discarded when tracking stops                                                                |
+| Greeting card fields and shared links (v7.3.0)                                       | URL fragment `#to=…&from=…&msg=…` and in-memory form state | Let a visitor compose a card and open a card someone shared                       | Only in the link the visitor copies or shares and the open address bar; never stored by NOËL |
 
 That is the complete list. No value is sent to a server. Camera frames are never
 recorded, stored, uploaded or turned into an image file; only derived hand
@@ -40,13 +41,19 @@ features exist in memory while the camera is active.
   third-party runtime scripts. Fonts are bundled and the favicon is local.
 - No third-party audio or media. Sound is synthesized locally from oscillators
   and a generated noise buffer; no sample, stream or font-like binary is fetched.
+- No clipboard reading. The greeting card writes a link to the clipboard only
+  after an explicit **Copy link** click and never reads clipboard contents.
+- No automatic sharing. Native Web Share is invoked only from the visitor's
+  **Share** click and only when the browser exposes it.
 - No personal data is sent to the project owner or any processor.
 
 ## 3. Local processing
 
 The shipped Atelier scene runs entirely on the GPU. Tree geometry, gift boxes,
-ribbons, snow, sky, ground, distant pines and the canvas textures are built in
-memory from deterministic code. Since `v5.0.0` the scene can also read static
+ribbons, the light ribbon, snow, sky, ground, distant pines and the canvas
+textures are built in memory from deterministic code; the shooting star is
+computed inside the sky shader. None of these read user data. Since `v5.0.0` the
+scene can also read static
 CC0 files from its own origin — one HDRI, four albedo/normal/roughness texture
 sets and one small glTF mesh with its three maps — to light, texture and dress
 it. Those requests carry no user data, set no cookie and are served from the
@@ -263,14 +270,44 @@ update flow shows a notice and reload button; no automatic reload replaces the
 scene. These state changes emit the local `pwa:changed` event and use no
 network request, cookie or analytics.
 
-Shareable links use the query parameter `?gift=<id>` (or a matching hash). The
-selected world is mirrored into the address bar with `history.replaceState`, so
-it never leaves the device by itself; nothing else in the URL is stored.
+### Greeting links (v7.3.0)
+
+Since `v7.3.0` a visitor can compose a greeting card in a native dialog. The
+card fields are optional `to` and `from` (each trimmed and clamped to 40 code
+points) and a required `msg` (trimmed and clamped to 240 code points). They are
+encoded with `URLSearchParams` into the URL fragment `#to=...&from=...&msg=...`
+and rendered as text only.
+
+- The app builds the link in memory while the dialog is open. It places the
+  fields in the address bar and link field only after the visitor clicks **Copy
+  link** or **Share**; nothing is written to `localStorage`, cookies, Cache
+  Storage or analytics.
+- **Copy link** calls `navigator.clipboard.writeText()` only from that click. If
+  the API is missing or permission is denied, the dialog reveals the link,
+  focuses and selects it for manual copying; the app never reads the clipboard.
+- **Share** calls `navigator.share({ title, url })` only from that click and only
+  when the browser exposes it; the native share sheet is controlled by the
+  browser and OS. The app does not inspect the chosen target or handle a share
+  itself.
+- The fragment is client-side: browsers do not include it in the HTTP request
+  for the page. NOËL itself never sends the greeting fields to GitHub Pages or
+  any other server; they reach another person only if the visitor chooses to
+  send the copied or shared link. Opening such a link parses the fragment in
+  memory and displays the text; an invalid or message-less fragment is ignored.
+
+Shareable links also use the query parameter `?gift=<id>` (or a matching hash).
+The selected world is mirrored into the address bar with `history.replaceState`,
+so it never leaves the device by itself; the `gift` parameter is the only query
+field the app writes.
 
 ## 9. Children and sensitive data
 
 The experience is family-friendly and does not ask for a name, email, account,
-location or any sensitive attribute. There is no chat or user-generated content.
+location or any sensitive attribute. It has no chat, comments or public
+profiles. The optional greeting card lets a visitor type a recipient, sender and
+message; those fields stay in memory and, only if the visitor copies or shares
+the link, in its URL fragment as described in section 8. They are not sent to or
+stored by NOËL.
 
 ## 10. User controls
 

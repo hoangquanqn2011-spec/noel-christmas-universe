@@ -127,7 +127,10 @@ const REQUIRED_FILES = [
   'src/features/atelier/worlds.ts',
   'src/features/atelier/motes.ts',
   'src/features/atelier/passages.ts',
+  'src/features/atelier/ribbon.ts',
   'src/features/atelier/scenery.ts',
+  'src/features/greeting/greeting.css',
+  'src/features/greeting/greeting.ts',
   'src/features/environments/EnvironmentMixer.ts',
   'src/features/gestures/FeatureExtractor.ts',
   'src/features/gestures/GestureStateMachine.ts',
@@ -160,6 +163,8 @@ const REQUIRED_FILES = [
   'tests/fixtures/hands.ts',
   'tests/unit/environments.test.ts',
   'tests/unit/grab.test.ts',
+  'tests/unit/greeting.test.ts',
+  'tests/unit/ribbon.test.ts',
   'tests/unit/hand-camera.test.ts',
   'tests/unit/hearth.test.ts',
   'tests/unit/worlds.test.ts',
@@ -785,15 +790,20 @@ await check('release packaging and P6 handover evidence', async () => {
   assert(
     /Version: \d+\.\d+\.\d+/.test(privacy) &&
       privacy.includes('Adaptive governor (v6.0.0)') &&
-      privacy.includes('Procedural audio (v6.1.0)'),
-    'docs/PRIVACY.md must document the governor and procedural audio data surfaces.',
+      privacy.includes('Procedural audio (v6.1.0)') &&
+      privacy.includes('Greeting links (v7.3.0)') &&
+      privacy.includes('navigator.clipboard.writeText') &&
+      privacy.includes('navigator.share'),
+    'docs/PRIVACY.md must document the governor, audio and v7.3.0 greeting data surfaces.',
   );
 
   const architecture = await read('docs/ARCHITECTURE.md');
   assert(
     architecture.includes('Adaptive governor (v6.0.0)') &&
-      architecture.includes('Procedural audio (v6.1.0)'),
-    'docs/ARCHITECTURE.md must record the P6 governor and the 6.1.0 audio architecture.',
+      architecture.includes('Procedural audio (v6.1.0)') &&
+      architecture.includes('Greeting card and sky/lights additions (v7.3.0)') &&
+      architecture.includes('RIBBON_COUNTS'),
+    'docs/ARCHITECTURE.md must record the P6 governor, 6.1.0 audio and 7.3.0 greeting/ribbon architecture.',
   );
 
   const report = JSON.parse(await read('docs/benchmarks/p6-atelier.json'));

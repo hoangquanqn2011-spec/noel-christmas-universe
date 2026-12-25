@@ -101,11 +101,14 @@ The fastest live rollback is redeploying a previous tag through a
 `workflow_dispatch` of the existing Pages workflow. It rebuilds that tag from
 source with its pinned assets; nothing is copied between branches and
 `localStorage` schema `noel.settings.v1` is unchanged across P4–P7, so no data
-migration is needed. `v7.0.0` adds the additive `noel.visits.v1` key, and
-`v7.1.0` added no storage key and `v7.2.0` adds neither a storage key nor a data
-surface; each only changes the versioned cache name (`noel-shell-7.2.0`): an
-older build ignores the extra key, and the older service worker replaces the
-newer cache on the next visit.
+migration is needed. `v7.0.0` adds the additive `noel.visits.v1` key; `v7.1.0`
+and `v7.2.0` add no storage key and no server data surface; `v7.3.0` adds no
+storage key either, and its only new data surface is the opt-in URL fragment
+`#to=&from=&msg=` for greeting cards (documented in
+[`PRIVACY.md`](PRIVACY.md) §8), which is ignored by older builds. Each release
+changes the versioned cache name (`noel-shell-7.3.0`): an older build ignores
+extra keys or fragments, and the older service worker replaces the newer cache
+on the next visit.
 
 ```bash
 # 1. Open an incident record from docs/templates/INCIDENT.md.

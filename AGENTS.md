@@ -106,6 +106,10 @@ A change is not ready when any of these fail, even if the feature "works".
 - Local surface: `localStorage` (`noel.settings.v1` and, since `7.0.0`,
   `noel.visits.v1`) plus a same-origin, versioned Cache Storage offline shell.
   No network requests to third parties, no microphone capture, no analytics.
+- The greeting card (since `7.3.0`) may place optional `to`/`from`/`msg` text in
+  the URL fragment only when the visitor presses **Copy link** or **Share**. It
+  must never persist those fields, read the clipboard or call `navigator.share`
+  outside a user click; `docs/PRIVACY.md` §8 owns the surface.
 - Particle targets are generated locally in a worker; the worker receives only
   a state id and a particle count.
 - Camera access requires an explicit user action, an on-screen explanation,
@@ -170,20 +174,27 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `7.2.0` — **Luminous Atelier**, a graphics-overhaul maintenance
-  release on 2026-12-24 after `7.1.0` (PWA lifecycle and high-DPR evidence,
-  2026-12-23) and P7 **Official Edition** (`7.0.0`, 2026-12-22). P6 closed at
-  `6.0.0` on 2026-12-17; maintenance `6.1.0` audio and `6.2.0` scenery. `7.2.0`
-  rebuilds the clearing's art direction around a moonlit blue-hour aurora sky,
-  mountain ridges, living snow ground with a frozen pond, frosted fir with snow
-  clumps and garland, patterned wrap with wax seals, layered snowfall, film
-  halation/dither and richer seven-world sets — all procedural, tier-gated and
-  documented in [`docs/GRAPHICS-OVERHAUL.md`](docs/GRAPHICS-OVERHAUL.md)
-  (ADR-046). Source and procedural artwork are MIT licensed (`LICENSE`). The
-  repository is in maintenance mode; a new phase needs explicit owner approval.
-  Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
-  [`docs/P7-GATE.md`](docs/P7-GATE.md), [`docs/HANDOVER.md`](docs/HANDOVER.md)
-  and [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- Version: `7.3.0` — **Greeting & Aurora**, a maintenance release on 2026-12-25
+  after `7.2.0` **Luminous Atelier** (2026-12-24), `7.1.0` (PWA lifecycle and
+  high-DPR evidence, 2026-12-23) and P7 **Official Edition** (`7.0.0`,
+  2026-12-22). P6 closed at `6.0.0` on 2026-12-17; maintenance `6.1.0` audio and
+  `6.2.0` scenery. `7.2.0` rebuilds the clearing's art direction around a
+  moonlit blue-hour aurora sky, mountain ridges, living snow ground with a
+  frozen pond, frosted fir with snow clumps and garland, patterned wrap with wax
+  seals, layered snowfall, film halation/dither and richer seven-world sets — all
+  procedural, tier-gated and documented in
+  [`docs/GRAPHICS-OVERHAUL.md`](docs/GRAPHICS-OVERHAUL.md) (ADR-046). `7.3.0`
+  adds the shareable greeting card (`#to=&from=&msg=`, native Web Share when
+  available, clipboard/manual fallback, countdown and reply prefill), shooting
+  stars in the aurora sky gated by motion and aurora, and a tier-gated light
+  ribbon around the fir (ADR-047); no new dependency, storage key, analytics or
+  third-party request, and the URL fragment surface is documented in
+  [`docs/PRIVACY.md`](docs/PRIVACY.md) §8. Source and procedural artwork are MIT
+  licensed (`LICENSE`). The repository is in maintenance mode; a new phase needs
+  explicit owner approval. Evidence:
+  [`docs/P6-GATE.md`](docs/P6-GATE.md), [`docs/P7-GATE.md`](docs/P7-GATE.md),
+  [`docs/HANDOVER.md`](docs/HANDOVER.md) and
+  [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
   field, snowfall, a layer-filtered depth-of-field pass, bloom and a film grade.
   Since `5.0.0` it is lit by a pinned CC0 HDRI through a PMREM environment,
@@ -193,8 +204,11 @@ A change is not ready when any of these fail, even if the feature "works".
   normal. Since `7.2.0` the blue-hour sky, aurora curtain, visible moon, ridge
   ring, mist band, frozen pond, snow clumps, garland, star flare, wrap patterns,
   wax seals and three-layer snowfall are procedural additions gated by
-  `detail.ts`; the seven worlds live in `worlds.ts`/`world-staging.ts`/`hearth.ts`
-  with world-aware ground warm pool and shadow. All scenery is optional: a build
+  `detail.ts`; since `7.3.0` the sky also draws shooting stars gated by `uMotion`
+  and `uAurora`, and `ribbon.ts` winds a tier-gated light ribbon around the fir
+  on the depth-excluded layer; the seven worlds live in
+  `worlds.ts`/`world-staging.ts`/`hearth.ts` with world-aware ground warm pool
+  and shadow. All scenery is optional: a build
   without `npm run setup:scenery` keeps the procedural look and reports
   `realis.hdri: false`. Since `6.0.0`, `QualityGovernor` adapts render scale in
   every quality mode from the `0.5 s` p95 frame sample and may step tiers only in
@@ -236,7 +250,10 @@ A change is not ready when any of these fail, even if the feature "works".
   `7.1.0`, Settings → App & offline shows online/offline and shell readiness,
   offers **Install app** from `beforeinstallprompt` and **Reload to update** when
   a newer worker takes control; all lifecycle state is in memory, exposed via
-  `snapshot().pwa` and `pwa:changed`, and never reloads automatically.
+  `snapshot().pwa` and `pwa:changed`, and never reloads automatically. Since
+  `7.3.0`, `src/features/greeting/greeting.ts` mounts the shareable greeting
+  dialog inside the atelier layer; its fields live only in the URL fragment a
+  visitor copies or shares, never in storage.
 - Release: `npm run package:release` deterministically zips `dist/` and writes a
   sibling `.sha256`; Release publishes both assets. Rollback/incident flows were
   drilled live; templates live in `docs/templates/`, the runbook in

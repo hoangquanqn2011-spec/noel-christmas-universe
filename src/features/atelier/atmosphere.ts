@@ -19,7 +19,7 @@ export interface AtelierAtmosphereHandles {
   update(elapsed: number): void;
   setPalette(palette: AtmospherePalette): void;
   setReducedMotion(reduced: boolean): void;
-  /** Fade the in-frame aurora curtain as a passage world takes over (v7.2.0). */
+  /** Fade the in-frame aurora curtain and shooting stars as a world takes over. */
   setAuroraStrength(strength: number): void;
   /** Fade clearing-specific ground accents (tree warm pool and painted shadow). */
   setWorldMix(mix: number): void;
@@ -177,6 +177,24 @@ const skyFragment = /* glsl */ `
     vec3 auroraColorB = mix(auroraLow, auroraHigh, smoothstep(0.0, 0.05, el - waveB));
     color += auroraColorA * curtainA * auroraVisibility * 0.56;
     color += auroraColorB * curtainB * auroraVisibility * 0.34;
+
+    // A shooting star crosses the upper sky for the first third of every five
+    // seconds; frozen out under reduced motion and faded with the aurora
+    // while a passage world owns the sky.
+    float starPhase = fract(time / 5.0) * 3.0;
+    if (uMotion > 0.0 && starPhase < 1.0 && uAurora > 0.001) {
+      float slot = floor(time / 5.0);
+      vec2 travel = normalize(vec2(mod(slot, 2.0) < 1.0 ? 1.0 : -1.0, -0.35));
+      vec2 origin = vec2(hash21(vec2(slot, 1.0)) - 0.5, 0.2 + hash21(vec2(slot, 2.0)) * 0.1);
+      vec2 q = dir.xy - (origin + travel * starPhase * 0.35);
+      float along = dot(q, -travel);
+      float across = abs(q.x * travel.y - q.y * travel.x);
+      float tail =
+        step(0.0, along) * (1.0 - smoothstep(0.0, 0.14, along)) *
+        (1.0 - smoothstep(0.0, 0.0025, across));
+      color +=
+        vec3(0.9, 0.95, 1.0) * tail * sin(starPhase * 3.14159) * step(dir.z, 0.0) * uAurora;
+    }
 
     // Moon: mottled disc, soft limb and a wide atmospheric halo.
     float moonCos = dot(dir, uMoonDir);
