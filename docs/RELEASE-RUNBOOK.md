@@ -102,9 +102,10 @@ The fastest live rollback is redeploying a previous tag through a
 source with its pinned assets; nothing is copied between branches and
 `localStorage` schema `noel.settings.v1` is unchanged across P4–P7, so no data
 migration is needed. `v7.0.0` adds the additive `noel.visits.v1` key, and
-`v7.1.0` only changes the versioned cache name (`noel-shell-7.1.0`) with no new
-storage key: an older build ignores the extra key, and the older
-service worker replaces the newer cache on the next visit.
+`v7.1.0` added no storage key and `v7.2.0` adds neither a storage key nor a data
+surface; each only changes the versioned cache name (`noel-shell-7.2.0`): an
+older build ignores the extra key, and the older service worker replaces the
+newer cache on the next visit.
 
 ```bash
 # 1. Open an incident record from docs/templates/INCIDENT.md.

@@ -14,6 +14,9 @@ export interface SnowfallHandles {
 /**
  * A slow, voluminous snowfall. Positions are wrapped inside the shader, so the
  * count never changes at runtime and no per-frame CPU attribute uploads occur.
+ *
+ * v7.2.0: three depth layers share one draw call — far fine flakes, mid snow
+ * and a handful of large soft foreground bokeh flakes close to the camera.
  */
 export const buildSnowfall = (detail: AtelierDetail): SnowfallHandles => {
   const count = detail.snow;
@@ -22,13 +25,25 @@ export const buildSnowfall = (detail: AtelierDetail): SnowfallHandles => {
   const sizes = new Float32Array(count);
   const speeds = new Float32Array(count);
   const seeds = new Float32Array(count);
+  const layers = new Float32Array(count);
 
   for (let index = 0; index < count; index += 1) {
-    positions[index * 3] = rng.range(-10.5, 10.5);
-    positions[index * 3 + 1] = rng.range(0, 12);
-    positions[index * 3 + 2] = rng.range(-5.5, 7.5);
-    sizes[index] = rng.range(0.55, 1.65);
-    speeds[index] = rng.range(0.16, 0.48);
+    const near = index % 7 === 0;
+    layers[index] = near ? 1 : 0;
+
+    if (near) {
+      positions[index * 3] = rng.range(-11, 11);
+      positions[index * 3 + 1] = rng.range(0, 12);
+      positions[index * 3 + 2] = rng.range(8.2, 11.6);
+      sizes[index] = rng.range(0.9, 1.7);
+      speeds[index] = rng.range(0.28, 0.52);
+    } else {
+      positions[index * 3] = rng.range(-12, 12);
+      positions[index * 3 + 1] = rng.range(0, 12);
+      positions[index * 3 + 2] = rng.range(-6.5, 7.5);
+      sizes[index] = rng.range(0.48, 1.6);
+      speeds[index] = rng.range(0.15, 0.46);
+    }
     seeds[index] = rng.next();
   }
 
@@ -37,6 +52,7 @@ export const buildSnowfall = (detail: AtelierDetail): SnowfallHandles => {
   geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
   geometry.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
   geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+  geometry.setAttribute('aLayer', new THREE.BufferAttribute(layers, 1));
 
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -49,42 +65,59 @@ export const buildSnowfall = (detail: AtelierDetail): SnowfallHandles => {
       attribute float aSize;
       attribute float aSpeed;
       attribute float aSeed;
+      attribute float aLayer;
 
       uniform float uTime;
       uniform float uMotion;
       uniform float uPixelRatio;
 
       varying float vAlpha;
+      varying float vLayer;
+      varying float vSeed;
 
       void main() {
         float time = uTime * uMotion;
         float fall = mod(position.y - time * aSpeed + 60.0, 12.0);
+        float sway = mix(0.32, 0.5, aLayer);
         vec3 p = vec3(
-          position.x + sin(time * 0.34 + aSeed * 6.2831) * 0.34 * uMotion,
+          position.x + sin(time * 0.32 + aSeed * 6.2831) * sway * uMotion,
           fall - 1.0,
-          position.z + cos(time * 0.24 + aSeed * 5.117) * 0.22 * uMotion
+          position.z + cos(time * 0.22 + aSeed * 5.117) * (sway * 0.7) * uMotion
         );
 
         vec4 viewPosition = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * viewPosition;
-        gl_PointSize = clamp(aSize * uPixelRatio * (30.0 / max(1.5, -viewPosition.z)), 1.0, 5.0);
+        float distanceToCamera = max(1.1, -viewPosition.z);
+        float rawSize = aSize * uPixelRatio * (34.0 / distanceToCamera);
+        float size = mix(clamp(rawSize, 1.0, 5.5), clamp(rawSize * 1.55, 4.0, 30.0), aLayer);
+        gl_PointSize = size;
 
-        float edgeFade = smoothstep(0.0, 1.4, fall) * smoothstep(12.0, 9.5, fall);
-        float depthFade = smoothstep(1.5, 4.0, -viewPosition.z);
-        vAlpha = edgeFade * depthFade;
+        float edgeFade = smoothstep(0.0, 1.4, fall) * smoothstep(12.0, 9.3, fall);
+        float depthFade = smoothstep(1.0, 3.4, -viewPosition.z);
+        vAlpha = edgeFade * mix(depthFade, 1.0, aLayer);
+        vLayer = aLayer;
+        vSeed = aSeed;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
 
       varying float vAlpha;
+      varying float vLayer;
+      varying float vSeed;
 
       void main() {
         vec2 centered = gl_PointCoord - vec2(0.5);
         float radius = length(centered);
         float disc = smoothstep(0.5, 0.16, radius);
         float core = smoothstep(0.2, 0.0, radius);
-        gl_FragColor = vec4(uColor * (0.7 + core * 0.5), disc * vAlpha * 0.62);
+        float soft = smoothstep(0.5, 0.02, radius);
+        float sharpAlpha = (disc * 0.62 + core * 0.3) * vAlpha;
+        float bokehAlpha = soft * soft * 0.26 * vAlpha;
+        float alpha = mix(sharpAlpha, bokehAlpha, vLayer);
+        vec3 tint = mix(uColor, vec3(0.84, 0.92, 1.0), vSeed * 0.55);
+        vec3 color = tint * mix(0.72 + core * 0.5, 1.0, vLayer);
+        gl_FragColor = vec4(color, alpha);
       }
     `,
     transparent: true,

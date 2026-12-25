@@ -13,6 +13,8 @@ const GradeShader = {
     uSaturation: { value: 1.06 },
     uWarmth: { value: 1 },
     uAberration: { value: 0.00045 },
+    uHalation: { value: 0.07 },
+    uDither: { value: 0.0009 },
     uResolution: { value: new Vector2(1, 1) },
   },
   vertexShader: /* glsl */ `
@@ -33,6 +35,8 @@ const GradeShader = {
     uniform float uSaturation;
     uniform float uWarmth;
     uniform float uAberration;
+    uniform float uHalation;
+    uniform float uDither;
     uniform vec2 uResolution;
 
     varying vec2 vUv;
@@ -51,6 +55,12 @@ const GradeShader = {
       return mix(toe, shoulder, smoothstep(0.08, 0.65, x));
     }
 
+    vec3 brightTap(vec2 uv, vec2 stepUv) {
+      vec3 sampleColor = texture2D(tDiffuse, uv + stepUv).rgb;
+      float luma = dot(sampleColor, vec3(0.2126, 0.7152, 0.0722));
+      return sampleColor * smoothstep(0.5, 1.25, luma);
+    }
+
     void main() {
       vec2 centered = vUv - 0.5;
       float radius2 = dot(centered, centered);
@@ -65,9 +75,9 @@ const GradeShader = {
       color = mix(vec3(luma), color, uSaturation);
 
       // Cool shadows, warm highlights: a quiet film-print split tone.
-      vec3 shadowTint = vec3(0.88, 0.95, 1.1);
+      vec3 shadowTint = vec3(0.86, 0.95, 1.12);
       vec3 midTint = vec3(1.0, 0.99, 0.97);
-      vec3 highlightTint = vec3(1.08, 1.01, 0.9);
+      vec3 highlightTint = vec3(1.06, 1.01, 0.92);
       vec3 tint = mix(shadowTint, midTint, smoothstep(0.0, 0.45, luma));
       tint = mix(tint, highlightTint, smoothstep(0.45, 0.95, luma));
       color *= tint;
@@ -76,9 +86,24 @@ const GradeShader = {
       // Gentle contrast curve; preserves the AgX roll-off already in the image.
       color = mix(color, filmCurve(color), 0.38);
 
-      // A faint golden halation around bright areas (cheap, no extra pass).
+      // Multi-tap halation: bright sources bleed a warm, red-orange halo by
+      // sampling a ring of nearby pixels, like light scattering in film stock.
+      vec2 texel = 1.0 / max(uResolution, vec2(1.0));
+      vec3 haloGlow = vec3(0.0);
+      haloGlow += brightTap(vUv, vec2(1.8, 0.0) * texel);
+      haloGlow += brightTap(vUv, vec2(-1.8, 0.0) * texel);
+      haloGlow += brightTap(vUv, vec2(0.0, 1.8) * texel);
+      haloGlow += brightTap(vUv, vec2(0.0, -1.8) * texel);
+      haloGlow += brightTap(vUv, vec2(3.6, 2.4) * texel) * 0.7;
+      haloGlow += brightTap(vUv, vec2(-3.6, 2.4) * texel) * 0.7;
+      haloGlow += brightTap(vUv, vec2(3.6, -2.4) * texel) * 0.7;
+      haloGlow += brightTap(vUv, vec2(-3.6, -2.4) * texel) * 0.7;
+      haloGlow /= 6.8;
+      color += haloGlow * vec3(1.0, 0.6, 0.38) * uHalation * (0.7 + uWarmth * 0.3);
+
+      // A faint golden bloom accent around the brightest areas.
       float bloomLuma = smoothstep(0.62, 1.25, luma);
-      color += vec3(1.0, 0.82, 0.56) * bloomLuma * 0.035 * uWarmth;
+      color += vec3(1.0, 0.85, 0.62) * bloomLuma * 0.03 * uWarmth;
 
       float vignette = smoothstep(0.94, 0.16, length(centered * vec2(1.14, 1.0)));
       color *= mix(1.0, vignette, uVignette);
@@ -89,6 +114,12 @@ const GradeShader = {
 
       // Lifted blacks for a filmic matte, never fully crushed.
       color = max(color, vec3(0.003, 0.004, 0.006));
+
+      // Sub-LSB triangular dithering removes banding in the dark sky gradient
+      // before the OutputPass converts to sRGB.
+      float ditherA = hash21(vUv * uResolution + fract(uTime) * 71.0);
+      float ditherB = hash21(vUv.yx * uResolution * 1.37 - fract(uTime) * 43.0);
+      color += (ditherA - ditherB) * uDither;
 
       gl_FragColor = vec4(max(color, 0.0), 1.0);
     }

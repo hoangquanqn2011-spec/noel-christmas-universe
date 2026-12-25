@@ -170,13 +170,18 @@ A change is not ready when any of these fail, even if the feature "works".
 
 ## 12. Current state
 
-- Version: `7.1.0` — maintenance release on 2026-12-23 after P7 **Official
-  Edition** (`7.0.0`, 2026-12-22); P6 closed at `6.0.0` on 2026-12-17;
-  maintenance `6.1.0` audio and `6.2.0` scenery. `7.1.0` adds the Settings
-  PWA install/offline/update lifecycle (`PwaController`, `snapshot().pwa`) and
-  archives a high-DPR reference benchmark. Source and procedural artwork are MIT
-  licensed (`LICENSE`). The repository is in maintenance mode; a new phase needs
-  explicit owner approval. Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
+- Version: `7.2.0` — **Luminous Atelier**, a graphics-overhaul maintenance
+  release on 2026-12-24 after `7.1.0` (PWA lifecycle and high-DPR evidence,
+  2026-12-23) and P7 **Official Edition** (`7.0.0`, 2026-12-22). P6 closed at
+  `6.0.0` on 2026-12-17; maintenance `6.1.0` audio and `6.2.0` scenery. `7.2.0`
+  rebuilds the clearing's art direction around a moonlit blue-hour aurora sky,
+  mountain ridges, living snow ground with a frozen pond, frosted fir with snow
+  clumps and garland, patterned wrap with wax seals, layered snowfall, film
+  halation/dither and richer seven-world sets — all procedural, tier-gated and
+  documented in [`docs/GRAPHICS-OVERHAUL.md`](docs/GRAPHICS-OVERHAUL.md)
+  (ADR-046). Source and procedural artwork are MIT licensed (`LICENSE`). The
+  repository is in maintenance mode; a new phase needs explicit owner approval.
+  Evidence: [`docs/P6-GATE.md`](docs/P6-GATE.md),
   [`docs/P7-GATE.md`](docs/P7-GATE.md), [`docs/HANDOVER.md`](docs/HANDOVER.md)
   and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - Runtime: one `AtelierScene` — a procedural fir, seven gifts, a star, a snow
@@ -185,12 +190,16 @@ A change is not ready when any of these fail, even if the feature "works".
   tone-mapped with AgX, and shadowed by a PCF shadow pass that lands on a
   `ShadowMaterial` catcher above the shader ground; the snow and the trunk read
   CC0 albedo/normal/roughness maps and gift wrap carries a procedural paper-grain
-  normal. All of it is optional: a build without `npm run setup:scenery` keeps
-  the procedural look and reports `realis.hdri: false`. Since `6.0.0`,
-  `QualityGovernor` adapts render scale in every quality mode from the `0.5 s`
-  p95 frame sample and may step tiers only in `auto` mode, bounded by its
-  starting tier and `AUTO_TIER_CAP`; manual tiers and persisted settings are
-  never rewritten. See `docs/ARCHITECTURE.md` §7.1.
+  normal. Since `7.2.0` the blue-hour sky, aurora curtain, visible moon, ridge
+  ring, mist band, frozen pond, snow clumps, garland, star flare, wrap patterns,
+  wax seals and three-layer snowfall are procedural additions gated by
+  `detail.ts`; the seven worlds live in `worlds.ts`/`world-staging.ts`/`hearth.ts`
+  with world-aware ground warm pool and shadow. All scenery is optional: a build
+  without `npm run setup:scenery` keeps the procedural look and reports
+  `realis.hdri: false`. Since `6.0.0`, `QualityGovernor` adapts render scale in
+  every quality mode from the `0.5 s` p95 frame sample and may step tiers only in
+  `auto` mode, bounded by its starting tier and `AUTO_TIER_CAP`; manual tiers and
+  persisted settings are never rewritten. See `docs/ARCHITECTURE.md` §7.1.
 - Input: pointer, keyboard (`1`–`7`, `0`, `Esc`), touch and projected accessible
   target buttons; the optional P3 camera pipeline feeds gesture strength but is
   never required. Since `4.1.0`, tracked hands also frame the camera and rack

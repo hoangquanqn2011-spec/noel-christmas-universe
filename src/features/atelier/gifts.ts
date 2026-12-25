@@ -4,7 +4,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GIFT_IDS, type GiftId } from '@/contracts';
 import { clamp, damp } from '@/shared/math';
 import type { AtelierDetail } from './detail';
-import { createGlowTexture, createPaperNormalTexture } from './textures';
+import {
+  createGlowTexture,
+  createPaperNormalTexture,
+  createWrapTexture,
+  type WrapPattern,
+} from './textures';
 
 export { GIFT_IDS };
 export type { GiftId };
@@ -95,20 +100,31 @@ export const GIFT_BY_ID: Readonly<Record<GiftId, GiftSpec>> = Object.fromEntries
   GIFT_LAYOUT.map((gift) => [gift.id, gift]),
 ) as Record<GiftId, GiftSpec>;
 
+export const GIFT_WRAP_PATTERNS: Readonly<Record<GiftId, WrapPattern>> = {
+  ember: 'pinstripe',
+  pine: 'snowdots',
+  ivory: 'lattice',
+  midnight: 'constellation',
+  gilded: 'damask',
+  plum: 'plaid',
+  frost: 'crystal',
+};
+
 const buildBow = (spec: GiftSpec, tubularSegments: number): THREE.BufferGeometry => {
   const scale = clamp(Math.min(spec.size[0], spec.size[2]) * 0.92, 0.38, 0.95);
   const geometries: THREE.BufferGeometry[] = [];
-  const loopRadius = 0.052 * scale;
-  const tailRadius = 0.034 * scale;
+  const loopRadius = 0.056 * scale;
+  const tailRadius = 0.036 * scale;
 
   for (const sign of [-1, 1] as const) {
+    // Upper, fuller loop.
     const loop = new THREE.CatmullRomCurve3(
       [
         new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(sign * 0.17 * scale, 0.12 * scale, 0.04 * scale),
-        new THREE.Vector3(sign * 0.33 * scale, 0.03 * scale, 0.01 * scale),
-        new THREE.Vector3(sign * 0.19 * scale, -0.055 * scale, -0.035 * scale),
-        new THREE.Vector3(0, -0.015 * scale, 0),
+        new THREE.Vector3(sign * 0.16 * scale, 0.15 * scale, 0.045 * scale),
+        new THREE.Vector3(sign * 0.35 * scale, 0.055 * scale, 0.015 * scale),
+        new THREE.Vector3(sign * 0.21 * scale, -0.065 * scale, -0.03 * scale),
+        new THREE.Vector3(0, -0.018 * scale, 0),
       ],
       false,
       'catmullrom',
@@ -116,22 +132,54 @@ const buildBow = (spec: GiftSpec, tubularSegments: number): THREE.BufferGeometry
     );
     geometries.push(new THREE.TubeGeometry(loop, tubularSegments * 2, loopRadius, 6, false));
 
+    // A smaller drooping loop layered under it.
+    const lowerLoop = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(0, -0.015 * scale, 0.01 * scale),
+        new THREE.Vector3(sign * 0.13 * scale, -0.1 * scale, 0.095 * scale),
+        new THREE.Vector3(sign * 0.27 * scale, -0.085 * scale, 0.07 * scale),
+        new THREE.Vector3(sign * 0.17 * scale, -0.01 * scale, -0.02 * scale),
+        new THREE.Vector3(0, 0.005 * scale, 0),
+      ],
+      false,
+      'catmullrom',
+      0.5,
+    );
+    geometries.push(
+      new THREE.TubeGeometry(lowerLoop, tubularSegments, loopRadius * 0.82, 6, false),
+    );
+
+    // Trailing tails with a gentle outward curl.
     const tail = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(0, -0.01 * scale, 0),
-        new THREE.Vector3(sign * 0.09 * scale, -0.14 * scale, 0.03 * scale),
-        new THREE.Vector3(sign * 0.15 * scale, -0.31 * scale, 0.065 * scale),
+        new THREE.Vector3(0, -0.015 * scale, 0.005 * scale),
+        new THREE.Vector3(sign * 0.085 * scale, -0.15 * scale, 0.045 * scale),
+        new THREE.Vector3(sign * 0.19 * scale, -0.3 * scale, 0.075 * scale),
+        new THREE.Vector3(sign * 0.22 * scale, -0.36 * scale, 0.06 * scale),
       ],
       false,
       'catmullrom',
       0.5,
     );
     geometries.push(new THREE.TubeGeometry(tail, tubularSegments, tailRadius, 6, false));
+
+    // A narrow centre fold on each loop catches highlights.
+    const fold = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(sign * 0.06 * scale, 0.03 * scale, 0.04 * scale),
+        new THREE.Vector3(sign * 0.18 * scale, 0.065 * scale, 0.06 * scale),
+        new THREE.Vector3(sign * 0.3 * scale, 0.025 * scale, 0.03 * scale),
+      ],
+      false,
+      'catmullrom',
+      0.5,
+    );
+    geometries.push(new THREE.TubeGeometry(fold, tubularSegments, tailRadius * 0.7, 5, false));
   }
 
-  // A small knot where the loops and tails meet, so the bow reads as tied.
-  const knot = new THREE.SphereGeometry(0.062 * scale, 10, 7);
-  knot.scale(1.15, 0.9, 0.85);
+  // A wider knot where the loops and tails meet, so the bow reads as tied.
+  const knot = new THREE.SphereGeometry(0.066 * scale, 12, 8);
+  knot.scale(1.42, 0.86, 0.95);
   geometries.push(knot);
 
   const merged = mergeGeometries(geometries, false);
@@ -248,10 +296,64 @@ const createContactShadowTexture = (): THREE.CanvasTexture => {
   return texture;
 };
 
+/** A lumpy, banked snow cap instead of a flat slab (v7.2.0). */
+const createSnowCapGeometry = (width: number, depth: number): THREE.BufferGeometry => {
+  const geometry = new RoundedBoxGeometry(width * 0.9, 0.062, depth * 0.9, 3, 0.025);
+  const position = geometry.getAttribute('position');
+  for (let index = 0; index < position.count; index += 1) {
+    let x = position.getX(index);
+    let y = position.getY(index);
+    let z = position.getZ(index);
+    const edge = Math.min(1, Math.max(Math.abs(x / (width * 0.45)), Math.abs(z / (depth * 0.45))));
+    const lump =
+      Math.sin(x * 14.3 + z * 8.1 + 0.6) * 0.5 + Math.sin(z * 19.7 - x * 6.4 + 1.7) * 0.5;
+    if (y > 0) {
+      y += (0.011 + lump * 0.011) * (1 - edge * edge * 0.72);
+    } else {
+      y += lump * 0.004;
+      x *= 0.965;
+      z *= 0.965;
+    }
+    position.setXYZ(index, x, y, z);
+  }
+  position.needsUpdate = true;
+  geometry.computeVertexNormals();
+  return geometry;
+};
+
+const createSealStarGeometry = (): THREE.ExtrudeGeometry => {
+  const shape = new THREE.Shape();
+  for (let index = 0; index < 10; index += 1) {
+    const angle = -Math.PI / 2 + (index * Math.PI) / 5;
+    const radius = index % 2 === 0 ? 0.5 : 0.21;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (index === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.05,
+    bevelEnabled: true,
+    bevelSize: 0.022,
+    bevelThickness: 0.024,
+    bevelSegments: 2,
+    curveSegments: 4,
+  });
+  geometry.center();
+  return geometry;
+};
+
+const createSealDiscGeometry = (): THREE.BufferGeometry => {
+  const geometry = new THREE.CylinderGeometry(1, 1.04, 0.06, 22, 1);
+  geometry.rotateX(Math.PI / 2);
+  return geometry;
+};
+
 /**
- * Seven procedural gift boxes with rounded corners, satin ribbon bands,
- * tube-built bows, a dusting of snow and a soft contact shadow. No texture
- * atlas, model file or network request is involved.
+ * Seven procedural gift boxes with rounded corners, printed wrap patterns,
+ * satin ribbon bands, four-loop bows, wax seals, lumpy snow caps and a soft
+ * contact shadow. No texture atlas, model file or network request is involved.
  */
 export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
   const group = new THREE.Group();
@@ -263,11 +365,20 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
   const paperNormal = createPaperNormalTexture();
   const shadowGeometry = new THREE.PlaneGeometry(1, 1);
   const ribbonMaterials: THREE.MeshPhysicalMaterial[] = [];
+  const wrapTextures: THREE.CanvasTexture[] = [];
+  const sealStarGeometry = createSealStarGeometry();
+  const sealDiscGeometry = createSealDiscGeometry();
+  const sealStarMaterial = new THREE.MeshStandardMaterial({
+    color: 0xf0d08a,
+    roughness: 0.24,
+    metalness: 0.88,
+    envMapIntensity: 1.45,
+  });
   const snowMaterial = new THREE.MeshStandardMaterial({
-    color: 0xdfe9f2,
-    roughness: 0.94,
+    color: 0xe6eff7,
+    roughness: 0.9,
     metalness: 0,
-    envMapIntensity: 0.3,
+    envMapIntensity: 0.42,
   });
 
   for (const spec of GIFT_LAYOUT) {
@@ -278,8 +389,13 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     gift.position.set(spec.position[0], 0, spec.position[2]);
     gift.rotation.y = spec.rotationY;
 
+    const wrapTexture = detail.wrapPatterns
+      ? createWrapTexture(GIFT_WRAP_PATTERNS[spec.id], spec.color, spec.ribbon)
+      : null;
+    if (wrapTexture) wrapTextures.push(wrapTexture);
     const boxMaterial = new THREE.MeshPhysicalMaterial({
-      color: spec.color,
+      color: wrapTexture ? 0xffffff : spec.color,
+      map: wrapTexture,
       roughness: 0.42,
       metalness: 0.04,
       clearcoat: 0.58,
@@ -338,6 +454,27 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     bodyBandB.dispose();
     gift.add(new THREE.Mesh(bodyRibbonGeometry, ribbonMaterial));
 
+    // Wax seal on the front face, offset clear of the crossing ribbon bands:
+    // a glossy disc in the ribbon hue stamped with a gold star (v7.2.0).
+    const seal = new THREE.Group();
+    const sealRadius = clamp(Math.min(width, depth) * 0.13, 0.068, 0.135);
+    const sealDiscMaterial = new THREE.MeshPhysicalMaterial({
+      color: spec.ribbon,
+      roughness: 0.3,
+      metalness: 0.16,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.3,
+    });
+    const sealDisc = new THREE.Mesh(sealDiscGeometry, sealDiscMaterial);
+    sealDisc.scale.set(sealRadius, sealRadius, 1);
+    const sealStar = new THREE.Mesh(sealStarGeometry, sealStarMaterial);
+    sealStar.scale.setScalar(sealRadius * 0.74);
+    sealStar.position.z = 0.036;
+    seal.add(sealDisc, sealStar);
+    seal.position.set(width * 0.27, bodyHeight * 0.52, depth * 0.5 + 0.018);
+    gift.add(seal);
+
     // The lid owns its own ribbon and bow, so the whole top can lift away in
     // one motion without stretching the body bands.
     const lid = new THREE.Group();
@@ -378,9 +515,9 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
     for (const part of lidParts) part.dispose();
     lid.add(new THREE.Mesh(lidRibbonGeometry, ribbonMaterial));
 
-    const capGeometry = new RoundedBoxGeometry(width * 0.9, 0.018, depth * 0.9, 2, 0.024);
+    const capGeometry = createSnowCapGeometry(width * 1.012, depth * 1.012);
     const cap = new THREE.Mesh(capGeometry, snowMaterial);
-    cap.position.y = lidHeight + 0.016;
+    cap.position.y = lidHeight + 0.026;
     cap.rotation.y = 0.03;
     lid.add(cap);
     gift.add(lid);
@@ -577,6 +714,10 @@ export const buildGiftField = (detail: AtelierDetail): GiftFieldHandles => {
 
     shadowGeometry.dispose();
     snowMaterial.dispose();
+    sealStarGeometry.dispose();
+    sealDiscGeometry.dispose();
+    sealStarMaterial.dispose();
+    for (const texture of wrapTextures) texture.dispose();
     shadowTexture.dispose();
     glowTexture.dispose();
     beamTexture.dispose();

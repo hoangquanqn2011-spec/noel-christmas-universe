@@ -6,6 +6,58 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.2.0] — 2026-12-24
+
+**Luminous Atelier** — a maintenance release delivering the owner-directed
+comprehensive graphics overhaul of the clearing and its seven worlds (see
+[`docs/GRAPHICS-OVERHAUL.md`](docs/GRAPHICS-OVERHAUL.md) and ADR-046). Every new
+element is procedural and tier-gated; no runtime dependency, network request,
+analytics, cookie, microphone, audio capture or storage key is added, and the
+procedural fallback without `npm run setup:scenery` still works.
+
+### Added
+
+- **Blue-hour aurora sky.** Deeper indigo zenith, teal horizon, layered cloud
+  wisps, richer stars and an emerald-to-violet aurora curtain in the band the
+  camera frames; the low moon now sits in the upper-right frame with maria
+  mottling, limb darkening and a layered halo, aligned with the shadow light,
+  tree rim and painted shadow offset.
+- **Mountain ridge ring and mist band.** Two procedural silhouette skirts with
+  moonlit snow caps behind every clearing and stage, plus a transparent mist
+  shader ring that fades with the distant pines during passages.
+- **Living snow ground.** Richer drift ripples, normal-lit grain, stronger
+  sparkle glints, a frozen pond patch reflecting the sky with crack lines,
+  drifting low mist and a world-aware accent pool and painted tree shadow.
+- **Frosted fir and star flare.** Brighter emerald/teal needles with upper-whorl
+  frost, instanced snow clumps, gold-capped ornaments with shape variation, a
+  golden garland spiral and a four-point procedural flare on the star.
+- **Patterned gifts.** Seven deterministic canvas wrap patterns (pinstripe, snow
+  dots, gold lattice, constellation, damask, plum plaid, frost crystal), wax
+  seals with a gold star emboss, rebuilt four-loop bows with tails and knot, and
+  lumpy displaced snow caps.
+- **Layered snowfall and film response.** Three snowflake scales — far fine,
+  mid and a few large foreground bokeh flakes — in one draw call; multi-tap
+  halation, split toning, lifted matte blacks, double grain and sub-LSB
+  dithering against sky banding.
+- **Richer authored worlds.** All seven sets gain a rimless snow dais, backdrop
+  pines or veil card, accent glow, snow caps and drifts; passage palettes,
+  lights, bloom and warmth-aware halation are retuned for blue-hour contrast,
+  with the clearing's warm pool and painted shadow eased in world stages.
+- **Procedural PMREM environment.** Regenerated with the blue-hour sky, aurora
+  and hearth bounce so glass, gold and satin reflect the new palette.
+- **Benchmark archive.** `docs/benchmarks/graphics-7.2-after.json` records the
+  reference-desktop run after the overhaul alongside the `before` baseline.
+
+### Changed
+
+- UI surface polish within the existing CSS budget: finer glass panels, gold
+  hairline highlights, gradient surfaces and a simplified intro button state;
+  documentation screenshots are refreshed from the new build.
+- Service-worker cache version bumped to `noel-shell-7.2.0`.
+- `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `HANDOVER.md`,
+  `DEVICE-MATRIX.md`, `RELEASE-RUNBOOK.md`, `DECISIONS.md` (ADR-046) and
+  `docs/benchmarks/README.md` updated for `7.2.0`.
+
 ## [7.1.0] — 2026-12-23
 
 Maintenance release focused on the installed/offline lifecycle, browser CI

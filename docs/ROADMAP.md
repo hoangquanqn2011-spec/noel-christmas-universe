@@ -228,6 +228,16 @@ the owner-approved P7 phase) change the project.
   `docs/benchmarks/p7-atelier-hidpi.json` and indexed with its single-machine,
   60 Hz-cap caveat. No new data surface, dependency or third-party request.
 
+- **`v7.2.0` (2026-12-24) — Luminous Atelier graphics overhaul.** A
+  procedural-first redesign of the clearing and seven worlds: blue-hour aurora
+  sky, low framed moon, ridge ring and mist band, snow ground with frozen pond
+  and ground mist, frosted fir with snow clumps, garland and star flare,
+  patterned wrap with wax seals and rebuilt bows, three-layer snowfall,
+  multi-tap halation and dithering, and retuned world staging/lights. Evidence
+  before/after in `docs/benchmarks/graphics-7.2-*.json` and
+  [`GRAPHICS-OVERHAUL.md`](GRAPHICS-OVERHAUL.md) (ADR-046). No new dependency,
+  data surface or third-party request; cache version `noel-shell-7.2.0`.
+
 ## P7 — Official Edition (shipped, v7.0.0, 2026-12-22)
 
 Owner-approved follow-on phase after the P6 maintenance line. The gate document

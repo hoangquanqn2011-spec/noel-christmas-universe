@@ -100,22 +100,23 @@ const HAND_FOCUS_HOLD_SECONDS = 0.22;
 const WORLD_EXIT_MS = 520;
 
 const BASE_ATMOSPHERE = {
-  zenith: new THREE.Color(0x010206),
-  horizon: new THREE.Color(0x08131f),
-  warm: new THREE.Color(0xd08a4e),
-  cool: new THREE.Color(0x6d93c2),
-  moon: new THREE.Color(0xeaf0ff),
-  snow: new THREE.Color(0x8fa6bf),
-  shade: new THREE.Color(0x22354a),
-  fog: new THREE.Color(0x08111c),
+  zenith: new THREE.Color(0x040b1e),
+  horizon: new THREE.Color(0x12324d),
+  warm: new THREE.Color(0xe6a16b),
+  cool: new THREE.Color(0x7fb4e6),
+  moon: new THREE.Color(0xf4f8ff),
+  snow: new THREE.Color(0x9bb7d4),
+  shade: new THREE.Color(0x27425f),
+  fog: new THREE.Color(0x0c2033),
 } as const;
 
-const BASE_SNOWFALL = new THREE.Color(0xcfe0f2);
+const BASE_SNOWFALL = new THREE.Color(0xd8e6f6);
 
 const BASE_LIGHTS = {
-  moon: new THREE.Color(0xa8c6ea),
-  fill: new THREE.Color(0xffce9a),
-  hemisphere: new THREE.Color(0x33506f),
+  moon: new THREE.Color(0xb6d2f2),
+  fill: new THREE.Color(0xffc78f),
+  hemisphere: new THREE.Color(0x3e5d82),
+  hemisphereGround: new THREE.Color(0x1a0f0b),
 } as const;
 
 const BASE_TREE_PALETTE: TreePalette = {
@@ -125,10 +126,12 @@ const BASE_TREE_PALETTE: TreePalette = {
 };
 
 const BASE_GRADE = {
-  saturation: 1.06,
+  saturation: 1.09,
   vignette: 0.34,
   grain: 0.013,
   aberration: 0.00045,
+  halation: 0.075,
+  dither: 0.0009,
 } as const;
 
 const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
@@ -141,7 +144,7 @@ const lerp = (from: number, to: number, t: number): number => from + (to - from)
  */
 export class AtelierScene {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 90);
+  readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 130);
 
   private readonly renderer: THREE.WebGLRenderer;
   private readonly options: AtelierSceneOptions;
@@ -152,7 +155,7 @@ export class AtelierScene {
   private readonly bloom: UnrealBloomPass;
   private readonly grade: ReturnType<typeof createGradePass>;
   private readonly output: OutputPass;
-  private readonly depthCamera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 90);
+  private readonly depthCamera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 130);
   private readonly tree: ChristmasTree;
   private readonly gifts: GiftFieldHandles;
   private readonly atmosphere: AtelierAtmosphereHandles;
@@ -184,6 +187,7 @@ export class AtelierScene {
     lightMoon: new THREE.Color(),
     lightFill: new THREE.Color(),
     lightHemisphere: new THREE.Color(),
+    lightGround: new THREE.Color(),
     snowfall: new THREE.Color(0xcfe0f2),
   };
   private readonly treePalette = {
@@ -293,17 +297,18 @@ export class AtelierScene {
 
     this.environment = createAtelierEnvironment(this.renderer);
     this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = 0.78;
+    this.scene.environmentIntensity = 1.02;
 
-    this.hemisphereLight = new THREE.HemisphereLight(0x33506f, 0x1a0f0b, 0.55);
+    this.hemisphereLight = new THREE.HemisphereLight(0x3e5d82, 0x1a0f0b, 0.68);
     this.scene.add(this.hemisphereLight);
 
-    this.moonLight = new THREE.DirectionalLight(0xa8c6ea, 1.15);
-    this.moonLight.position.set(-4.5, 7.5, -5.5);
+    // Moonlight comes from the visible moon in the upper-right of the frame.
+    this.moonLight = new THREE.DirectionalLight(0xb6d2f2, 1.45);
+    this.moonLight.position.set(3.6, 7.6, -8.4);
     this.scene.add(this.moonLight);
 
-    this.fillLight = new THREE.DirectionalLight(0xffce9a, 0.95);
-    this.fillLight.position.set(2.6, 2.6, 6.2);
+    this.fillLight = new THREE.DirectionalLight(0xffc78f, 1.05);
+    this.fillLight.position.set(-2.4, 2.8, 6.2);
     this.scene.add(this.fillLight);
 
     // Real cast shadows land on a transparent catcher above the shader ground.
@@ -420,8 +425,8 @@ export class AtelierScene {
     this.bloom = new UnrealBloomPass(
       new THREE.Vector2(256, 256),
       this.detail.bloomStrength,
-      0.78,
-      0.76,
+      0.8,
+      0.8,
     );
     this.composer.addPass(this.bloom);
 
@@ -752,7 +757,7 @@ export class AtelierScene {
     this.environment.dispose();
     this.environment = next;
     this.scene.environment = next.texture;
-    this.scene.environmentIntensity = 0.78;
+    this.scene.environmentIntensity = 1.02;
     this.scene.environmentRotation.set(0, 0, 0);
 
     if (this.detail.ibl) void this.loadScenery();
@@ -776,7 +781,7 @@ export class AtelierScene {
     if (!scenery) return;
 
     this.scene.environment = scenery.environment;
-    this.scene.environmentIntensity = 0.56;
+    this.scene.environmentIntensity = 0.82;
     this.scene.environmentRotation.set(0, 0.42, 0);
 
     if (scenery.snow) this.atmosphere.setSnowMaps(scenery.snow);
@@ -831,6 +836,9 @@ export class AtelierScene {
     this.passageColors.lightMoon.setHex(spec.lights.moon);
     this.passageColors.lightFill.setHex(spec.lights.fill);
     this.passageColors.lightHemisphere.setHex(spec.lights.hemisphere);
+    // Ground bounce follows each world's hemisphere tint instead of keeping
+    // the clearing's warm brown, which turned cool stone peach in Ivory/Frost.
+    this.passageColors.lightGround.copy(this.passageColors.lightHemisphere).multiplyScalar(0.45);
     this.passageColors.snowfall.setHex(spec.snowfall);
 
     this.passageMotes.setSpec(spec.motes, this.detail.passageMotes);
@@ -991,6 +999,8 @@ export class AtelierScene {
     const centerZ = (stage?.z ?? 0) * mix;
     this.atmosphere.setCenter(centerX, centerZ);
     this.atmosphere.setPineFade(mix);
+    this.atmosphere.setAuroraStrength(1 - mix * 0.8);
+    this.atmosphere.setWorldMix(mix);
     this.snowfall.object3d.position.set(centerX, 0, centerZ);
 
     const target = spec?.tree ?? BASE_TREE_PALETTE;
@@ -1009,9 +1019,12 @@ export class AtelierScene {
     this.hemisphereLight.color
       .copy(BASE_LIGHTS.hemisphere)
       .lerp(this.passageColors.lightHemisphere, mix);
-    this.moonLight.intensity = lerp(1.15, 1.32, mix);
-    this.fillLight.intensity = lerp(0.95, 1.3, mix);
-    this.hemisphereLight.intensity = lerp(0.55, 0.74, mix);
+    this.hemisphereLight.groundColor
+      .copy(BASE_LIGHTS.hemisphereGround)
+      .lerp(this.passageColors.lightGround, mix);
+    this.moonLight.intensity = lerp(1.45, 1.4, mix);
+    this.fillLight.intensity = lerp(1.05, 1.02, mix);
+    this.hemisphereLight.intensity = lerp(0.68, 0.7, mix);
 
     const baseWarmth = this.selected === 'star' ? 1.9 : this.selected !== null ? 1.35 : 1;
     const grade = spec?.grade;
@@ -1042,6 +1055,12 @@ export class AtelierScene {
       grade?.aberration ?? BASE_GRADE.aberration,
       mix,
     );
+    // Halation follows each world's warmth grade: firelit worlds keep the full
+    // photographic bleed, while cool passages stay tight so white architecture
+    // and ice do not pick up a peach cast.
+    const halationTarget = clamp(((grade?.warmth ?? 1) - 0.8) * 2.4, 0.18, 1);
+    this.grade.uniforms['uHalation']!.value = BASE_GRADE.halation * lerp(1, halationTarget, mix);
+    this.grade.uniforms['uDither']!.value = BASE_GRADE.dither;
     const bloomScale = lerp(1, spec?.bloom ?? 1, mix);
     const bloomBeat = spec ? 1 + (spec.beat.bloom - 1) * this.arrivalBeat : 1;
     this.bloom.strength = this.detail.bloomStrength * bloomScale * bloomBeat;

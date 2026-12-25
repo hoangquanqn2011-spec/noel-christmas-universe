@@ -45,12 +45,7 @@
   },
   "settings": {
     "framesPerTier": 240,
-    "tiers": [
-      "auto",
-      "high",
-      "ultra",
-      "cinematic"
-    ]
+    "tiers": ["auto", "high", "ultra", "cinematic"]
   },
   "results": [
     {
