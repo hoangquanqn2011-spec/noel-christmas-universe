@@ -64,6 +64,7 @@ const heading = (content: string): HTMLHeadingElement => {
 
 export const installGreeting = (): void => {
   const dialog = el('dialog', '', 'greeting');
+  dialog.id = 'greeting-dialog';
   dialog.dataset.ui = 'greeting';
   dialog.setAttribute('aria-labelledby', 'greeting-title');
   dialog.append(heading(text('greeting.title')));
@@ -74,6 +75,11 @@ export const installGreeting = (): void => {
   open.type = 'button';
   open.dataset.ui = 'greeting-open';
   open.setAttribute('aria-haspopup', 'dialog');
+  open.setAttribute('aria-controls', 'greeting-dialog');
+
+  // Mount inside the atelier layer so its z-index sits with the other UI
+  // layers: under the intro, passage and message card, above the scene.
+  const layer = document.querySelector<HTMLElement>('[data-atelier]') ?? document.body;
 
   const button = (key: TranslationKey, onClick: () => void, primary = false): HTMLButtonElement => {
     const node = el('button', text(key));
@@ -150,8 +156,15 @@ export const installGreeting = (): void => {
       }, fail);
     };
     const share = (): void => {
-      if (build())
-        void navigator.share({ title: text('greeting.title'), url: link.value }).catch(() => {});
+      if (!build()) return;
+      try {
+        void Promise.resolve(
+          navigator.share({ title: text('greeting.title'), url: link.value }),
+        ).catch(() => {});
+      } catch {
+        // Some webviews expose share but throw synchronously; the visible link
+        // stays available for manual copying.
+      }
     };
 
     const actions = el('div', '', 'greeting-actions');
@@ -170,7 +183,19 @@ export const installGreeting = (): void => {
   const reveal = (): void => {
     const g = parseGreeting(location.hash);
     if (!g) return;
-    const enter = button('greeting.enter', () => dialog.close(), true);
+    const enter = button(
+      'greeting.enter',
+      () => {
+        const introShowing = layer.dataset.intro === 'true';
+        dialog.close();
+        // A shared card can arrive over the intro; "Enter the clearing" should
+        // not leave the visitor on a second, nearly identical intro button.
+        if (introShowing) {
+          document.querySelector<HTMLButtonElement>('[data-action="enter"]')?.click();
+        }
+      },
+      true,
+    );
     const reply = button('greeting.reply', () => compose(g.from));
     const actions = el('div', '', 'greeting-actions');
     actions.append(enter, reply);
@@ -189,9 +214,6 @@ export const installGreeting = (): void => {
     open.textContent = text('greeting.open');
   }).observe(document.documentElement, { attributeFilter: ['lang'] });
 
-  // Mount inside the atelier layer so its z-index sits with the other UI
-  // layers: under the intro, passage and message card, above the scene.
-  const layer = document.querySelector<HTMLElement>('[data-atelier]') ?? document.body;
   layer.append(open, dialog);
 
   // Keep the floating button clear of the camera dock and hide it while an

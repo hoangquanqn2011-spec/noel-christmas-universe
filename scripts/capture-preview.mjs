@@ -69,6 +69,24 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(1000);
 
+    await page.evaluate(() => {
+      const params = new URLSearchParams({
+        to: 'Mẹ',
+        from: 'Quân',
+        msg: 'Giáng sinh an lành bên gia đình mình.',
+      });
+      location.hash = params.toString();
+    });
+    await page.waitForSelector('[data-ui="greeting"][open]');
+    await page.waitForTimeout(400);
+    await shot('p4-greeting.jpg', 88);
+    await page.evaluate(() => {
+      const dialog = document.querySelector('[data-ui="greeting"]');
+      if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close();
+      history.replaceState(null, '', location.pathname);
+    });
+    await page.waitForTimeout(400);
+
     await page.evaluate(() => window.__NOEL__.selectGift('ember'));
     await page.waitForFunction(() => window.__NOEL__.snapshot().selected === 'ember');
     await page.waitForTimeout(1000);

@@ -6,6 +6,29 @@ All notable changes to NOËL are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.3.1] — 2026-12-25
+
+**Greeting polish & evidence** — a small maintenance follow-up to `7.3.0`. No
+data-surface change, dependency, storage key, analytics or third-party request.
+
+### Changed
+
+- A shared greeting card that opens over the intro now enters the clearing
+  directly when the visitor presses **Vào khu rừng / Enter the clearing**,
+  instead of leaving a second, nearly identical intro button. The dialog has a
+  stable `id` and the floating button declares `aria-controls`.
+- Native share guards against webviews that throw synchronously; the visible
+  link field stays available for manual copying.
+- Documentation screenshots refreshed from the `7.3.1` build, adding
+  `docs/assets/p4-greeting.jpg` (captured by `scripts/capture-preview.mjs`, which
+  now opens a shared card during every run) and a README greeting section.
+- Archived `docs/benchmarks/graphics-7.3-after.json` from the reference desktop:
+  the `7.3.x` clearing adds one ribbon draw call (`293` draws, triangles
+  unchanged) at `60.1 fps` / p95 `16.9 ms`, the seven worlds stay at
+  `60–60.1 fps` / p95 `16.9 ms`, with `0` console errors. Same single-machine,
+  60 Hz-cap caveats; not a device guarantee.
+- Service-worker cache version bumped to `noel-shell-7.3.1`.
+
 ## [7.3.0] — 2026-12-25
 
 **Greeting & Aurora** — a maintenance release integrating the owner's greeting

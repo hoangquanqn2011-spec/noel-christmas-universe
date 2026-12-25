@@ -247,6 +247,17 @@ the owner-approved P7 phase) change the project.
   documented in [`PRIVACY.md`](PRIVACY.md) §8 (ADR-047). Cache version
   `noel-shell-7.3.0`.
 
+- **`v7.3.1` (2026-12-25) — Greeting polish & evidence.** A shared greeting
+  card opened over the intro now enters the clearing directly on **Vào khu
+  rừng / Enter the clearing**; the floating button declares `aria-controls` and
+  the dialog has a stable `id`. Native share guards against synchronous throws so
+  the visible link remains available for manual copying. Documentation
+  screenshots are refreshed from the build and add
+  `docs/assets/p4-greeting.jpg`; `docs/benchmarks/graphics-7.3-after.json`
+  archives the `7.3` reference run (`293` clearing draws, p95 `16.9 ms`, no
+  console errors). No data-surface, dependency, storage-key or third-party
+  change; cache version `noel-shell-7.3.1`.
+
 ## P7 — Official Edition (shipped, v7.0.0, 2026-12-22)
 
 Owner-approved follow-on phase after the P6 maintenance line. The gate document

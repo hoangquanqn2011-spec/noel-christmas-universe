@@ -1,6 +1,6 @@
 # Handover checklist
 
-For the next maintainer, reviewer or AI agent taking over NOËL at `v7.3.0`.
+For the next maintainer, reviewer or AI agent taking over NOËL at `v7.3.1`.
 P7 — Official Edition shipped on 2026-12-22 as `7.0.0` (P6 closed at `v6.0.0`;
 maintenance `6.1.0` audio and `6.2.0` scenery). `7.1.0` added the
 install/offline/update PWA lifecycle and archived the high-DPR reference
@@ -9,10 +9,13 @@ benchmark. `7.2.0` is the **Luminous Atelier** graphics overhaul, documented in
 **Greeting & Aurora** maintenance release: shareable greeting card with native
 Web Share and clipboard/manual-copy fallback, Christmas countdown, shooting
 stars in the aurora sky and a tier-gated light ribbon around the fir (ADR-047,
-[`PRIVACY.md`](PRIVACY.md) §8). The source and procedural artwork are MIT
-licensed; tags remain annotated unsigned. The repository is back in maintenance
-mode: a new phase needs explicit owner approval. Evidence is in
-[`P7-GATE.md`](P7-GATE.md), [`GRAPHICS-OVERHAUL.md`](GRAPHICS-OVERHAUL.md) and
+[`PRIVACY.md`](PRIVACY.md) §8). `7.3.1` polishes the greeting card's enter step,
+refreshes documentation screenshots (adding `docs/assets/p4-greeting.jpg`) and
+archives `docs/benchmarks/graphics-7.3-after.json`; no data-surface change. The
+source and procedural artwork are MIT licensed; tags remain annotated unsigned.
+The repository is back in maintenance mode: a new phase needs explicit owner
+approval. Evidence is in [`P7-GATE.md`](P7-GATE.md),
+[`GRAPHICS-OVERHAUL.md`](GRAPHICS-OVERHAUL.md) and
 [`benchmarks/README.md`](benchmarks/README.md).
 
 ## 1. Read first (30 minutes)
@@ -48,9 +51,9 @@ npx playwright install chromium   # if Chrome is not installed locally
 npm run test:browser      # Playwright journeys + axe; slow under software GL
 ```
 
-Expected at `v7.3.0`: `npm run verify` passes with zero warnings (integrity
+Expected at `v7.3.1`: `npm run verify` passes with zero warnings (integrity
 checks, unit tests, bundle budget), `npm run package:release` packages `dist/`
-twice, confirms identical bytes, writes `release/noel-v7.3.0-dist.zip` plus
+twice, confirms identical bytes, writes `release/noel-v7.3.1-dist.zip` plus
 `.sha256` and prints the checksum; browser tests cover the clearing, seven
 worlds, offline reload, PWA install/offline/update UI, completion loop, greeting
 card/share/copy, settings, governor, camera consent and axe checks. A clean
@@ -77,12 +80,14 @@ npm run benchmark:atelier -- --out=local-atelier.json
   worlds and the star to `noel.visits.v1`; the Settings atlas lists visited
   state and jumps back to a world; `?gift=<id>` deep links open directly; the
   star switches to its finale card once all seven worlds are visited.
-- **Greeting card (v7.3.0):** `src/features/greeting/` mounts a floating
-  **Gửi thiệp / Send a card** dialog; links use the `#to=&from=&msg=` URL
-  fragment, reveal an incoming card with a Christmas countdown and reply
-  prefill, use native Web Share when available and fall back to clipboard or
-  manual selection. No storage, clipboard read or automatic share; see
-  [`PRIVACY.md`](PRIVACY.md) §8.
+- **Greeting card (v7.3.0, polished in v7.3.1):** `src/features/greeting/`
+  mounts a floating **Gửi thiệp / Send a card** dialog; links use the
+  `#to=&from=&msg=` URL fragment, reveal an incoming card with a Christmas
+  countdown and reply prefill, use native Web Share when available and fall back
+  to clipboard or manual selection. Since `v7.3.1` **Vào khu rừng** also
+  dismisses the intro when a shared card lands over it, and the floating button
+  links to the dialog with `aria-controls`. No storage, clipboard read or
+  automatic share; see [`PRIVACY.md`](PRIVACY.md) §8.
 - **Quality governor:** `QualityGovernor` adapts render scale in every mode and
   tiers only in `auto`; capped at the starting tier and `ULTRA`; `CINEMATIC` is
   manual only and carries a visible warning.

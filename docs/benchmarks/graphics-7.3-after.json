@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-25T08:51:51.464Z",
+  "command": "D:\\Program Files\\nodejs\\node.exe C:\\Users\\HOANG QUAN\\OneDrive\\Documents\\Dự án mặc định\\christmas-universe\\scripts\\benchmark-atelier.mjs --out=graphics-7.3-after.json",
+  "environment": {
+    "os": "Windows 11 Home (win32 x64)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "logicalCores": 20,
+    "memoryGb": 15.7,
+    "node": "v26.13.1",
+    "browser": "chrome 159.0.8154.113",
+    "headed": false,
+    "viewport": "1440x900",
+    "deviceScaleFactor": 1,
+    "locale": "vi",
+    "capabilities": {
+      "webgl2": true,
+      "floatRenderTargets": true,
+      "halfFloatRenderTargets": true,
+      "maxTextureSize": 16384,
+      "maxSamples": 8,
+      "gpuVendor": "Google Inc. (NVIDIA)",
+      "gpuRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hardwareConcurrency": 20,
+      "deviceMemoryGb": 16,
+      "devicePixelRatio": 1,
+      "secureContext": true,
+      "mediaDevices": true,
+      "offscreenCanvas": true,
+      "timerQuery": true,
+      "prefersReducedMotion": false
+    },
+    "recommendedTier": "high",
+    "realis": {
+      "hdri": true,
+      "snowMaps": true,
+      "barkMaps": true,
+      "stoneMaps": true,
+      "fabricMaps": true,
+      "rockModel": true,
+      "shadows": true,
+      "toneMapping": "agx"
+    },
+    "glRenderer": "Google Inc. (NVIDIA) / ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "settings": {
+    "framesPerTier": 240,
+    "tiers": ["auto", "high", "ultra", "cinematic"]
+  },
+  "results": [
+    {
+      "requested": "auto",
+      "resolvedTier": "high",
+      "frames": 240,
+      "fps": 60.1,
+      "averageMs": 16.65,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "p99Ms": 17,
+      "maxMs": 17.5,
+      "drawCalls": 293,
+      "triangles": 1346926,
+      "points": 2940,
+      "focusDistance": 14.836
+    },
+    {
+      "requested": "high",
+      "resolvedTier": "high",
+      "frames": 240,
+      "fps": 60.1,
+      "averageMs": 16.65,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "p99Ms": 17,
+      "maxMs": 17.1,
+      "drawCalls": 293,
+      "triangles": 1346926,
+      "points": 2940,
+      "focusDistance": 14.89
+    },
+    {
+      "requested": "ultra",
+      "resolvedTier": "ultra",
+      "frames": 240,
+      "fps": 60.1,
+      "averageMs": 16.65,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "p99Ms": 17,
+      "maxMs": 17.2,
+      "drawCalls": 293,
+      "triangles": 1866974,
+      "points": 4400,
+      "focusDistance": 14.831
+    },
+    {
+      "requested": "cinematic",
+      "resolvedTier": "cinematic",
+      "frames": 240,
+      "fps": 60.1,
+      "averageMs": 16.65,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "p99Ms": 17,
+      "maxMs": 17.1,
+      "drawCalls": 293,
+      "triangles": 2562366,
+      "points": 6080,
+      "focusDistance": 14.753
+    }
+  ],
+  "focusPull": {
+    "fromFocus": 14.747,
+    "toFocus": 6.085,
+    "elapsedMs": 3266
+  },
+  "world": {
+    "tier": "cinematic",
+    "frames": 240,
+    "fps": 60,
+    "p95Ms": 16.9,
+    "drawCalls": 198,
+    "triangles": 2558472,
+    "mix": 1,
+    "props": 99,
+    "light": 2.35
+  },
+  "worlds": [
+    {
+      "id": "ember",
+      "frames": 120,
+      "fps": 60.1,
+      "p95Ms": 16.9,
+      "drawCalls": 202,
+      "triangles": 2562952,
+      "mix": 1,
+      "props": 99,
+      "light": 2.13
+    },
+    {
+      "id": "pine",
+      "frames": 120,
+      "fps": 60.1,
+      "p95Ms": 16.9,
+      "drawCalls": 215,
+      "triangles": 2452066,
+      "mix": 1,
+      "props": 24,
+      "light": 0.82
+    },
+    {
+      "id": "ivory",
+      "frames": 120,
+      "fps": 60.1,
+      "p95Ms": 16.9,
+      "drawCalls": 208,
+      "triangles": 2453004,
+      "mix": 1,
+      "props": 19,
+      "light": 0.2
+    },
+    {
+      "id": "midnight",
+      "frames": 120,
+      "fps": 60.1,
+      "p95Ms": 16.9,
+      "drawCalls": 177,
+      "triangles": 2452702,
+      "mix": 1,
+      "props": 36,
+      "light": 0.86
+    },
+    {
+      "id": "gilded",
+      "frames": 120,
+      "fps": 60.1,
+      "p95Ms": 16.9,
+      "drawCalls": 214,
+      "triangles": 2452704,
+      "mix": 1,
+      "props": 20,
+      "light": 0.68
+    },
+    {
+      "id": "plum",
+      "frames": 120,
+      "fps": 60.1,
+      "p95Ms": 16.9,
+      "drawCalls": 188,
+      "triangles": 2457428,
+      "mix": 1,
+      "props": 63,
+      "light": 0.86
+    },
+    {
+      "id": "frost",
+      "frames": 120,
+      "fps": 60.1,
+      "p95Ms": 16.9,
+      "drawCalls": 185,
+      "triangles": 2451610,
+      "mix": 1,
+      "props": 36,
+      "light": 0.86
+    }
+  ],
+  "consoleErrors": []
+}

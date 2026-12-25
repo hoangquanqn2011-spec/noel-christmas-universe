@@ -859,8 +859,9 @@ test('reveals a shared greeting card with countdown, reply and clean accessibili
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Vào khu rừng' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('[data-ui="intro"]')).toBeVisible();
-  await enterClearing(page);
+  // A card arriving over the intro enters the clearing in one step.
+  await expect(page.locator('[data-ui="intro"]')).toBeHidden();
+  await expect(page.locator('[data-ui="stage"]')).toBeVisible();
   const open = page.locator('[data-ui="greeting-open"]');
   await expect(open).toBeVisible();
   await open.click();

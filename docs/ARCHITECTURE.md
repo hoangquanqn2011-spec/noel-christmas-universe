@@ -1,12 +1,14 @@
 # Architecture — the Atelier
 
-Status: **7.3.0** (P7 Official Edition shipped at 7.0.0; 7.1.0 maintenance adds
+Status: **7.3.1** (P7 Official Edition shipped at 7.0.0; 7.1.0 maintenance adds
 the PWA lifecycle UI and high-DPR benchmark archive; 7.2.0 maintenance is the
 Luminous Atelier graphics overhaul — see `docs/GRAPHICS-OVERHAUL.md`; 7.3.0
 adds the shareable greeting card, shooting stars and the light ribbon, documented
-in [`PRIVACY.md`](PRIVACY.md) §8 and ADR-047). This document describes what ships
-today, which modules are legacy, and which decisions are intentionally deferred.
-It is updated at every phase gate.
+in [`PRIVACY.md`](PRIVACY.md) §8 and ADR-047; 7.3.1 polishes the greeting
+card's enter step and refreshes documentation screenshots plus the
+`graphics-7.3-after.json` benchmark archive without a data-surface change). This
+document describes what ships today, which modules are legacy, and which
+decisions are intentionally deferred. It is updated at every phase gate.
 
 ## 1. Goals
 
@@ -370,8 +372,12 @@ new detail is procedural and tier-gated through `detail.ts`:
   typing never triggers scene shortcuts, the button hides while the intro,
   passage or message overlay owns the frame and steps above an open camera dock.
   Both locales come from the dictionaries and the dialog is labelled through
-  `aria-labelledby`. See [`PRIVACY.md`](PRIVACY.md) §8 for the URL, clipboard and
-  Web Share data surface.
+  `aria-labelledby`. Since `7.3.1` the dialog carries `id="greeting-dialog"`,
+  the floating button declares `aria-controls`, **Vào khu rừng / Enter the
+  clearing** dismisses the intro too when a shared card lands over it, and the
+  Web Share call is wrapped so a synchronous throw in a webview leaves the
+  visible link copyable. See [`PRIVACY.md`](PRIVACY.md) §8 for the URL,
+  clipboard and Web Share data surface.
 - **Light ribbon.** `src/features/atelier/ribbon.ts` adds one additive `Points`
   shader wound around the fir (`RIBBON_COUNTS`: 320 low, 460 balanced, 620 high,
   780 ultra, 920 cinematic). It sits on layer 1 so the DOF depth camera ignores

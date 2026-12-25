@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/hoangquanqn2011-spec/noel-christmas-universe/actions/workflows/deploy-pages.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/hoangquanqn2011-spec/noel-christmas-universe/deploy-pages.yml?branch=main&style=flat-square&label=deploy" /></a>
-  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v7.3.0" src="https://img.shields.io/badge/live-v7.3.0-d7b56d?style=flat-square" /></a>
+  <a href="https://hoangquanqn2011-spec.github.io/noel-christmas-universe/"><img alt="Live v7.3.1" src="https://img.shields.io/badge/live-v7.3.1-d7b56d?style=flat-square" /></a>
   <a href="docs/P7-GATE.md"><img alt="P7 shipped" src="https://img.shields.io/badge/P7-official%20edition-9fd4f2?style=flat-square" /></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f6f5e?style=flat-square" /></a>
   <img alt="WebGL2" src="https://img.shields.io/badge/WebGL2-required-0b1020?style=flat-square" />
@@ -30,9 +30,15 @@
 
 <img src="docs/assets/showcase-stage.jpg" alt="Sân khấu NOËL: cây thông thủ tục, bảy món quà và ngôi sao trong khoảng rừng tuyết" width="100%" />
 
-<p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v7.2.0.</sub></p>
+<p align="center"><sub>Ảnh chụp 1440 × 900 từ bản dựng v7.3.1.</sub></p>
 
 > **Trạng thái · Status**
+> `v7.3.1` — bản bảo trì nhỏ ngay sau `v7.3.0`: nút **Vào khu rừng** trong thiệp
+> chia sẻ mở thẳng khoảng rừng khi thiệp hiện trên màn mở đầu, bảo vệ thêm khi
+> trình duyệt không cho gọi Web Share, làm mới ảnh tài liệu (thêm ảnh thiệp
+> `p4-greeting.jpg`) và lưu benchmark `graphics-7.3-after.json`; không đổi dữ
+> liệu, phụ thuộc hay yêu cầu mạng.
+>
 > `v7.3.0` — **Greeting & Aurora**, bản bảo trì tại
 > [bản live](https://hoangquanqn2011-spec.github.io/noel-christmas-universe/):
 > thiệp Giáng sinh chia sẻ được qua liên kết `#to=&from=&msg=` với đếm ngược và
@@ -116,6 +122,17 @@ request bên thứ ba lúc chạy.
 
 Mỗi món quà có một bảng màu, một kích thước và một góc đặt riêng. Bố cục được
 thu hẹp theo viewport để cả bảy món vẫn nằm trong khung hình trên điện thoại.
+
+## Gửi một tấm thiệp
+
+<img src="docs/assets/p4-greeting.jpg" alt="Thiệp Giáng sinh chia sẻ được mở trên khoảng rừng" width="720" />
+
+Từ `v7.3.0`, nút **Gửi thiệp** mở hộp thoại soạn thiệp. Liên kết chia sẻ mã hóa
+người nhận, người gửi và lời chúc vào URL fragment `#to=&from=&msg=`; người nhận
+mở link thấy tấm thiệp kèm đếm ngược tới Giáng sinh và nút **Gửi lại một tấm** đã
+điền sẵn người gửi. Từ `v7.3.1`, bấm **Vào khu rừng** trong thiệp mở thẳng khoảng
+rừng kể cả khi thiệp hiện trên màn mở đầu. Không lưu dữ liệu, không đọc
+clipboard, không tự chia sẻ.
 
 ## Bảy món quà và một ngôi sao
 
@@ -341,7 +358,9 @@ khoảng rừng 3D dựng thủ công bằng code. Bằng chứng và phần ch�
 qua URL fragment `#to=&from=&msg=` (đếm ngược, trả lời nhanh), Web Share gốc kèm
 sao chép liên kết dự phòng, sao băng trong bầu trời cực quang và dải đèn thủ tục
 quanh cây thông theo tier; không thêm phụ thuộc, khóa lưu trữ hay analytics, URL
-fragment được ghi trong [`docs/PRIVACY.md`](docs/PRIVACY.md) §8. Chi tiết phase:
+fragment được ghi trong [`docs/PRIVACY.md`](docs/PRIVACY.md) §8. `v7.3.1` tinh
+chỉnh nút vào khu rừng của thiệp chia sẻ, làm mới ảnh tài liệu và lưu benchmark
+`graphics-7.3-after.json`; không đổi bề mặt dữ liệu. Chi tiết phase:
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Tài liệu
@@ -390,6 +409,12 @@ bilingual message.
   faded during passages) and a tier-gated additive light ribbon winds around the
   fir. No new dependency, storage key, analytics or third-party request; see
   [`docs/PRIVACY.md`](docs/PRIVACY.md) §8 and ADR-047.
+- **Greeting polish (v7.3.1 maintenance):** a shared card opened over the intro
+  enters the clearing in one click, synchronous Web Share failures stay
+  recoverable with the visible link, documentation screenshots add the shared
+  card capture (`docs/assets/p4-greeting.jpg`), and
+  `docs/benchmarks/graphics-7.3-after.json` archives the reference run (`293`
+  clearing draws, p95 `16.9 ms`, `0` console errors). No data-surface change.
 - **Luminous Atelier (v7.2.0 maintenance):** a procedural graphics overhaul of
   the clearing and seven worlds — blue-hour sky with an aurora curtain and a low
   framed moon, snow-capped mountain ridge ring, mist band, snow ground with a
@@ -505,12 +530,12 @@ release.
 ## Versioning và rollback
 
 - `main` được bảo vệ và chỉ nhận thay đổi qua pull request.
-- Release là annotated tag (`v0.1.0` … `v7.3.0`) kèm GitHub Release, cùng
+- Release là annotated tag (`v0.1.0` … `v7.3.1`) kèm GitHub Release, cùng
   `noel-vX.Y.Z-dist.zip` tất định và file `.sha256`.
 - Mỗi release tái lập được từ tag bằng `npm ci && npm run build`; gói release
   được kiểm tra tất định bằng `npm run package:release`.
 - Rollback: chạy lại **Deploy GitHub Pages** trên tag trước
-  (`gh workflow run deploy-pages.yml --ref main -f ref=v7.2.0`), hoặc revert
+  (`gh workflow run deploy-pages.yml --ref main -f ref=v7.3.0`), hoặc revert
   merge commit. Quy trình đầy đủ, mẫu sự cố/postmortem và trạng thái ký tag nằm
   trong [`docs/RELEASE-RUNBOOK.md`](docs/RELEASE-RUNBOOK.md). Không xóa tag đã
   release; ghi lại sự cố.
